@@ -119,6 +119,10 @@ label{font-size:13px;font-weight:600;color:#374151}
         <div class="ico" style="background:#DC2626"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v6.5M12 17v.01"/></svg></div>
         <div><b>Quebra</b><span class="muted">Registra produto quebrado ou perdido</span></div>
       </button>
+      <button class="tile" id="tileRel" style="display:none" onclick="abrirRelatorios()">
+        <div class="ico" style="background:#7C3AED"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+        <div><b>Relatórios</b><span class="muted">Quebras por fornecedor</span></div>
+      </button>
     </div>
     <button class="card" id="cardAdmin" style="display:none;border:1.5px solid #FECACA;text-align:left;width:100%;font-size:15px;justify-content:space-between;align-items:center" onclick="abrirAdmin()">
       <div><div style="font-weight:600">🔒 Acessos e celulares</div><div class="muted" id="adminTxt">Só você vê isto</div></div>
@@ -207,6 +211,22 @@ label{font-size:13px;font-weight:600;color:#374151}
     <h1>Acessos e celulares</h1>
   </div>
   <div class="conteudo" id="adminConteudo"></div>
+</section>
+
+<section id="tRel" class="tela">
+  <div class="topo">
+    <button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button>
+    <h1>Relatório de quebras</h1>
+  </div>
+  <div class="conteudo" id="relLista"></div>
+</section>
+
+<section id="tRelQ" class="tela">
+  <div class="topo">
+    <button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button>
+    <h1 id="relTit">Fornecedor</h1>
+  </div>
+  <div class="conteudo" id="relItens"></div>
 </section>
 
 <div class="carregando" id="carregando"><div>Consultando…</div></div>
@@ -314,7 +334,8 @@ function irPainel(){
   mostrarOfertaBio();
   var soConsulta = USER.so === 'consulta';
   ['tileTransf', 'tileQuebra', 'cardPend'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
-  var lq = document.getElementById('linkQuebra'); lq.style.display = USER.admin ? 'block' : 'none';
+  document.getElementById('linkQuebra').style.display = 'none';
+  document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
   var ca = document.getElementById('cardAdmin');
   ca.style.display = USER.dono ? 'flex' : 'none';
   if (USER.dono) srv('bloqueios', PIN).then(function(b){
@@ -577,6 +598,78 @@ function desfazerUltimo(){
 }
 
 function abrirPlanilhaQuebra(){ var w = window.open('about:blank'); srv('linkQuebra', PIN).then(function(u){ if (w) w.location = u; else location.href = u; }).catch(function(m){ if (w) w.close(); alert(m); }); }
+// ---------- relatórios ----------
+var relForn = '', relItens = [];
+function abrirRelatorios(){
+  tela('tRel');
+  var el = document.getElementById('relLista');
+  el.innerHTML = '<div class="muted">Carregando…</div>';
+  srv('relatorioFornecedores', PIN).then(function(lista){
+    var pend = lista.filter(function(f){ return f.itens > 0; }), env = lista.filter(function(f){ return f.enviados > 0; });
+    var h = '<div class="muted" style="margin:0 4px">Toque no fornecedor para ver e enviar as quebras pendentes.</div>';
+    if (!pend.length) h += '<div class="card" style="text-align:center">Nenhuma quebra pendente 👍</div>';
+    pend.forEach(function(f, i){
+      h += '<button class="card" data-p="'+i+'" style="border:1.5px solid #E5E7EB;text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center;font-size:16px">' +
+        '<div><b>' + esc(f.fornecedor) + '</b><div class="muted">' + f.itens + (f.itens===1?' item pendente':' itens pendentes') + '</div></div>' +
+        '<b style="color:#B91C1C">' + brl(f.total) + '</b></button>';
+    });
+    if (env.length) {
+      h += '<div style="font-weight:700;margin:14px 4px 0">Já enviados</div>';
+      env.forEach(function(f, i){
+        h += '<button class="card" data-e="'+i+'" style="border:1.5px solid #BBF7D0;background:#F0FDF4;text-align:left;width:100%;font-size:15px">' +
+          '<b>' + esc(f.fornecedor) + '</b><div class="muted">' + f.enviados + ' item(ns) já enviados</div></button>';
+      });
+    }
+    el.innerHTML = h;
+    el.querySelectorAll('[data-p]').forEach(function(b){ b.onclick = function(){ abrirRelForn(pend[+b.dataset.p].fornecedor, false); }; });
+    el.querySelectorAll('[data-e]').forEach(function(b){ b.onclick = function(){ abrirRelForn(env[+b.dataset.e].fornecedor, true); }; });
+  }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function abrirRelForn(f, enviados){
+  relForn = f; tela('tRelQ');
+  document.getElementById('relTit').textContent = f;
+  var el = document.getElementById('relItens');
+  el.innerHTML = '<div class="muted">Carregando…</div>';
+  srv('relatorioQuebra', PIN, f, enviados).then(function(itens){
+    relItens = itens;
+    var h = enviados ? '<div class="muted" style="margin:0 4px">Itens já enviados ao fornecedor.</div>' : '<div class="muted" style="margin:0 4px">Desmarque o que não quiser mandar.</div>';
+    itens.forEach(function(l, i){
+      h += '<label class="card" style="display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:14px;color:#111827' + (enviados ? ';background:#F0FDF4' : '') + '">' +
+        (enviados ? '' : '<input type="checkbox" checked data-i="'+i+'" style="width:22px;height:22px;margin-top:2px;flex-shrink:0">') +
+        '<div style="flex:1;min-width:0"><b>' + esc(l.produto) + '</b>' +
+        '<div class="muted">' + l.qtd + ' un × ' + brl(l.custoNf) + ' = <b style="color:#111827">' + brl(l.total) + '</b></div>' +
+        '<div class="muted">NF ' + esc(l.nf || '—') + (l.dataNf ? ' de ' + esc(l.dataNf) : '') + ' · ' + esc(l.loja) + ' · ' + esc(l.data) + '</div>' +
+        '<div class="muted">' + esc(l.motivo) + (l.obs ? ' – ' + esc(l.obs) : '') + '</div>' +
+        (l.status ? '<div style="color:#15803D;font-size:12px;font-weight:600;margin-top:4px">✓ ' + esc(l.status) + '</div>' : '') + '</div></label>';
+    });
+    if (!enviados && itens.length) {
+      h += '<div class="card" style="display:flex;justify-content:space-between;align-items:center;font-size:17px"><b>Total</b><b id="relTotal" style="color:#B91C1C"></b></div>' +
+        '<div class="card" style="display:flex;flex-direction:column;gap:10px"><label for="relEmail" style="font-size:15px">E-mail do fornecedor / representante</label>' +
+        '<input id="relEmail" class="campo" type="email" inputmode="email" autocomplete="email" placeholder="exemplo@fornecedor.com.br" value="' + esc(guardado('email_' + f) || '') + '">' +
+        '<button class="btn" id="btnEnviar" style="height:60px;font-size:17px;background:#15803D" onclick="enviarRel()">✉️ Enviar por e-mail</button><div id="relMsg"></div></div>';
+    }
+    el.innerHTML = h;
+    el.querySelectorAll('input[type=checkbox]').forEach(function(c){ c.onchange = somarRel; });
+    somarRel();
+  }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function selecionados(){ return [].slice.call(document.querySelectorAll('#relItens input[type=checkbox]:checked')).map(function(c){ return relItens[+c.dataset.i]; }); }
+function somarRel(){ var t = selecionados().reduce(function(s, l){ return s + l.total; }, 0); var el = document.getElementById('relTotal'); if (el) el.textContent = brl(t); }
+function enviarRel(){
+  var email = document.getElementById('relEmail').value.trim(), sel = selecionados(), msg = document.getElementById('relMsg');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.innerHTML = '<div class="erro">Digite um e-mail válido.</div>'; return; }
+  if (!sel.length) { msg.innerHTML = '<div class="erro">Marque pelo menos um item.</div>'; return; }
+  if (!confirm('Enviar ' + sel.length + ' item(ns) para ' + email + '?')) return;
+  var b = document.getElementById('btnEnviar'); b.disabled = true; b.textContent = 'Enviando…';
+  srv('enviarRelatorio', PIN, relForn, email, sel.map(function(l){ return l.row; })).then(function(r){
+    guardar('email_' + relForn, email);
+    document.getElementById('relItens').innerHTML = '<div class="card" style="text-align:center;padding:28px 16px"><div class="ok">✓</div>' +
+      '<h2 style="margin:12px 0 6px">Relatório enviado</h2><div class="muted" style="font-size:15px">' + r.enviados + ' item(ns) · ' + brl(r.total) + '<br>para ' + esc(r.email) + '</div>' +
+      '<div class="muted" style="margin-top:8px">Esses itens agora aparecem como enviados e não entram no próximo relatório.</div></div>' +
+      '<button class="btn" onclick="abrirRelatorios()">Voltar aos fornecedores</button>';
+  }).catch(function(m){ b.disabled = false; b.textContent = '✉️ Enviar por e-mail'; msg.innerHTML = '<div class="erro">' + esc(m) + '</div>'; });
+}
+
 function quando(t){ return new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }
 function aparelho(ua){ ua = String(ua||''); var m = ua.match(/\(([^)]+)\)/); return m ? m[1].split(';').slice(0,3).join(' ·') : (ua.slice(0,60) || 'desconhecido'); }
 function abrirAdmin(){ tela('tAdmin'); carregarAdmin(); }
