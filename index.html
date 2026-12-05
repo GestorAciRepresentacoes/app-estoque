@@ -423,7 +423,7 @@ function mostrarProduto(){
     '<div style="min-width:0"><div style="font-weight:700;font-size:16px;line-height:1.3">'+esc(p.nome)+'</div>'+
     '<div class="muted">'+esc(p.ref)+(p.ref?' · ':'')+esc(p.codBarra)+'</div>'+
     '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+brl(p.precoVenda)+'</div>'+
-    (p.custo!==null ? '<div class="muted">Custo '+brl(p.custo)+'</div>' : '')+'</div></div>'+
+    (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>' : '')+'</div></div>'+
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+fmt(p.total)+'</b></span></div>'+lojas+'</div>';
   if (modo === 'quebra') html += formQuebra();
   else if (modo === 'transferir') html += formTransferir();
@@ -508,7 +508,7 @@ function ligarQuebra(){
     var el = document.getElementById('qCompra'); if (!el) return;
     if (!c) { el.innerHTML = '<span class="muted">Nenhuma nota de compra encontrada nos últimos 6 meses. O custo vem do cadastro.</span>'; return; }
     el.innerHTML = '<b>Última nota de compra</b><br>' + esc(c.fornecedor) + '<br>NF ' + esc(c.nf) + ' · ' + esc(c.data) + ' · ' + fmt(c.qtd) + ' un' +
-      (c.custo !== undefined ? '<br>Custo na nota: <b>' + brl(c.custo) + '</b>' : '');
+      (c.precoNf ? '<br>Preço na NF: ' + brl(c.precoNf) : '') + (c.custo !== undefined ? '<br>Custo total (sem frete): <b>' + brl(c.custo) + '</b>' : '');
   }).catch(function(){ var el = document.getElementById('qCompra'); if (el) el.innerHTML = '<span class="muted">Não consegui buscar a nota agora.</span>'; });
   document.querySelectorAll('#qLojas button').forEach(function(b){ b.onclick=function(){ quebra.loja=b.dataset.id; guardar('lojaQuebra',quebra.loja); document.querySelectorAll('#qLojas button').forEach(function(x){x.classList.toggle('sel',x===b);}); }; });
   document.querySelectorAll('#qMotivos button').forEach(function(b){ b.onclick=function(){ quebra.motivo=b.dataset.m; document.querySelectorAll('#qMotivos button').forEach(function(x){x.classList.toggle('sel',x===b);}); var bt=document.getElementById('btnQ'); bt.disabled=false; bt.textContent='Registrar quebra'; }; });
