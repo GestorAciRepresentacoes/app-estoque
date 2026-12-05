@@ -80,6 +80,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 .carregando.on{display:flex}
 .carregando div{background:#fff;border-radius:14px;padding:16px 22px;font-weight:600}
 .bloq{background:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+#tBio{background:#0B0F14;color:#fff;align-items:center;justify-content:center;gap:16px;padding:32px;padding-top:env(safe-area-inset-top);text-align:center}
 #tBloqueado{background:#0B0F14;color:#fff;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center}
 </style>
 </head>
@@ -119,6 +120,10 @@ label{font-size:13px;font-weight:600;color:#374151}
       <div><div style="font-weight:600">🔒 Acessos e celulares</div><div class="muted" id="adminTxt">Só você vê isto</div></div>
       <span class="tag z" style="font-size:13px;padding:6px 12px" id="adminQtd">0</span>
     </button>
+    <div class="card" id="cardBio" style="display:none;flex-direction:column;gap:10px;border:1.5px solid #BFDBFE">
+      <div><div style="font-weight:600">👆 Entrar com digital?</div><div class="muted">Da próxima vez, abra o app só com a digital ou o rosto, sem digitar o PIN.</div></div>
+      <div class="linha"><button class="btn" style="height:46px" onclick="ativarBio()">Ativar</button><button class="btn sec" style="height:46px" onclick="recusarBio()">Agora não</button></div>
+    </div>
     <div class="card" id="cardPend" style="display:flex;justify-content:space-between;align-items:center">
       <div><div style="font-weight:600">Pendentes de transferir</div><div class="muted" id="pendTxt">carregando…</div></div>
       <span class="tag" style="background:#EFF6FF;color:#1D4ED8;font-size:13px;padding:6px 12px" id="pendTot">–</span>
@@ -174,6 +179,14 @@ label{font-size:13px;font-weight:600;color:#374151}
     <button class="btn" onclick="abrirScan('transferir')">Escanear próximo</button>
     <button class="btn verm" id="btnDesfazer" onclick="desfazerUltimo()">Desfazer</button>
   </div>
+</section>
+
+<section id="tBio" class="tela">
+  <img src="icon-192.png" alt="" style="width:96px;height:96px;border-radius:22px">
+  <div style="font-size:22px;font-weight:700">Top Mix Estoque</div>
+  <button class="btn" style="max-width:300px;height:60px;font-size:17px" onclick="entrarBio(true)">👆 Entrar com digital</button>
+  <div id="bioErro" style="color:#FCA5A5;min-height:20px;font-size:14px"></div>
+  <button class="btn verm" style="max-width:300px;color:#D1D5DB" onclick="usarPin()">Usar PIN</button>
 </section>
 
 <section id="tBloqueado" class="tela">
@@ -235,8 +248,9 @@ var pinDig = '';
 })();
 function pintarPin(){ document.querySelectorAll('#dots span').forEach(function(s,i){ s.classList.toggle('f', i<pinDig.length); }); }
 function tentarPin(p){
-  srv('entrar', p).then(function(u){ PIN=p; USER=u; guardar('pin',p); document.getElementById('pinErro').textContent=''; irPainel(); })
+  srv('entrar', p).then(function(u){ load(false); PIN=p; USER=u; guardar('pin',p); document.getElementById('pinErro').textContent=''; irPainel(); })
   .catch(function(m){
+    load(false);
     if (m === 'AGUARDANDO') { guardar('pin', p); return; }
     if (m === 'BLOQUEADO' || m === 'TRAVADO') return;
     var rede = String(m).indexOf('conexão') >= 0;
@@ -245,14 +259,54 @@ function tentarPin(p){
     pinDig=''; pintarPin(); tela('tPin');
   });
 }
+// ---------- digital / Face ID (trava do aparelho; o PIN continua guardado só neste celular) ----------
+function rnd(n){ var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+function b64(buf){ return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
+function unb64(t){ return Uint8Array.from(atob(t), function(c){ return c.charCodeAt(0); }); }
+function bioDisponivel(){
+  try { return window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() : Promise.resolve(false); }
+  catch(e){ return Promise.resolve(false); }
+}
+function mostrarOfertaBio(){
+  var c = document.getElementById('cardBio'); c.style.display = 'none';
+  if (guardado('bioId') || guardado('bioRecusado')) return;
+  bioDisponivel().then(function(ok){ if (ok) c.style.display = 'flex'; });
+}
+function ativarBio(){
+  navigator.credentials.create({ publicKey: {
+    challenge: rnd(32), rp: { name: 'Top Mix Estoque' },
+    user: { id: rnd(16), name: USER.nome, displayName: USER.nome },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+    timeout: 60000, attestation: 'none'
+  }}).then(function(c){
+    guardar('bioId', b64(c.rawId));
+    document.getElementById('cardBio').style.display = 'none';
+    alert('Pronto! Da próxima vez o app abre com a sua digital.');
+  }).catch(function(){ alert('Não foi possível ativar agora. Tente de novo mais tarde.'); });
+}
+function recusarBio(){ guardar('bioRecusado', '1'); document.getElementById('cardBio').style.display = 'none'; }
+function entrarBio(manual){
+  var id = guardado('bioId'), p = guardado('pin');
+  if (!id || !p) { usarPin(); return; }
+  document.getElementById('bioErro').textContent = '';
+  navigator.credentials.get({ publicKey: {
+    challenge: rnd(32), timeout: 60000, userVerification: 'required',
+    allowCredentials: [{ type: 'public-key', id: unb64(id), transports: ['internal'] }]
+  }}).then(function(){ load(true); tentarPin(p); })
+  .catch(function(){ if (manual) document.getElementById('bioErro').textContent = 'Não deu certo. Tente de novo ou use o PIN.'; });
+}
+function usarPin(){ pinDig = ''; pintarPin(); document.getElementById('pinErro').textContent = ''; tela('tPin'); }
+
 function tentarDeNovo(){ var p = guardado('pin'); if (p) { load(true); tentarPin(p); } else { pinDig=''; pintarPin(); tela('tPin'); } }
-function sair(){ guardar('pin',null); PIN=null; pinDig=''; pintarPin(); pararCamera(); tela('tPin'); }
+function sair(){ guardar('pin',null); guardar('bioId',null); guardar('bioRecusado',null); PIN=null; pinDig=''; pintarPin(); pararCamera(); tela('tPin'); }
 
 // ---------- painel ----------
 function irPainel(){
   pararCamera();
   document.getElementById('nomeUser').textContent = USER.nome;
   tela('tPainel');
+  mostrarOfertaBio();
   var ca = document.getElementById('cardAdmin');
   ca.style.display = USER.dono ? 'flex' : 'none';
   if (USER.dono) srv('bloqueios', PIN).then(function(b){
@@ -507,6 +561,7 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').ca
 
 (function(){
   var p = guardado('pin');
+  if (p && guardado('bioId')) { tela('tBio'); entrarBio(false); return; }
   tela('tPin');
   if (p) tentarPin(p);
 })();
