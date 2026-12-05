@@ -82,6 +82,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 .bloq{background:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
 #tBio{background:#0B0F14;color:#fff;align-items:center;justify-content:center;gap:16px;padding:32px;padding-top:env(safe-area-inset-top);text-align:center}
 #tBloqueado{background:#0B0F14;color:#fff;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center}
+.relGrid{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 10px;margin-top:8px;font-size:13px;align-items:baseline}.relGrid span{color:#6B7280}.relGrid b{color:#111827;font-weight:600;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -636,10 +637,18 @@ function abrirRelForn(f, enviados){
     itens.forEach(function(l, i){
       h += '<label class="card" style="display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:14px;color:#111827' + (enviados ? ';background:#F0FDF4' : '') + '">' +
         (enviados ? '' : '<input type="checkbox" checked data-i="'+i+'" style="width:22px;height:22px;margin-top:2px;flex-shrink:0">') +
-        '<div style="flex:1;min-width:0"><b>' + esc(l.produto) + '</b>' +
-        '<div class="muted">' + l.qtd + ' un × ' + brl(l.custoNf) + ' = <b style="color:#111827">' + brl(l.total) + '</b></div>' +
-        '<div class="muted">NF ' + esc(l.nf || '—') + (l.dataNf ? ' de ' + esc(l.dataNf) : '') + ' · ' + esc(l.loja) + ' · ' + esc(l.data) + '</div>' +
-        '<div class="muted">' + esc(l.motivo) + (l.obs ? ' – ' + esc(l.obs) : '') + '</div>' +
+        '<div style="flex:1;min-width:0"><b style="font-size:15px">' + esc(l.produto) + '</b>' +
+        '<div class="relGrid">' +
+          '<span>Qtd</span><b>' + l.qtd + ' un</b>' +
+          '<span>Custo unit.</span><b>' + brl(l.custoNf) + '</b>' +
+          '<span>Total</span><b style="color:#B91C1C">' + brl(l.total) + '</b>' +
+          '<span>Loja</span><b>' + esc(l.loja) + '</b>' +
+          '<span>NF</span><b>' + esc(l.nf || '—') + '</b>' +
+          '<span>Data NF</span><b>' + esc(l.dataNf || '—') + '</b>' +
+          '<span>Registro</span><b>' + esc(l.data) + '</b>' +
+          '<span>Motivo</span><b>' + esc(l.motivo) + '</b>' +
+        '</div>' +
+        (l.obs ? '<div class="muted" style="margin-top:6px">Obs.: ' + esc(l.obs) + '</div>' : '') +
         (l.status ? '<div style="color:#15803D;font-size:12px;font-weight:600;margin-top:4px">✓ ' + esc(l.status) + '</div>' : '') + '</div></label>';
     });
     if (!enviados && itens.length) {
