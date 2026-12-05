@@ -1,5 +1,5 @@
 // Guarda a tela do app no celular para abrir rápido. Os dados (estoque) sempre vêm da internet.
-const CACHE = 'topmix-v4';
+const CACHE = 'topmix-v5';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

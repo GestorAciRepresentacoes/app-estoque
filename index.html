@@ -115,6 +115,10 @@ label{font-size:13px;font-weight:600;color:#374151}
         <div class="ico" style="background:#EA580C"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/></svg></div>
         <div><b>Transferir</b><span class="muted">Galpão → lojas, direto na planilha</span></div>
       </button>
+      <button class="tile" onclick="abrirScan('quebra')">
+        <div class="ico" style="background:#DC2626"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v6.5M12 17v.01"/></svg></div>
+        <div><b>Quebra</b><span class="muted">Registra produto quebrado ou perdido</span></div>
+      </button>
     </div>
     <button class="card" id="cardAdmin" style="display:none;border:1.5px solid #FECACA;text-align:left;width:100%;font-size:15px;justify-content:space-between;align-items:center" onclick="abrirAdmin()">
       <div><div style="font-weight:600">🔒 Acessos e celulares</div><div class="muted" id="adminTxt">Só você vê isto</div></div>
@@ -124,6 +128,7 @@ label{font-size:13px;font-weight:600;color:#374151}
       <div><div style="font-weight:600">👆 Entrar com digital?</div><div class="muted">Da próxima vez, abra o app só com a digital ou o rosto, sem digitar o PIN.</div></div>
       <div class="linha"><button class="btn" style="height:46px" onclick="ativarBio()">Ativar</button><button class="btn sec" style="height:46px" onclick="recusarBio()">Agora não</button></div>
     </div>
+    <button class="card" id="linkQuebra" style="display:none;border:1.5px solid #E5E7EB;text-align:left;width:100%;font-size:15px" onclick="abrirPlanilhaQuebra()"><b>📋 Planilha de quebras</b><div class="muted">Ver todas as quebras e o resumo do mês</div></button>
     <div class="card" id="cardPend" style="display:flex;justify-content:space-between;align-items:center">
       <div><div style="font-weight:600">Pendentes de transferir</div><div class="muted" id="pendTxt">carregando…</div></div>
       <span class="tag" style="background:#EFF6FF;color:#1D4ED8;font-size:13px;padding:6px 12px" id="pendTot">–</span>
@@ -168,15 +173,15 @@ label{font-size:13px;font-weight:600;color:#374151}
 <section id="tFeito" class="tela">
   <div class="card" style="border-radius:0;padding:40px 24px 24px;text-align:center">
     <div class="ok">✓</div>
-    <h1 style="font-size:22px;margin:12px 0 6px">Gravado na planilha</h1>
+    <h1 style="font-size:22px;margin:12px 0 6px" id="feitoTit">Gravado na planilha</h1>
     <div class="muted" id="feitoTxt" style="font-size:14px;line-height:1.45"></div>
   </div>
   <div class="conteudo">
-    <div style="font-weight:700;margin:4px">Pendentes de transferir</div>
-    <div class="card" id="feitoPend" style="padding:4px 16px"></div>
+    <div id="feitoPendBox"><div style="font-weight:700;margin:4px">Pendentes de transferir</div>
+    <div class="card" id="feitoPend" style="padding:4px 16px"></div></div>
   </div>
   <div class="rodape">
-    <button class="btn" onclick="abrirScan('transferir')">Escanear próximo</button>
+    <button class="btn" onclick="abrirScan(modo)">Escanear próximo</button>
     <button class="btn verm" id="btnDesfazer" onclick="desfazerUltimo()">Desfazer</button>
   </div>
 </section>
@@ -307,6 +312,7 @@ function irPainel(){
   document.getElementById('nomeUser').textContent = USER.nome;
   tela('tPainel');
   mostrarOfertaBio();
+  var lq = document.getElementById('linkQuebra'); lq.style.display = USER.admin ? 'block' : 'none';
   var ca = document.getElementById('cardAdmin');
   ca.style.display = USER.dono ? 'flex' : 'none';
   if (USER.dono) srv('bloqueios', PIN).then(function(b){
@@ -325,7 +331,7 @@ function irPainel(){
 // ---------- scanner ----------
 function abrirScan(m){
   modo = m;
-  document.getElementById('scanTitulo').textContent = m==='transferir' ? 'Transferir' : 'Consultar estoque';
+  document.getElementById('scanTitulo').textContent = m==='transferir' ? 'Transferir' : (m==='quebra' ? 'Registrar quebra' : 'Consultar estoque');
   document.getElementById('busca').value = '';
   document.getElementById('resultados').innerHTML = '';
   document.getElementById('scanErro').innerHTML = '';
@@ -417,10 +423,11 @@ function mostrarProduto(){
     '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+brl(p.precoVenda)+'</div>'+
     (p.custo!==null ? '<div class="muted">Custo '+brl(p.custo)+'</div>' : '')+'</div></div>'+
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+fmt(p.total)+'</b></span></div>'+lojas+'</div>';
-  if (modo === 'transferir') html += formTransferir();
+  if (modo === 'quebra') html += formQuebra();
+  else if (modo === 'transferir') html += formTransferir();
   else html += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="abrirScan(\'consultar\')">Escanear próximo</button><button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button></div>';
   document.getElementById('prodConteudo').innerHTML = html;
-  if (modo === 'transferir') ligarForm(); else projetar();
+  if (modo === 'transferir') ligarForm(); else if (modo === 'quebra') ligarQuebra(); else projetar();
   tela('tProduto');
 }
 var qtds = {top1:0, top2:0, rio:0};
@@ -478,6 +485,40 @@ function projetar(){
   }
 }
 
+// ---------- quebra ----------
+var MOTIVOS = ['Quebrado', 'Defeito de fábrica', 'Vencido', 'Molhado/Danificado', 'Outro'];
+var LOJAS_Q = [{id:'galpao',nome:'Galpão'},{id:'top1',nome:'Top Mix 1'},{id:'top2',nome:'Top Mix 02'},{id:'rio',nome:'Top Disco'}];
+var quebra = { loja: guardado('lojaQuebra') || 'galpao', motivo: '', qtd: 1 };
+function formQuebra(){
+  quebra.qtd = 1; quebra.motivo = '';
+  return '<div class="card" style="display:flex;flex-direction:column;gap:12px;border:1.5px solid #FECACA">'+
+    '<label>Em qual loja aconteceu?</label><div class="opcoes" id="qLojas" style="grid-template-columns:repeat(2,1fr)">'+
+    LOJAS_Q.map(function(l){ return '<button data-id="'+l.id+'" class="'+(l.id===quebra.loja?'sel':'')+'">'+l.nome+'</button>'; }).join('')+'</div>'+
+    '<label for="qtdQ">Quantidade</label><div class="stepper"><button onclick="somarQ(-1)">−</button><input id="qtdQ" type="number" inputmode="numeric" value="1" min="1" oninput="quebra.qtd=Math.max(1,parseInt(this.value,10)||1)"><button onclick="somarQ(1)">+</button></div>'+
+    '<label>Motivo</label><div class="opcoes" id="qMotivos" style="grid-template-columns:repeat(2,1fr)">'+
+    MOTIVOS.map(function(m){ return '<button data-m="'+m+'" style="height:50px">'+m+'</button>'; }).join('')+'</div>'+
+    '<label for="obsQ">Observação (opcional)</label><textarea id="obsQ" rows="2" class="campo" style="height:auto;padding:10px 14px" placeholder="Ex.: caixa caiu no recebimento"></textarea>'+
+    '<button class="btn" id="btnQ" style="background:#DC2626" onclick="registrarQuebra()" disabled>Escolha o motivo</button><div id="qErro"></div></div>';
+}
+function ligarQuebra(){
+  document.querySelectorAll('#qLojas button').forEach(function(b){ b.onclick=function(){ quebra.loja=b.dataset.id; guardar('lojaQuebra',quebra.loja); document.querySelectorAll('#qLojas button').forEach(function(x){x.classList.toggle('sel',x===b);}); }; });
+  document.querySelectorAll('#qMotivos button').forEach(function(b){ b.onclick=function(){ quebra.motivo=b.dataset.m; document.querySelectorAll('#qMotivos button').forEach(function(x){x.classList.toggle('sel',x===b);}); var bt=document.getElementById('btnQ'); bt.disabled=false; bt.textContent='Registrar quebra'; }; });
+}
+function somarQ(n){ quebra.qtd = Math.max(1, (quebra.qtd||1) + n); document.getElementById('qtdQ').value = quebra.qtd; }
+function registrarQuebra(){
+  if (!quebra.motivo) return;
+  var b = document.getElementById('btnQ'); b.disabled = true; b.textContent = 'Registrando…';
+  var loja = LOJAS_Q.filter(function(l){return l.id===quebra.loja;})[0].nome;
+  srv('registrarQuebra', PIN, produto.codBarra, produto.codProduto, produto.nome, quebra.loja, quebra.qtd, quebra.motivo, document.getElementById('obsQ').value).then(function(r){
+    ultimo = { quebra: true, row: r.row, codBarra: r.codBarra };
+    document.getElementById('feitoTit').textContent = 'Quebra registrada';
+    document.getElementById('feitoTxt').innerHTML = esc(quebra.qtd + ' un · ' + produto.nome) + '<br>' + esc(loja + ' · ' + quebra.motivo) + (r.valor !== null ? '<br><b>Perda: ' + brl(r.valor) + '</b>' : '');
+    document.getElementById('btnDesfazer').style.display = '';
+    document.getElementById('feitoPendBox').style.display = 'none';
+    tela('tFeito');
+  }).catch(function(m){ b.disabled = false; b.textContent = 'Registrar quebra'; document.getElementById('qErro').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+
 function adicionar(){
   var itens = LOJAS_DEST.filter(function(l){ return (qtds[l.aba]||0) > 0; });
   if (!itens.length) return;
@@ -489,6 +530,8 @@ function adicionar(){
     ultimo = feitos;
     document.getElementById('feitoTxt').innerHTML = esc(produto.nome) + '<br>' + feitos.map(function(r){ return esc(r.qtd+' un → '+r.nome+' (aba '+r.aba+')'); }).join('<br>');
     document.getElementById('btnDesfazer').style.display = '';
+    document.getElementById('feitoTit').textContent = 'Gravado na planilha';
+    document.getElementById('feitoPendBox').style.display = '';
     tela('tFeito');
     carregarPendFeito();
   }).catch(function(m){
@@ -505,6 +548,13 @@ function carregarPendFeito(){
   });
 }
 function desfazerUltimo(){
+  if (ultimo && ultimo.quebra) {
+    srv('desfazerQuebra', PIN, ultimo.row, ultimo.codBarra).then(function(){
+      document.getElementById('feitoTxt').innerHTML = 'Desfeito. A quebra saiu da planilha.';
+      document.getElementById('btnDesfazer').style.display = 'none'; ultimo = null;
+    }).catch(function(m){ alert(m); });
+    return;
+  }
   if (!ultimo || !ultimo.length) return;
   var lista = ultimo.slice().reverse();
   lista.reduce(function(p, r){ return p.then(function(){ return srv('desfazer', PIN, r.aba, r.row, r.texto); }); }, Promise.resolve())
@@ -515,6 +565,7 @@ function desfazerUltimo(){
   }).catch(function(m){ alert(m); carregarPendFeito(); });
 }
 
+function abrirPlanilhaQuebra(){ var w = window.open('about:blank'); srv('linkQuebra', PIN).then(function(u){ if (w) w.location = u; else location.href = u; }).catch(function(m){ if (w) w.close(); alert(m); }); }
 function quando(t){ return new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }
 function aparelho(ua){ ua = String(ua||''); var m = ua.match(/\(([^)]+)\)/); return m ? m[1].split(';').slice(0,3).join(' ·') : (ua.slice(0,60) || 'desconhecido'); }
 function abrirAdmin(){ tela('tAdmin'); carregarAdmin(); }
