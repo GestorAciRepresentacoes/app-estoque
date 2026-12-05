@@ -491,7 +491,8 @@ var LOJAS_Q = [{id:'galpao',nome:'Galpão'},{id:'top1',nome:'Top Mix 1'},{id:'to
 var quebra = { loja: guardado('lojaQuebra') || 'galpao', motivo: '', qtd: 1 };
 function formQuebra(){
   quebra.qtd = 1; quebra.motivo = '';
-  return '<div class="card" style="display:flex;flex-direction:column;gap:12px;border:1.5px solid #FECACA">'+
+  return '<div class="card" id="qCompra" style="font-size:14px;line-height:1.5"><span class="muted">Buscando a última nota de compra…</span></div>'+
+    '<div class="card" style="display:flex;flex-direction:column;gap:12px;border:1.5px solid #FECACA">'+
     '<label>Em qual loja aconteceu?</label><div class="opcoes" id="qLojas" style="grid-template-columns:repeat(2,1fr)">'+
     LOJAS_Q.map(function(l){ return '<button data-id="'+l.id+'" class="'+(l.id===quebra.loja?'sel':'')+'">'+l.nome+'</button>'; }).join('')+'</div>'+
     '<label for="qtdQ">Quantidade</label><div class="stepper"><button onclick="somarQ(-1)">−</button><input id="qtdQ" type="number" inputmode="numeric" value="1" min="1" oninput="quebra.qtd=Math.max(1,parseInt(this.value,10)||1)"><button onclick="somarQ(1)">+</button></div>'+
@@ -501,6 +502,12 @@ function formQuebra(){
     '<button class="btn" id="btnQ" style="background:#DC2626" onclick="registrarQuebra()" disabled>Escolha o motivo</button><div id="qErro"></div></div>';
 }
 function ligarQuebra(){
+  srv('infoCompra', PIN, produto.codProduto).then(function(c){
+    var el = document.getElementById('qCompra'); if (!el) return;
+    if (!c) { el.innerHTML = '<span class="muted">Nenhuma nota de compra encontrada nos últimos 6 meses. O custo vem do cadastro.</span>'; return; }
+    el.innerHTML = '<b>Última nota de compra</b><br>' + esc(c.fornecedor) + '<br>NF ' + esc(c.nf) + ' · ' + esc(c.data) + ' · ' + fmt(c.qtd) + ' un' +
+      (c.custo !== undefined ? '<br>Custo na nota: <b>' + brl(c.custo) + '</b>' : '');
+  }).catch(function(){ var el = document.getElementById('qCompra'); if (el) el.innerHTML = '<span class="muted">Não consegui buscar a nota agora.</span>'; });
   document.querySelectorAll('#qLojas button').forEach(function(b){ b.onclick=function(){ quebra.loja=b.dataset.id; guardar('lojaQuebra',quebra.loja); document.querySelectorAll('#qLojas button').forEach(function(x){x.classList.toggle('sel',x===b);}); }; });
   document.querySelectorAll('#qMotivos button').forEach(function(b){ b.onclick=function(){ quebra.motivo=b.dataset.m; document.querySelectorAll('#qMotivos button').forEach(function(x){x.classList.toggle('sel',x===b);}); var bt=document.getElementById('btnQ'); bt.disabled=false; bt.textContent='Registrar quebra'; }; });
 }
@@ -512,7 +519,8 @@ function registrarQuebra(){
   srv('registrarQuebra', PIN, produto.codBarra, produto.codProduto, produto.nome, quebra.loja, quebra.qtd, quebra.motivo, document.getElementById('obsQ').value).then(function(r){
     ultimo = { quebra: true, row: r.row, codBarra: r.codBarra };
     document.getElementById('feitoTit').textContent = 'Quebra registrada';
-    document.getElementById('feitoTxt').innerHTML = esc(quebra.qtd + ' un · ' + produto.nome) + '<br>' + esc(loja + ' · ' + quebra.motivo) + (r.valor !== null ? '<br><b>Perda: ' + brl(r.valor) + '</b>' : '');
+    document.getElementById('feitoTxt').innerHTML = esc(quebra.qtd + ' un · ' + produto.nome) + '<br>' + esc(loja + ' · ' + quebra.motivo) +
+      (r.nf ? '<br>' + esc(r.fornecedor + ' · NF ' + r.nf + ' · ' + r.dataNf) : '') + (r.valor !== null ? '<br><b>Perda: ' + brl(r.valor) + '</b>' : '');
     document.getElementById('btnDesfazer').style.display = '';
     document.getElementById('feitoPendBox').style.display = 'none';
     tela('tFeito');
