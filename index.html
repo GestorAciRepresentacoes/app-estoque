@@ -116,7 +116,7 @@ label{font-size:13px;font-weight:600;color:#374151}
       </button>
     </div>
     <button class="card" id="cardAdmin" style="display:none;border:1.5px solid #FECACA;text-align:left;width:100%;font-size:15px;justify-content:space-between;align-items:center" onclick="abrirAdmin()">
-      <div><div style="font-weight:600">🔒 Acessos bloqueados</div><div class="muted" id="adminTxt">Só você vê isto</div></div>
+      <div><div style="font-weight:600">🔒 Acessos e celulares</div><div class="muted" id="adminTxt">Só você vê isto</div></div>
       <span class="tag z" style="font-size:13px;padding:6px 12px" id="adminQtd">0</span>
     </button>
     <div class="card" id="cardPend" style="display:flex;justify-content:space-between;align-items:center">
@@ -177,16 +177,16 @@ label{font-size:13px;font-weight:600;color:#374151}
 </section>
 
 <section id="tBloqueado" class="tela">
-  <div style="font-size:48px">🔒</div>
-  <div style="font-size:22px;font-weight:700">Acesso bloqueado</div>
+  <div style="font-size:48px" id="bloqIco">🔒</div>
+  <div style="font-size:22px;font-weight:700" id="bloqTit">Acesso bloqueado</div>
   <div id="bloqTxt" style="color:#D1D5DB;font-size:15px;line-height:1.5">Este celular errou o PIN 3 vezes.<br>Fale com o Kaique para liberar.</div>
-  <button class="btn" style="max-width:280px" onclick="location.reload()">Já fui liberado, tentar de novo</button>
+  <button class="btn" style="max-width:280px" onclick="tentarDeNovo()">Já fui liberado, tentar de novo</button>
 </section>
 
 <section id="tAdmin" class="tela">
   <div class="topo">
     <button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button>
-    <h1>Acessos bloqueados</h1>
+    <h1>Acessos e celulares</h1>
   </div>
   <div class="conteudo" id="adminConteudo"></div>
 </section>
@@ -214,11 +214,13 @@ function srv(fn){
     .then(function(j){
       if (j.ok) return j.data;
       if (j.erro === 'BLOQUEADO') { mostrarBloqueado('Este celular errou o PIN 3 vezes.<br>Fale com o Kaique para liberar.'); }
+      if (j.erro === 'AGUARDANDO') { mostrarAguardando(); }
       if (j.erro === 'TRAVADO') { mostrarBloqueado('Muitas tentativas de PIN erradas hoje.<br>Novos acessos estão travados até o Kaique liberar.'); }
       throw j.erro;
     });
 }
-function mostrarBloqueado(msg){ pararCamera(); load(false); guardar('pin', null); document.getElementById('bloqTxt').innerHTML = msg; tela('tBloqueado'); }
+function mostrarAguardando(){ pararCamera(); load(false); document.getElementById('bloqTxt').innerHTML = 'Este celular ainda não foi aprovado.<br>Peça para o Kaique aprovar o acesso<br>e depois toque no botão abaixo.'; document.getElementById('bloqIco').textContent = '⏳'; document.getElementById('bloqTit').textContent = 'Aguardando aprovação'; tela('tBloqueado'); }
+function mostrarBloqueado(msg){ document.getElementById('bloqIco').textContent = '🔒'; document.getElementById('bloqTit').textContent = 'Acesso bloqueado'; pararCamera(); load(false); guardar('pin', null); document.getElementById('bloqTxt').innerHTML = msg; tela('tBloqueado'); }
 
 // ---------- PIN ----------
 var pinDig = '';
@@ -235,6 +237,7 @@ function pintarPin(){ document.querySelectorAll('#dots span').forEach(function(s
 function tentarPin(p){
   srv('entrar', p).then(function(u){ PIN=p; USER=u; guardar('pin',p); document.getElementById('pinErro').textContent=''; irPainel(); })
   .catch(function(m){
+    if (m === 'AGUARDANDO') { guardar('pin', p); return; }
     if (m === 'BLOQUEADO' || m === 'TRAVADO') return;
     var rede = String(m).indexOf('conexão') >= 0;
     document.getElementById('pinErro').textContent = m;
@@ -242,6 +245,7 @@ function tentarPin(p){
     pinDig=''; pintarPin(); tela('tPin');
   });
 }
+function tentarDeNovo(){ var p = guardado('pin'); if (p) { load(true); tentarPin(p); } else { pinDig=''; pintarPin(); tela('tPin'); } }
 function sair(){ guardar('pin',null); PIN=null; pinDig=''; pintarPin(); pararCamera(); tela('tPin'); }
 
 // ---------- painel ----------
@@ -252,9 +256,10 @@ function irPainel(){
   var ca = document.getElementById('cardAdmin');
   ca.style.display = USER.dono ? 'flex' : 'none';
   if (USER.dono) srv('bloqueios', PIN).then(function(b){
-    document.getElementById('adminQtd').textContent = b.lista.length + (b.travado ? ' + trava' : '');
-    document.getElementById('adminTxt').textContent = b.lista.length || b.travado ? 'Tem acesso esperando você' : 'Nenhum bloqueio · ' + b.errosHoje + ' erro(s) de PIN hoje';
-    ca.style.borderColor = (b.lista.length || b.travado) ? '#F87171' : '#E5E7EB';
+    var n = b.lista.length + b.pendentes.length;
+    document.getElementById('adminQtd').textContent = n + (b.travado ? ' + trava' : '');
+    document.getElementById('adminTxt').textContent = n || b.travado ? 'Tem acesso esperando você' : b.aprovados.length + ' celular(es) aprovado(s) · ' + b.errosHoje + ' erro(s) de PIN hoje';
+    ca.style.borderColor = (n || b.travado) ? '#F87171' : '#E5E7EB';
   }).catch(function(){});
   srv('pendentes', PIN).then(function(p){
     var tot = p.top1 + p.top2 + p.rio;
@@ -465,20 +470,36 @@ function carregarAdmin(){
 }
 function desenharAdmin(b){
   var el = document.getElementById('adminConteudo'), h = '';
-  h += '<div class="muted">Erros de PIN nas últimas 24h: <b>' + b.errosHoje + '</b></div>';
-  if (b.travado) h += '<div class="bloq" style="border:1.5px solid #F87171"><b>Novos acessos travados desde ' + quando(b.travado) + '</b><div class="muted">Foram muitas tentativas erradas. Celulares que já usavam o app continuam funcionando.</div><button class="btn" data-dev="trava">Destravar novos acessos</button></div>';
-  if (!b.lista.length && !b.travado) h += '<div class="card" style="text-align:center">Nenhum acesso bloqueado 👍</div>';
+  function botao(txt, id, acao, cor){ return '<button class="btn' + (cor ? ' ' + cor : '') + '" data-id="' + esc(id) + '" data-acao="' + acao + '">' + txt + '</button>'; }
+  h += '<div style="font-weight:700;margin:4px">Aguardando aprovação</div>';
+  if (!b.pendentes.length) h += '<div class="muted" style="margin:0 4px 8px">Nenhum celular novo esperando.</div>';
+  b.pendentes.forEach(function(x){
+    h += '<div class="bloq" style="border:1.5px solid #FCD34D"><b>' + esc(x.nome) + ' quer entrar num celular novo</b>' +
+      '<div class="muted">Pedido em ' + quando(x.quando) + '</div><div class="muted">Aparelho: ' + esc(aparelho(x.ua)) + '</div>' +
+      '<div class="linha">' + botao('Aprovar', x.chave, 'aprovar') + botao('Recusar', x.chave, 'recusar', 'sec') + '</div></div>';
+  });
+  h += '<div style="font-weight:700;margin:12px 4px 4px">Bloqueados por PIN errado</div>';
+  h += '<div class="muted" style="margin:0 4px">Erros de PIN nas últimas 24h: <b>' + b.errosHoje + '</b></div>';
+  if (b.travado) h += '<div class="bloq" style="border:1.5px solid #F87171"><b>Novos acessos travados desde ' + quando(b.travado) + '</b><div class="muted">Foram muitas tentativas erradas. Celulares que já usavam o app continuam funcionando.</div>' + botao('Destravar novos acessos', 'trava', '') + '</div>';
+  if (!b.lista.length && !b.travado) h += '<div class="muted" style="margin:0 4px 8px">Nenhum celular bloqueado 👍</div>';
   b.lista.forEach(function(x){
-    h += '<div class="bloq"><b>Bloqueado em ' + quando(x.quando) + '</b>' +
+    h += '<div class="bloq" style="border:1.5px solid #F87171"><b>Bloqueado em ' + quando(x.quando) + '</b>' +
       '<div class="muted">Último usuário nesse celular: <b>' + esc(x.ultimoUsuario || 'nenhum (aparelho novo)') + '</b></div>' +
       '<div class="muted">PINs tentados: ' + esc((x.pins||[]).join(', ')) + '</div>' +
-      '<div class="muted">Aparelho: ' + esc(aparelho(x.ua)) + '</div>' +
-      '<button class="btn" data-dev="' + esc(x.dev) + '">Liberar este celular</button></div>';
+      '<div class="muted">Aparelho: ' + esc(aparelho(x.ua)) + '</div>' + botao('Liberar este celular', x.dev, '') + '</div>';
+  });
+  h += '<div style="font-weight:700;margin:12px 4px 4px">Celulares aprovados</div>';
+  b.aprovados.forEach(function(x){
+    h += '<div class="bloq"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>' + esc(x.nome) + '</b>' + (x.eu ? ' <span class="tag" style="background:#DCFCE7;color:#15803D">este celular</span>' : '') +
+      '<div class="muted">Aprovado em ' + quando(x.quando) + (x.ua ? ' · ' + esc(aparelho(x.ua)) : '') + '</div></div>' +
+      (x.eu ? '' : '<button class="btn verm" style="width:auto;padding:0 12px" data-id="' + esc(x.dev + '|' + x.nome) + '" data-acao="remover">Remover</button>') + '</div></div>';
   });
   el.innerHTML = h;
-  el.querySelectorAll('button[data-dev]').forEach(function(btn){ btn.onclick = function(){
-    btn.disabled = true; btn.textContent = 'Liberando…';
-    srv('liberar', PIN, btn.dataset.dev).then(desenharAdmin).catch(function(m){ alert(m); carregarAdmin(); });
+  el.querySelectorAll('button[data-id]').forEach(function(btn){ btn.onclick = function(){
+    var acao = btn.dataset.acao;
+    if (acao === 'remover' && !confirm('Remover este celular? A pessoa vai precisar de nova aprovação para entrar.')) return;
+    btn.disabled = true; btn.textContent = '…';
+    srv('liberar', PIN, btn.dataset.id, acao).then(desenharAdmin).catch(function(m){ alert(m); carregarAdmin(); });
   }; });
 }
 
