@@ -111,11 +111,11 @@ label{font-size:13px;font-weight:600;color:#374151}
         <div class="ico" style="background:#1D4ED8"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M16 8v8"/></svg></div>
         <div><b>Consultar</b><span class="muted">Escaneia e vê o estoque das lojas</span></div>
       </button>
-      <button class="tile" onclick="abrirScan('transferir')">
+      <button class="tile" id="tileTransf" onclick="abrirScan('transferir')">
         <div class="ico" style="background:#EA580C"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/></svg></div>
         <div><b>Transferir</b><span class="muted">Galpão → lojas, direto na planilha</span></div>
       </button>
-      <button class="tile" onclick="abrirScan('quebra')">
+      <button class="tile" id="tileQuebra" onclick="abrirScan('quebra')">
         <div class="ico" style="background:#DC2626"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v6.5M12 17v.01"/></svg></div>
         <div><b>Quebra</b><span class="muted">Registra produto quebrado ou perdido</span></div>
       </button>
@@ -312,6 +312,8 @@ function irPainel(){
   document.getElementById('nomeUser').textContent = USER.nome;
   tela('tPainel');
   mostrarOfertaBio();
+  var soConsulta = USER.so === 'consulta';
+  ['tileTransf', 'tileQuebra', 'cardPend'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
   var lq = document.getElementById('linkQuebra'); lq.style.display = USER.admin ? 'block' : 'none';
   var ca = document.getElementById('cardAdmin');
   ca.style.display = USER.dono ? 'flex' : 'none';
@@ -425,7 +427,7 @@ function mostrarProduto(){
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+fmt(p.total)+'</b></span></div>'+lojas+'</div>';
   if (modo === 'quebra') html += formQuebra();
   else if (modo === 'transferir') html += formTransferir();
-  else html += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="abrirScan(\'consultar\')">Escanear próximo</button><button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button></div>';
+  else html += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="abrirScan(\'consultar\')">Escanear próximo</button>'+(USER.so==='consulta'?'':'<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>')+'</div>';
   document.getElementById('prodConteudo').innerHTML = html;
   if (modo === 'transferir') ligarForm(); else if (modo === 'quebra') ligarQuebra(); else projetar();
   tela('tProduto');
