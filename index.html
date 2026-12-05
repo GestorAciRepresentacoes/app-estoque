@@ -209,7 +209,7 @@ var API = 'https://script.google.com/macros/s/AKfycbya_nBJP7EsBiNDAIJuDdDeMlQ7fN
 var DEV = guardado('dev') || (function(){ var d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); guardar('dev', d); return d; })();
 function srv(fn){
   var args = [].slice.call(arguments, 1);
-  return fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, args: args, dev: DEV, ua: navigator.userAgent }) })
+  return fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn: fn, args: args, dev: DEV, ua: navigator.userAgent }) })
     .then(function(r){ return r.json(); }, function(){ throw 'Sem conexão. Verifique a internet e tente de novo.'; })
     .then(function(j){
       if (j.ok) return j.data;
