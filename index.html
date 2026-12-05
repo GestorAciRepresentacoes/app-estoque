@@ -508,7 +508,8 @@ function ligarQuebra(){
     var el = document.getElementById('qCompra'); if (!el) return;
     if (!c) { el.innerHTML = '<span class="muted">Nenhuma nota de compra encontrada nos últimos 6 meses. O custo vem do cadastro.</span>'; return; }
     el.innerHTML = '<b>Última nota de compra</b><br>' + esc(c.fornecedor) + '<br>NF ' + esc(c.nf) + ' · ' + esc(c.data) + ' · ' + fmt(c.qtd) + ' un' +
-      (c.precoNf ? '<br>Preço na NF: ' + brl(c.precoNf) : '') + (c.custo !== undefined ? '<br>Custo total (sem frete): <b>' + brl(c.custo) + '</b>' : '');
+      (c.custoNf ? '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#DCFCE7;color:#14532D"><b>Custo NF c/ impostos: ' + brl(c.custoNf) + '</b><br><span style="font-size:12px">preço ' + brl(c.precoNf) + ' + IPI ' + brl(c.ipiU) + ' + ST ' + brl(c.stU) + ' (sem frete)</span></div>' : '') +
+      (c.custo !== undefined ? '<div class="muted" style="margin-top:6px">Custo total do cadastro (sem frete): ' + brl(c.custo) + '</div>' : '');
   }).catch(function(){ var el = document.getElementById('qCompra'); if (el) el.innerHTML = '<span class="muted">Não consegui buscar a nota agora.</span>'; });
   document.querySelectorAll('#qLojas button').forEach(function(b){ b.onclick=function(){ quebra.loja=b.dataset.id; guardar('lojaQuebra',quebra.loja); document.querySelectorAll('#qLojas button').forEach(function(x){x.classList.toggle('sel',x===b);}); }; });
   document.querySelectorAll('#qMotivos button').forEach(function(b){ b.onclick=function(){ quebra.motivo=b.dataset.m; document.querySelectorAll('#qMotivos button').forEach(function(x){x.classList.toggle('sel',x===b);}); var bt=document.getElementById('btnQ'); bt.disabled=false; bt.textContent='Registrar quebra'; }; });
