@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Top Mix Estoque</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B0F14">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Top Mix">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Inter,sans-serif;background:#F3F4F6;color:#111827;-webkit-tap-highlight-color:transparent}
+button,input{font-family:inherit}
+.tela{display:none;min-height:100vh;flex-direction:column}
+.tela.on{display:flex}
+.topo{padding:calc(14px + env(safe-area-inset-top)) 16px 14px;background:#fff;display:flex;align-items:center;gap:6px}
+.topo.dark{background:#0B0F14;color:#fff}
+.topo h1{margin:0;font-size:19px;font-weight:700;flex:1}
+.voltar{width:44px;height:44px;border:0;background:none;color:inherit;font-size:26px;line-height:1;margin-left:-8px}
+.conteudo{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border-radius:16px;padding:16px}
+.btn{height:54px;border:0;border-radius:14px;background:#1D4ED8;color:#fff;font-size:16px;font-weight:700;width:100%}
+.btn.sec{background:#fff;color:#111827;border:1.5px solid #D1D5DB}
+.btn.verm{background:none;color:#B91C1C;height:44px}
+.btn:disabled{opacity:.5}
+input.campo{height:50px;width:100%;padding:0 14px;border:1.5px solid #D1D5DB;border-radius:12px;font-size:16px}
+label{font-size:13px;font-weight:600;color:#374151}
+.muted{color:#4B5563;font-size:13px}
+.erro{background:#FEE2E2;color:#991B1B;border-radius:12px;padding:12px 14px;font-size:14px}
+/* PIN */
+#tPin{background:#0B0F14;padding-top:env(safe-area-inset-top);color:#fff;align-items:center;justify-content:center;gap:18px;padding:24px}
+.pin-dots{display:flex;gap:14px}
+.pin-dots span{width:16px;height:16px;border-radius:50%;border:2px solid #9CA3AF}
+.pin-dots span.f{background:#fff;border-color:#fff}
+.teclado{display:grid;grid-template-columns:repeat(3,78px);gap:14px}
+.teclado button{height:66px;border-radius:50%;border:0;background:#1F2937;color:#fff;font-size:26px;font-weight:600}
+/* painel */
+.hero{background:#0B0F14;color:#fff;padding:calc(22px + env(safe-area-inset-top)) 20px 26px}
+.hero h1{margin:4px 0 2px;font-size:28px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile{height:170px;border-radius:20px;background:#fff;border:1.5px solid #E5E7EB;padding:18px;display:flex;flex-direction:column;justify-content:space-between;text-align:left}
+.ico{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#fff}
+.tile b{font-size:17px;display:block;margin-bottom:4px}
+/* scanner */
+#tScan{background:#0B0F14}
+#leitor{margin:0 16px;border-radius:18px;overflow:hidden;background:#1A212B;min-height:300px;position:relative}
+#leitor video{object-fit:cover}
+.aviso-cam{color:#E5E7EB;text-align:center;padding:40px 20px;font-size:15px}
+.painel-baixo{margin-top:16px;background:#fff;border-radius:24px 24px 0 0;padding:18px 16px 28px;display:flex;flex-direction:column;gap:10px;flex:1}
+.linha{display:flex;gap:8px}
+.lupa{width:50px;height:50px;border:0;border-radius:12px;background:#1D4ED8;color:#fff;font-size:20px;flex-shrink:0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#1F2937;color:#A7F3D0;font-size:12px;font-weight:600}
+/* produto */
+.foto{width:84px;height:84px;border-radius:12px;background:#E0E7FF;color:#3730A3;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.loja{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #F3F4F6}
+.loja:last-child{border-bottom:0}
+.loja.galpao{background:#EFF6FF;border-radius:12px;border:0}
+.loja .q{font-size:22px;font-weight:700}
+.tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;margin-left:8px}
+.tag.z{color:#B91C1C;background:#FEE2E2}.tag.b{color:#9A3412;background:#FFEDD5}
+.opcoes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opcoes button{height:62px;border-radius:12px;border:1.5px solid #D1D5DB;background:#fff;font-size:14px;font-weight:700;color:#111827;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.opcoes button small{font-size:11px;font-weight:500;opacity:.8}
+.opcoes button.sel{background:#1D4ED8;border-color:#1D4ED8;color:#fff}
+.stepper{display:flex;gap:10px;align-items:center}
+.stepper button{width:54px;height:54px;border-radius:14px;border:1.5px solid #D1D5DB;background:#fff;font-size:26px}
+.stepper input{flex:1;height:54px;border-radius:14px;border:0;background:#F3F4F6;text-align:center;font-size:26px;font-weight:700;min-width:0}
+.atalhos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.atalhos button{height:44px;border:0;border-radius:10px;background:#EFF6FF;color:#1D4ED8;font-weight:700;font-size:14px}
+.rodape{padding:12px 16px 24px;background:#fff;border-top:1px solid #E5E7EB;display:flex;flex-direction:column;gap:8px}
+.resultado{padding:12px 4px;border-bottom:1px solid #F3F4F6;background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%;font-size:15px}
+.ok{width:64px;height:64px;border-radius:50%;background:#DCFCE7;color:#15803D;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto}
+.carregando{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:9}
+.carregando.on{display:flex}
+.carregando div{background:#fff;border-radius:14px;padding:16px 22px;font-weight:600}
+.bloq{background:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+#tBloqueado{background:#0B0F14;color:#fff;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center}
+</style>
+</head>
+<body>
+
+<!-- PIN -->
+<section id="tPin" class="tela">
+  <div style="font-size:14px;color:#9CA3AF">Top Mix · Estoque</div>
+  <div style="font-size:22px;font-weight:700">Digite seu PIN</div>
+  <div class="pin-dots" id="dots"><span></span><span></span><span></span><span></span></div>
+  <div id="pinErro" style="color:#FCA5A5;min-height:20px;font-size:14px"></div>
+  <div class="teclado" id="teclado"></div>
+</section>
+
+<!-- PAINEL -->
+<section id="tPainel" class="tela">
+  <div class="hero">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:13px;color:#9CA3AF">Top Mix · Estoque</span>
+      <button class="chip" style="border:0;color:#E5E7EB" onclick="sair()">👤 <span id="nomeUser"></span> · sair</button>
+    </div>
+    <h1>Painel</h1>
+    <div style="color:#D1D5DB;font-size:14px">O que você quer fazer?</div>
+  </div>
+  <div class="conteudo">
+    <div class="tiles">
+      <button class="tile" onclick="abrirScan('consultar')">
+        <div class="ico" style="background:#1D4ED8"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M16 8v8"/></svg></div>
+        <div><b>Consultar</b><span class="muted">Escaneia e vê o estoque das lojas</span></div>
+      </button>
+      <button class="tile" onclick="abrirScan('transferir')">
+        <div class="ico" style="background:#EA580C"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/></svg></div>
+        <div><b>Transferir</b><span class="muted">Galpão → lojas, direto na planilha</span></div>
+      </button>
+    </div>
+    <button class="card" id="cardAdmin" style="display:none;border:1.5px solid #FECACA;text-align:left;width:100%;font-size:15px;justify-content:space-between;align-items:center" onclick="abrirAdmin()">
+      <div><div style="font-weight:600">🔒 Acessos bloqueados</div><div class="muted" id="adminTxt">Só você vê isto</div></div>
+      <span class="tag z" style="font-size:13px;padding:6px 12px" id="adminQtd">0</span>
+    </button>
+    <div class="card" id="cardPend" style="display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-weight:600">Pendentes de transferir</div><div class="muted" id="pendTxt">carregando…</div></div>
+      <span class="tag" style="background:#EFF6FF;color:#1D4ED8;font-size:13px;padding:6px 12px" id="pendTot">–</span>
+    </div>
+  </div>
+</section>
+
+<!-- SCANNER -->
+<section id="tScan" class="tela">
+  <div class="topo dark">
+    <button class="voltar" onclick="irPainel()">‹</button>
+    <h1 id="scanTitulo">Consultar estoque</h1>
+  </div>
+  <div id="leitor"></div>
+  <div class="painel-baixo">
+    <label for="busca">Digite o código ou o nome (leitor Bluetooth também funciona aqui)</label>
+    <div class="linha">
+      <input id="busca" class="campo" type="search" inputmode="search" placeholder="Ex.: 7891234567890 ou caderno" autocomplete="off">
+      <button class="lupa" onclick="buscarCampo()">🔍</button>
+    </div>
+    <div class="linha">
+      <button class="btn sec" style="height:46px;font-size:14px" onclick="iniciarCamera()">📷 Ligar câmera</button>
+      <button class="btn sec" style="height:46px;font-size:14px" onclick="document.getElementById('foto').click()">🖼️ Tirar foto</button>
+    </div>
+    <input type="file" id="foto" accept="image/*" capture="environment" style="display:none">
+    <div id="scanErro"></div>
+    <div id="resultados"></div>
+  </div>
+</section>
+
+<!-- PRODUTO -->
+<section id="tProduto" class="tela">
+  <div class="topo">
+    <button class="voltar" style="color:#1D4ED8" onclick="abrirScan(modo)">‹</button>
+    <h1>Produto</h1>
+    <span class="muted" id="horaCons"></span>
+  </div>
+  <div class="conteudo" id="prodConteudo"></div>
+</section>
+
+<!-- FEITO -->
+<section id="tFeito" class="tela">
+  <div class="card" style="border-radius:0;padding:40px 24px 24px;text-align:center">
+    <div class="ok">✓</div>
+    <h1 style="font-size:22px;margin:12px 0 6px">Gravado na planilha</h1>
+    <div class="muted" id="feitoTxt" style="font-size:14px;line-height:1.45"></div>
+  </div>
+  <div class="conteudo">
+    <div style="font-weight:700;margin:4px">Pendentes de transferir</div>
+    <div class="card" id="feitoPend" style="padding:4px 16px"></div>
+  </div>
+  <div class="rodape">
+    <button class="btn" onclick="abrirScan('transferir')">Escanear próximo</button>
+    <button class="btn verm" id="btnDesfazer" onclick="desfazerUltimo()">Desfazer</button>
+  </div>
+</section>
+
+<section id="tBloqueado" class="tela">
+  <div style="font-size:48px">🔒</div>
+  <div style="font-size:22px;font-weight:700">Acesso bloqueado</div>
+  <div id="bloqTxt" style="color:#D1D5DB;font-size:15px;line-height:1.5">Este celular errou o PIN 3 vezes.<br>Fale com o Kaique para liberar.</div>
+  <button class="btn" style="max-width:280px" onclick="location.reload()">Já fui liberado, tentar de novo</button>
+</section>
+
+<section id="tAdmin" class="tela">
+  <div class="topo">
+    <button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button>
+    <h1>Acessos bloqueados</h1>
+  </div>
+  <div class="conteudo" id="adminConteudo"></div>
+</section>
+
+<div class="carregando" id="carregando"><div>Consultando…</div></div>
+
+<script>
+var PIN = null, USER = null, modo = 'consultar', produto = null, ultimo = null, leitor = null, lendo = false;
+var LOJAS_DEST = [{aba:'top1',nome:'Top Mix 1'},{aba:'top2',nome:'Top Mix 02'},{aba:'rio',nome:'Top Disco'}];
+var lojaSel = guardado('lojaSel') || 'top1';
+
+function guardado(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function guardar(k,v){ try { v===null ? localStorage.removeItem(k) : localStorage.setItem(k,v); } catch(e){} }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function fmt(n){ return Number(n).toLocaleString('pt-BR',{maximumFractionDigits:2}); }
+function brl(n){ return Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+function tela(id){ document.querySelectorAll('.tela').forEach(function(t){t.classList.remove('on');}); document.getElementById(id).classList.add('on'); window.scrollTo(0,0); }
+function load(on){ document.getElementById('carregando').classList.toggle('on', on); }
+var API = 'https://script.google.com/macros/s/AKfycbya_nBJP7EsBiNDAIJuDdDeMlQ7fNf7hrF65cJ1f706mEzeZEGU5AoDg_dM1tc0DEcNMQ/exec';
+var DEV = guardado('dev') || (function(){ var d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); guardar('dev', d); return d; })();
+function srv(fn){
+  var args = [].slice.call(arguments, 1);
+  return fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, args: args, dev: DEV, ua: navigator.userAgent }) })
+    .then(function(r){ return r.json(); }, function(){ throw 'Sem conexão. Verifique a internet e tente de novo.'; })
+    .then(function(j){
+      if (j.ok) return j.data;
+      if (j.erro === 'BLOQUEADO') { mostrarBloqueado('Este celular errou o PIN 3 vezes.<br>Fale com o Kaique para liberar.'); }
+      if (j.erro === 'TRAVADO') { mostrarBloqueado('Muitas tentativas de PIN erradas hoje.<br>Novos acessos estão travados até o Kaique liberar.'); }
+      throw j.erro;
+    });
+}
+function mostrarBloqueado(msg){ pararCamera(); load(false); guardar('pin', null); document.getElementById('bloqTxt').innerHTML = msg; tela('tBloqueado'); }
+
+// ---------- PIN ----------
+var pinDig = '';
+(function(){
+  var t = document.getElementById('teclado');
+  ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(function(k){
+    var b = document.createElement('button'); b.textContent = k;
+    if(!k){ b.style.visibility='hidden'; }
+    b.onclick = function(){ if(k==='⌫') pinDig = pinDig.slice(0,-1); else if(pinDig.length<4) pinDig += k; pintarPin(); if(pinDig.length===4) tentarPin(pinDig); };
+    t.appendChild(b);
+  });
+})();
+function pintarPin(){ document.querySelectorAll('#dots span').forEach(function(s,i){ s.classList.toggle('f', i<pinDig.length); }); }
+function tentarPin(p){
+  srv('entrar', p).then(function(u){ PIN=p; USER=u; guardar('pin',p); document.getElementById('pinErro').textContent=''; irPainel(); })
+  .catch(function(m){
+    if (m === 'BLOQUEADO' || m === 'TRAVADO') return;
+    var rede = String(m).indexOf('conexão') >= 0;
+    document.getElementById('pinErro').textContent = m;
+    if (!rede) guardar('pin', null);
+    pinDig=''; pintarPin(); tela('tPin');
+  });
+}
+function sair(){ guardar('pin',null); PIN=null; pinDig=''; pintarPin(); pararCamera(); tela('tPin'); }
+
+// ---------- painel ----------
+function irPainel(){
+  pararCamera();
+  document.getElementById('nomeUser').textContent = USER.nome;
+  tela('tPainel');
+  var ca = document.getElementById('cardAdmin');
+  ca.style.display = USER.dono ? 'flex' : 'none';
+  if (USER.dono) srv('bloqueios', PIN).then(function(b){
+    document.getElementById('adminQtd').textContent = b.lista.length + (b.travado ? ' + trava' : '');
+    document.getElementById('adminTxt').textContent = b.lista.length || b.travado ? 'Tem acesso esperando você' : 'Nenhum bloqueio · ' + b.errosHoje + ' erro(s) de PIN hoje';
+    ca.style.borderColor = (b.lista.length || b.travado) ? '#F87171' : '#E5E7EB';
+  }).catch(function(){});
+  srv('pendentes', PIN).then(function(p){
+    var tot = p.top1 + p.top2 + p.rio;
+    document.getElementById('pendTot').textContent = tot + (tot===1?' item':' itens');
+    document.getElementById('pendTxt').textContent = 'Top Mix 1: '+p.top1+' · Top Mix 02: '+p.top2+' · Top Disco: '+p.rio;
+  }).catch(function(){ document.getElementById('pendTxt').textContent='não consegui ler a planilha'; });
+}
+
+// ---------- scanner ----------
+function abrirScan(m){
+  modo = m;
+  document.getElementById('scanTitulo').textContent = m==='transferir' ? 'Transferir' : 'Consultar estoque';
+  document.getElementById('busca').value = '';
+  document.getElementById('resultados').innerHTML = '';
+  document.getElementById('scanErro').innerHTML = '';
+  tela('tScan');
+  iniciarCamera();
+}
+function iniciarCamera(){
+  if (lendo) return;
+  var el = document.getElementById('leitor');
+  el.innerHTML = '';
+  try {
+    leitor = new Html5Qrcode('leitor', { formatsToSupport: [
+      Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E, Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.ITF, Html5QrcodeSupportedFormats.QR_CODE ], experimentalFeatures:{useBarCodeDetectorIfSupported:true}, verbose:false });
+    lendo = true;
+    leitor.start({ facingMode: 'environment' }, { fps: 12, qrbox: function(w,h){ return { width: Math.min(300, w*0.85), height: 150 }; } },
+      function(txt){ lido(txt); }, function(){})
+    .catch(function(){ lendo=false; semCamera(); });
+  } catch(e){ lendo=false; semCamera(); }
+}
+function semCamera(){
+  document.getElementById('leitor').innerHTML = '<div class="aviso-cam">Não consegui abrir a câmera ao vivo.<br><br>Use <b>Tirar foto</b>, digite o código ou use o leitor Bluetooth.</div>';
+}
+function pararCamera(){
+  if (leitor && lendo) { leitor.stop().catch(function(){}); }
+  lendo = false;
+}
+document.getElementById('foto').addEventListener('change', function(e){
+  var f = e.target.files[0]; if(!f) return;
+  pararCamera();
+  var h = new Html5Qrcode('leitor');
+  h.scanFile(f, false).then(function(txt){ lido(txt); })
+   .catch(function(){ document.getElementById('scanErro').innerHTML = '<div class="erro">Não consegui ler o código na foto. Tente mais perto e sem reflexo.</div>'; });
+  e.target.value = '';
+});
+function bip(){
+  try { var c = new (window.AudioContext||window.webkitAudioContext)(); var o=c.createOscillator(), g=c.createGain(); o.frequency.value=1500; o.connect(g); g.connect(c.destination); g.gain.value=0.2; o.start(); setTimeout(function(){o.stop(); c.close();},120); } catch(e){}
+  if (navigator.vibrate) navigator.vibrate(80);
+}
+function lido(txt){ bip(); pararCamera(); consultar(String(txt).trim(), null); }
+
+document.getElementById('busca').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); buscarCampo(); } });
+function buscarCampo(){
+  var v = document.getElementById('busca').value.trim();
+  if (!v) return;
+  if (/^[0-9]{3,}$/.test(v)) { pararCamera(); consultar(v, null); return; }
+  load(true);
+  srv('buscarNome', PIN, v).then(function(lista){
+    load(false);
+    var r = document.getElementById('resultados');
+    if (!lista.length) { r.innerHTML = '<div class="muted" style="padding:10px 4px">Nada encontrado.</div>'; return; }
+    r.innerHTML = lista.map(function(p,i){ return '<button class="resultado" data-i="'+i+'"><b>'+esc(p.nome)+'</b><br><span class="muted">'+esc(p.ref)+' · '+esc(p.codBarra)+'</span></button>'; }).join('');
+    r.querySelectorAll('.resultado').forEach(function(b){ b.onclick=function(){ var p=lista[+b.dataset.i]; pararCamera(); consultar(p.codBarra, p.codProduto); }; });
+  }).catch(erroScan);
+}
+function erroScan(m){ load(false); document.getElementById('scanErro').innerHTML = '<div class="erro">'+esc(m)+'</div>'; }
+
+// leitor Bluetooth com o campo fora de foco
+var buf = '', bufT = 0;
+document.addEventListener('keydown', function(e){
+  if (!document.getElementById('tScan').classList.contains('on')) return;
+  if (document.activeElement && document.activeElement.id === 'busca') return;
+  var agora = Date.now(); if (agora - bufT > 80) buf = ''; bufT = agora;
+  if (e.key === 'Enter') { if (buf.length >= 4) { pararCamera(); consultar(buf, null); } buf=''; }
+  else if (e.key.length === 1) buf += e.key;
+});
+
+// ---------- consulta ----------
+function consultar(codigo, codProduto){
+  load(true);
+  srv('consultar', PIN, codigo, codProduto).then(function(p){
+    load(false);
+    if (p.naoAchou) { abrirScan(modo); erroScan('Código '+p.codigo+' não encontrado no Microvix.'); return; }
+    produto = p; mostrarProduto();
+  }).catch(function(m){ abrirScan(modo); erroScan(m); });
+}
+function mostrarProduto(){
+  var p = produto;
+  document.getElementById('horaCons').textContent = 'às ' + p.hora;
+  var lojas = p.lojas.map(function(l){
+    var tag = l.id==='galpao' ? '' : (l.qtd<=0 ? '<span class="tag z">Zerado</span>' : (l.qtd<=5 ? '<span class="tag b">Baixo</span>' : ''));
+    return '<div class="loja'+(l.id==='galpao'?' galpao':'')+'"><div><b style="font-size:15px">'+esc(l.nome)+'</b>'+tag+(l.sub?'<div class="muted" style="font-size:12px">'+esc(l.sub)+'</div>':'')+'<div id="proj_'+l.id+'" style="font-size:12px;font-weight:600;color:#1D4ED8"></div></div><span class="q"'+(l.qtd<0?' style="color:#B91C1C"':'')+'>'+fmt(l.qtd)+'</span></div>';
+  }).join('');
+  var html =
+    '<div class="card" style="display:flex;gap:14px"><div class="foto"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18"/></svg></div>'+
+    '<div style="min-width:0"><div style="font-weight:700;font-size:16px;line-height:1.3">'+esc(p.nome)+'</div>'+
+    '<div class="muted">'+esc(p.ref)+(p.ref?' · ':'')+esc(p.codBarra)+'</div>'+
+    '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+brl(p.precoVenda)+'</div>'+
+    (p.custo!==null ? '<div class="muted">Custo '+brl(p.custo)+'</div>' : '')+'</div></div>'+
+    '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+fmt(p.total)+'</b></span></div>'+lojas+'</div>';
+  if (modo === 'transferir') html += formTransferir();
+  else html += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="abrirScan(\'consultar\')">Escanear próximo</button><button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button></div>';
+  document.getElementById('prodConteudo').innerHTML = html;
+  if (modo === 'transferir') ligarForm(); else projetar();
+  tela('tProduto');
+}
+var qtds = {top1:0, top2:0, rio:0};
+function nomeLoja(a){ return LOJAS_DEST.filter(function(l){return l.aba===a;})[0].nome; }
+function formTransferir(){
+  qtds = {top1:0, top2:0, rio:0};
+  return '<div class="card" style="display:flex;flex-direction:column;gap:12px">'+
+    '<label>Do Galpão para qual loja? (pode lançar em mais de uma)</label><div class="opcoes" id="opLojas">'+
+    LOJAS_DEST.map(function(l){ return '<button data-aba="'+l.aba+'" class="'+(l.aba===lojaSel?'sel':'')+'">'+l.nome+'<small id="q_'+l.aba+'">0 un</small></button>'; }).join('')+'</div>'+
+    '<label for="qtd" id="lblQtd">Quantidade para '+nomeLoja(lojaSel)+'</label><div class="stepper"><button onclick="somar(-1)">−</button><input id="qtd" type="number" inputmode="numeric" value="0" min="0" oninput="digitou()"><button onclick="somar(1)">+</button></div>'+
+    '<div class="atalhos"><button onclick="somar(6)">+6</button><button onclick="somar(12)">+12</button><button onclick="somar(24)">+24</button></div>'+
+    '<button class="btn" id="btnAdd" onclick="adicionar()" disabled>Adicionar na planilha</button><div id="addErro"></div></div>';
+}
+function ligarForm(){
+  document.querySelectorAll('#opLojas button').forEach(function(b){ b.onclick=function(){
+    lojaSel=b.dataset.aba; guardar('lojaSel',lojaSel);
+    document.querySelectorAll('#opLojas button').forEach(function(x){x.classList.toggle('sel', x===b);});
+    document.getElementById('qtd').value = qtds[lojaSel] || 0;
+    document.getElementById('lblQtd').textContent = 'Quantidade para ' + nomeLoja(lojaSel);
+  }; });
+  atualizarResumo();
+}
+function somar(n){ qtds[lojaSel] = Math.max(0, (qtds[lojaSel]||0) + n); document.getElementById('qtd').value = qtds[lojaSel]; atualizarResumo(); }
+function digitou(){ qtds[lojaSel] = Math.max(0, parseInt(document.getElementById('qtd').value,10) || 0); atualizarResumo(); }
+function atualizarResumo(){
+  var n = 0, t = 0;
+  LOJAS_DEST.forEach(function(l){
+    var q = qtds[l.aba] || 0, el = document.getElementById('q_'+l.aba);
+    if (el) el.textContent = q + ' un';
+    if (q > 0) { n++; t += q; }
+  });
+  projetar();
+  var b = document.getElementById('btnAdd'); if (!b) return;
+  b.disabled = n === 0;
+  b.textContent = n ? 'Adicionar na planilha (' + t + ' un · ' + n + (n>1?' lojas':' loja') + ')' : 'Adicionar na planilha';
+}
+
+// mostra o estoque "depois da transferência": Galpão menos o que já está na planilha e o que está sendo lançado
+function projetar(){
+  if (!produto) return;
+  var pend = produto.pend || {top1:0,top2:0,rio:0}, saindo = 0;
+  LOJAS_DEST.forEach(function(l){
+    var p = pend[l.aba] || 0, agora = (modo==='transferir' ? (qtds[l.aba]||0) : 0), el = document.getElementById('proj_'+l.aba);
+    saindo += p + agora;
+    if (!el) return;
+    var partes = [];
+    if (p) partes.push(fmt(p)+' na planilha');
+    if (agora) partes.push('+'+fmt(agora)+' agora');
+    el.textContent = partes.length ? 'A caminho: ' + partes.join(' · ') : '';
+  });
+  var g = document.getElementById('proj_galpao'), gq = produto.lojas[0].qtd;
+  if (g) {
+    g.textContent = saindo ? 'Disponível: ' + fmt(gq) + ' − ' + fmt(saindo) + ' = ' + fmt(gq - saindo) : '';
+    g.style.color = (gq - saindo) < 0 ? '#B91C1C' : '#1D4ED8';
+  }
+}
+
+function adicionar(){
+  var itens = LOJAS_DEST.filter(function(l){ return (qtds[l.aba]||0) > 0; });
+  if (!itens.length) return;
+  var b = document.getElementById('btnAdd'); b.disabled = true; b.textContent = 'Gravando…';
+  var feitos = [];
+  itens.reduce(function(p, l){
+    return p.then(function(){ return srv('adicionar', PIN, l.aba, produto.codBarra, qtds[l.aba], produto.nome).then(function(r){ r.qtd = qtds[l.aba]; r.nome = l.nome; feitos.push(r); }); });
+  }, Promise.resolve()).then(function(){
+    ultimo = feitos;
+    document.getElementById('feitoTxt').innerHTML = esc(produto.nome) + '<br>' + feitos.map(function(r){ return esc(r.qtd+' un → '+r.nome+' (aba '+r.aba+')'); }).join('<br>');
+    document.getElementById('btnDesfazer').style.display = '';
+    tela('tFeito');
+    carregarPendFeito();
+  }).catch(function(m){
+    ultimo = feitos;
+    atualizarResumo();
+    var ok = feitos.length ? ' Já gravado: ' + feitos.map(function(r){return r.nome;}).join(', ') + '.' : '';
+    document.getElementById('addErro').innerHTML = '<div class="erro">' + esc(m + ok) + '</div>';
+  });
+}
+function carregarPendFeito(){
+  var el = document.getElementById('feitoPend'); el.innerHTML = '<div class="muted" style="padding:12px 0">carregando…</div>';
+  srv('pendentes', PIN).then(function(p){
+    el.innerHTML = LOJAS_DEST.map(function(l){ return '<div class="loja" style="padding:14px 0"><div><b>'+l.nome+'</b><div class="muted" style="font-size:12px">aba '+l.aba+'</div></div><span class="tag" style="background:#EFF6FF;color:#1D4ED8;font-size:13px;padding:6px 12px">'+p[l.aba]+(p[l.aba]===1?' item':' itens')+'</span></div>'; }).join('');
+  });
+}
+function desfazerUltimo(){
+  if (!ultimo || !ultimo.length) return;
+  var lista = ultimo.slice().reverse();
+  lista.reduce(function(p, r){ return p.then(function(){ return srv('desfazer', PIN, r.aba, r.row, r.texto); }); }, Promise.resolve())
+  .then(function(){
+    document.getElementById('feitoTxt').innerHTML = 'Desfeito. As linhas saíram da planilha.';
+    document.getElementById('btnDesfazer').style.display = 'none';
+    ultimo = null; carregarPendFeito();
+  }).catch(function(m){ alert(m); carregarPendFeito(); });
+}
+
+function quando(t){ return new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+function aparelho(ua){ ua = String(ua||''); var m = ua.match(/\(([^)]+)\)/); return m ? m[1].split(';').slice(0,3).join(' ·') : (ua.slice(0,60) || 'desconhecido'); }
+function abrirAdmin(){ tela('tAdmin'); carregarAdmin(); }
+function carregarAdmin(){
+  var el = document.getElementById('adminConteudo'); el.innerHTML = '<div class="muted">carregando…</div>';
+  srv('bloqueios', PIN).then(desenharAdmin).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function desenharAdmin(b){
+  var el = document.getElementById('adminConteudo'), h = '';
+  h += '<div class="muted">Erros de PIN nas últimas 24h: <b>' + b.errosHoje + '</b></div>';
+  if (b.travado) h += '<div class="bloq" style="border:1.5px solid #F87171"><b>Novos acessos travados desde ' + quando(b.travado) + '</b><div class="muted">Foram muitas tentativas erradas. Celulares que já usavam o app continuam funcionando.</div><button class="btn" data-dev="trava">Destravar novos acessos</button></div>';
+  if (!b.lista.length && !b.travado) h += '<div class="card" style="text-align:center">Nenhum acesso bloqueado 👍</div>';
+  b.lista.forEach(function(x){
+    h += '<div class="bloq"><b>Bloqueado em ' + quando(x.quando) + '</b>' +
+      '<div class="muted">Último usuário nesse celular: <b>' + esc(x.ultimoUsuario || 'nenhum (aparelho novo)') + '</b></div>' +
+      '<div class="muted">PINs tentados: ' + esc((x.pins||[]).join(', ')) + '</div>' +
+      '<div class="muted">Aparelho: ' + esc(aparelho(x.ua)) + '</div>' +
+      '<button class="btn" data-dev="' + esc(x.dev) + '">Liberar este celular</button></div>';
+  });
+  el.innerHTML = h;
+  el.querySelectorAll('button[data-dev]').forEach(function(btn){ btn.onclick = function(){
+    btn.disabled = true; btn.textContent = 'Liberando…';
+    srv('liberar', PIN, btn.dataset.dev).then(desenharAdmin).catch(function(m){ alert(m); carregarAdmin(); });
+  }; });
+}
+
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function(){}); }
+
+(function(){
+  var p = guardado('pin');
+  tela('tPin');
+  if (p) tentarPin(p);
+})();
+</script>
+</body>
+</html>
