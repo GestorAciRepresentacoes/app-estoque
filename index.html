@@ -439,7 +439,7 @@ function mostrarProduto(){
   document.getElementById('horaCons').textContent = 'às ' + p.hora;
   var lojas = p.lojas.map(function(l){
     var tag = l.id==='galpao' ? '' : (l.qtd<=0 ? '<span class="tag z">Zerado</span>' : (l.qtd<=5 ? '<span class="tag b">Baixo</span>' : ''));
-    return '<div class="loja'+(l.id==='galpao'?' galpao':'')+'"><div><b style="font-size:15px">'+esc(l.nome)+'</b>'+tag+(l.sub?'<div class="muted" style="font-size:12px">'+esc(l.sub)+'</div>':'')+linhaVenda(l.id)+'<div id="proj_'+l.id+'" style="font-size:12px;font-weight:600;color:#1D4ED8"></div></div><span class="q"'+(l.qtd<0?' style="color:#B91C1C"':'')+'>'+fmt(l.qtd)+'</span></div>';
+    return '<div class="loja'+(l.id==='galpao'?' galpao':'')+'"><div><b style="font-size:15px">'+esc(l.nome)+'</b>'+tag+(l.sub?'<div class="muted" style="font-size:12px">'+esc(l.sub)+'</div>':'')+'<div id="proj_'+l.id+'" style="font-size:12px;font-weight:600;color:#1D4ED8"></div></div><span class="q"'+(l.qtd<0?' style="color:#B91C1C"':'')+'>'+fmt(l.qtd)+'</span></div>';
   }).join('');
   var html =
     '<div class="card" style="display:flex;gap:14px"><div class="foto"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18"/></svg></div>'+
@@ -448,13 +448,25 @@ function mostrarProduto(){
     '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+brl(p.precoVenda)+'</div>'+
     (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>' : '')+'</div></div>'+
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+fmt(p.total)+'</b></span></div>'+lojas+'</div>';
-  if (modo !== 'quebra' && modo !== 'transferir') html += cardReposicao() + cardCompra();
+  if (modo !== 'quebra' && modo !== 'transferir') html += cardGiro() + cardReposicao() + cardCompra();
   if (modo === 'quebra') html += formQuebra();
   else if (modo === 'transferir') html += formTransferir();
   else html += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="abrirScan(\'consultar\')">Escanear próximo</button>'+(USER.so==='consulta'?'':'<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>')+'</div>';
   document.getElementById('prodConteudo').innerHTML = html;
   if (modo === 'transferir') ligarForm(); else if (modo === 'quebra') ligarQuebra(); else projetar();
   tela('tProduto');
+}
+function cardGiro(){
+  var g = produto.giro; if (!g) return '';
+  if (!g.pronto) return '';
+  var cores = {verde:['#F0FDF4','#166534','✅'], amarelo:['#FEF9C3','#854D0E','🟡'], vermelho:['#FEF2F2','#991B1B','🔴'], cinza:['#F3F4F6','#374151','➖']}[g.cor];
+  return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Giro do produto</b><span class="muted" style="font-size:12px">desde '+esc(g.desde)+' ('+g.dias+' dias)</span></div>'+
+    '<div style="display:flex;gap:10px;margin:10px 0">'+
+      '<div style="flex:1;text-align:center;background:#F9FAFB;border-radius:10px;padding:10px"><div class="muted" style="font-size:12px">Comprou</div><div style="font-size:22px;font-weight:700">'+fmt(g.comprou)+'</div></div>'+
+      '<div style="flex:1;text-align:center;background:#F9FAFB;border-radius:10px;padding:10px"><div class="muted" style="font-size:12px">Vendeu</div><div style="font-size:22px;font-weight:700">'+fmt(g.vendeu)+'</div>'+(g.pct!==null?'<div class="muted" style="font-size:12px">'+g.pct+'%</div>':'')+'</div>'+
+    '</div>'+
+    '<div style="background:'+cores[0]+';color:'+cores[1]+';border-radius:10px;padding:10px 12px;font-weight:700">'+cores[2]+' '+esc(g.nota)+
+    (g.vendeTudoEm ? '<div style="font-weight:400;font-size:13px;margin-top:2px">No ritmo atual vende tudo em ~'+g.vendeTudoEm+' dias</div>' : '')+'</div></div>';
 }
 function repoLoja(id){ var r = produto.repo; if (!r || !r.lojas) return null; return r.lojas.filter(function(x){ return x.id===id; })[0]; }
 function linhaVenda(id){
