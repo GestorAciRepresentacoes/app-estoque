@@ -83,6 +83,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 #tBio{background:#0B0F14;color:#fff;align-items:center;justify-content:center;gap:16px;padding:32px;padding-top:env(safe-area-inset-top);text-align:center}
 #tBloqueado{background:#0B0F14;color:#fff;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center}
 .relGrid{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 10px;margin-top:8px;font-size:13px;align-items:baseline}.relGrid span{color:#6B7280}.relGrid b{color:#111827;font-weight:600;overflow-wrap:anywhere}
+.sug{padding:10px 12px;border-radius:10px;margin-top:6px;font-size:14px}.sug.t{background:#EFF6FF;color:#1E3A8A}.sug.c{background:#FEF3C7;color:#78350F}.sug.ok{background:#F0FDF4;color:#166534}
 </style>
 </head>
 <body>
@@ -438,7 +439,7 @@ function mostrarProduto(){
   document.getElementById('horaCons').textContent = 'às ' + p.hora;
   var lojas = p.lojas.map(function(l){
     var tag = l.id==='galpao' ? '' : (l.qtd<=0 ? '<span class="tag z">Zerado</span>' : (l.qtd<=5 ? '<span class="tag b">Baixo</span>' : ''));
-    return '<div class="loja'+(l.id==='galpao'?' galpao':'')+'"><div><b style="font-size:15px">'+esc(l.nome)+'</b>'+tag+(l.sub?'<div class="muted" style="font-size:12px">'+esc(l.sub)+'</div>':'')+'<div id="proj_'+l.id+'" style="font-size:12px;font-weight:600;color:#1D4ED8"></div></div><span class="q"'+(l.qtd<0?' style="color:#B91C1C"':'')+'>'+fmt(l.qtd)+'</span></div>';
+    return '<div class="loja'+(l.id==='galpao'?' galpao':'')+'"><div><b style="font-size:15px">'+esc(l.nome)+'</b>'+tag+(l.sub?'<div class="muted" style="font-size:12px">'+esc(l.sub)+'</div>':'')+linhaVenda(l.id)+'<div id="proj_'+l.id+'" style="font-size:12px;font-weight:600;color:#1D4ED8"></div></div><span class="q"'+(l.qtd<0?' style="color:#B91C1C"':'')+'>'+fmt(l.qtd)+'</span></div>';
   }).join('');
   var html =
     '<div class="card" style="display:flex;gap:14px"><div class="foto"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18"/></svg></div>'+
@@ -447,6 +448,7 @@ function mostrarProduto(){
     '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+brl(p.precoVenda)+'</div>'+
     (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>' : '')+'</div></div>'+
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+fmt(p.total)+'</b></span></div>'+lojas+'</div>';
+  if (modo !== 'quebra' && modo !== 'transferir') html += cardReposicao() + cardCompra();
   if (modo === 'quebra') html += formQuebra();
   else if (modo === 'transferir') html += formTransferir();
   else html += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="abrirScan(\'consultar\')">Escanear próximo</button>'+(USER.so==='consulta'?'':'<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>')+'</div>';
@@ -454,6 +456,34 @@ function mostrarProduto(){
   if (modo === 'transferir') ligarForm(); else if (modo === 'quebra') ligarQuebra(); else projetar();
   tela('tProduto');
 }
+function repoLoja(id){ var r = produto.repo; if (!r || !r.lojas) return null; return r.lojas.filter(function(x){ return x.id===id; })[0]; }
+function linhaVenda(id){
+  var r = repoLoja(id); if (!r || !produto.repo.pronto) return '';
+  if (!r.v90) return '<div class="muted" style="font-size:12px">Sem venda em 90 dias</div>';
+  return '<div class="muted" style="font-size:12px">Vendeu <b style="color:#111827">'+fmt(r.v30)+'</b> em 30d · '+fmt(r.v90)+' em 90d'+
+    (r.dura!==null ? ' · <b style="color:'+(r.dura<15?'#B91C1C':(r.dura<60?'#B45309':'#15803D'))+'">dura ~'+r.dura+' dias</b>' : '')+
+    (r.ultimaVenda ? '<br>Última venda '+esc(r.ultimaVenda) : '')+'</div>';
+}
+function cardReposicao(){
+  var r = produto.repo; if (!r) return '';
+  if (!r.pronto) return '<div class="card muted">Carregando histórico de vendas… volte em alguns minutos.</div>';
+  var itens = [];
+  r.lojas.forEach(function(x){
+    if (x.transferir > 0) itens.push('<div class="sug t">📦 <b>Transferir '+fmt(x.transferir)+'</b> do Galpão → <b>'+esc(nomeLojaId(x.id))+'</b></div>');
+  });
+  if (r.comprar > 0) itens.push('<div class="sug c">🛒 <b>Comprar '+fmt(r.comprar)+'</b>'+(produto.compra && produto.compra.fornecedor ? ' · '+esc(produto.compra.fornecedor) : '')+'</div>');
+  return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><b>Reposição</b><span class="muted" style="font-size:12px">para '+r.dias+' dias · média de '+r.base+' dias</span></div>'+
+    (itens.length ? itens.join('') : '<div class="sug ok">✓ Estoque suficiente para '+r.dias+' dias</div>')+'</div>';
+}
+function cardCompra(){
+  var c = produto.compra; if (!c) return '';
+  return '<div class="card"><b>Última compra</b><div class="relGrid">'+
+    '<span>Data</span><b>'+esc(c.data)+'</b><span>Qtd</span><b>'+fmt(c.qtd)+' un</b>'+
+    '<span>Fornecedor</span><b>'+esc(c.fornecedor||'—')+'</b><span>Loja</span><b>'+esc(c.loja||'—')+'</b>'+
+    '<span>NF</span><b>'+esc(c.nf||'—')+'</b>'+(c.custoNf!==null&&c.custoNf!==undefined ? '<span>Custo NF</span><b>'+brl(c.custoNf)+'</b>' : '')+
+    '</div></div>';
+}
+function nomeLojaId(id){ var l = produto.lojas.filter(function(x){ return x.id===id; })[0]; return l ? l.nome : id; }
 var qtds = {top1:0, top2:0, rio:0};
 function nomeLoja(a){ return LOJAS_DEST.filter(function(l){return l.aba===a;})[0].nome; }
 function formTransferir(){
