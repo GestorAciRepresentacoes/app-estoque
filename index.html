@@ -121,6 +121,18 @@ label{font-size:13px;font-weight:600;color:#374151}
         <div class="ico" style="background:#DC2626"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v6.5M12 17v.01"/></svg></div>
         <div><b>Quebra</b><span class="muted">Registra produto quebrado ou perdido</span></div>
       </button>
+      <button class="tile" id="tileConf" onclick="abrirConferencia()">
+        <div class="ico" style="background:#0D9488"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="M9 13l2 2 4-4"/></svg></div>
+        <div><b>Conferência</b><span class="muted">Confere a mercadoria com a nota</span></div>
+      </button>
+      <button class="tile" id="tileVendas" style="display:none" onclick="abrirVendasDia()">
+        <div class="ico" style="background:#16A34A"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div>
+        <div><b>Vendas do dia</b><span class="muted">Top Mix 1 e Top Mix 02</span></div>
+      </button>
+      <button class="tile" id="tileSemV" style="display:none" onclick="abrirSemVenda()">
+        <div class="ico" style="background:#64748B"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></div>
+        <div><b>Produtos sem venda</b><span class="muted">Estoque parado na Top Mix 1 e 02</span></div>
+      </button>
       <button class="tile" id="tileRel" style="display:none" onclick="abrirRelatorios()">
         <div class="ico" style="background:#7C3AED"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
         <div><b>Relatórios</b><span class="muted">Quebras por fornecedor</span></div>
@@ -145,7 +157,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 <!-- SCANNER -->
 <section id="tScan" class="tela">
   <div class="topo dark">
-    <button class="voltar" onclick="irPainel()">‹</button>
+    <button class="voltar" onclick="modo==='conf' ? (pararCamera(), mostrarConfNota()) : irPainel()">‹</button>
     <h1 id="scanTitulo">Consultar estoque</h1>
   </div>
   <div id="leitor"></div>
@@ -231,6 +243,23 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="conteudo" id="relItens"></div>
 </section>
 
+
+<section id="tConf" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Conferência de nota</h1></div>
+  <div class="conteudo" id="confLista"></div>
+</section>
+<section id="tConfN" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="sairConfNota()">‹</button><h1 id="confTit">Nota</h1></div>
+  <div class="conteudo" id="confItens"></div>
+</section>
+<section id="tVendas" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Vendas do dia</h1><span class="muted" id="vendHora"></span></div>
+  <div class="conteudo" id="vendCont"></div>
+</section>
+<section id="tSemV" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Produtos sem venda</h1></div>
+  <div class="conteudo" id="semvCont"></div>
+</section>
 <div class="carregando" id="carregando"><div>Consultando…</div></div>
 
 <script>
@@ -338,6 +367,8 @@ function irPainel(){
   ['tileTransf', 'tileQuebra', 'cardPend'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
   document.getElementById('linkQuebra').style.display = 'none';
   document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
+  document.getElementById('tileConf').style.display = soConsulta ? 'none' : '';
+  ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
   var ca = document.getElementById('cardAdmin');
   ca.style.display = USER.dono ? 'flex' : 'none';
   if (USER.dono) srv('bloqueios', PIN).then(function(b){
@@ -356,7 +387,7 @@ function irPainel(){
 // ---------- scanner ----------
 function abrirScan(m){
   modo = m;
-  document.getElementById('scanTitulo').textContent = m==='transferir' ? 'Transferir' : (m==='quebra' ? 'Registrar quebra' : 'Consultar estoque');
+  document.getElementById('scanTitulo').textContent = m==='conf' ? 'Conferir: escaneie cada peça' : (m==='transferir' ? 'Transferir' : (m==='quebra' ? 'Registrar quebra' : 'Consultar estoque'));
   document.getElementById('busca').value = '';
   document.getElementById('resultados').innerHTML = '';
   document.getElementById('scanErro').innerHTML = '';
@@ -397,12 +428,13 @@ function bip(){
   try { var c = new (window.AudioContext||window.webkitAudioContext)(); var o=c.createOscillator(), g=c.createGain(); o.frequency.value=1500; o.connect(g); g.connect(c.destination); g.gain.value=0.2; o.start(); setTimeout(function(){o.stop(); c.close();},120); } catch(e){}
   if (navigator.vibrate) navigator.vibrate(80);
 }
-function lido(txt){ bip(); pararCamera(); consultar(String(txt).trim(), null); }
+function lido(txt){ if (modo === 'conf') { confLido(String(txt).trim()); return; } bip(); pararCamera(); consultar(String(txt).trim(), null); }
 
 document.getElementById('busca').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); buscarCampo(); } });
 function buscarCampo(){
   var v = document.getElementById('busca').value.trim();
   if (!v) return;
+  if (modo === 'conf') { document.getElementById('busca').value = ''; confLido(v); return; }
   if (/^[0-9]{3,}$/.test(v)) { pararCamera(); consultar(v, null); return; }
   load(true);
   srv('buscarNome', PIN, v).then(function(lista){
@@ -421,7 +453,7 @@ document.addEventListener('keydown', function(e){
   if (!document.getElementById('tScan').classList.contains('on')) return;
   if (document.activeElement && document.activeElement.id === 'busca') return;
   var agora = Date.now(); if (agora - bufT > 80) buf = ''; bufT = agora;
-  if (e.key === 'Enter') { if (buf.length >= 4) { pararCamera(); consultar(buf, null); } buf=''; }
+  if (e.key === 'Enter') { if (buf.length >= 4) { if (modo === 'conf') confLido(buf); else { pararCamera(); consultar(buf, null); } } buf=''; }
   else if (e.key.length === 1) buf += e.key;
 });
 
@@ -650,6 +682,151 @@ function desfazerUltimo(){
 }
 
 function abrirPlanilhaQuebra(){ var w = window.open('about:blank'); srv('linkQuebra', PIN).then(function(u){ if (w) w.location = u; else location.href = u; }).catch(function(m){ if (w) w.close(); alert(m); }); }
+// ---------- conferência de nota ----------
+var confNotas = [], confNota = null, confItens = [], confExtras = [], confUlt = {c:'', t:0};
+function abrirConferencia(){
+  tela('tConf');
+  var el = document.getElementById('confLista');
+  el.innerHTML = '<div class="muted">Carregando notas dos últimos 30 dias…</div>';
+  srv('conferenciaNotas', PIN).then(function(l){
+    confNotas = l;
+    if (!l.length) { el.innerHTML = '<div class="card">Nenhuma nota de compra nos últimos 30 dias.</div>'; return; }
+    el.innerHTML = '<div class="muted" style="margin:0 4px">Escolha a nota que chegou. Notas lançadas no Microvix aparecem aqui em até 1 hora.</div>' +
+      l.map(function(n, i){
+        return '<button class="card" data-i="'+i+'" style="border:1.5px solid '+(n.conferida?'#BBF7D0':'#E5E7EB')+';'+(n.conferida?'background:#F0FDF4;':'')+'text-align:left;width:100%;font-size:15px">' +
+          '<div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(n.fornecedor)+'</b><span class="muted">'+esc(n.data)+'</span></div>' +
+          '<div class="muted">NF '+esc(n.nf)+' · '+esc(n.loja)+' · '+n.itens+' produto(s) · '+fmt(n.qtd)+' un</div>' +
+          (n.conferida ? '<div style="color:#15803D;font-size:12px;font-weight:600;margin-top:4px">✓ Conferida em '+esc(n.conferida)+'</div>' : '') + '</button>';
+      }).join('');
+    el.querySelectorAll('[data-i]').forEach(function(b){ b.onclick = function(){ abrirConfNota(confNotas[+b.dataset.i]); }; });
+  }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function abrirConfNota(n){
+  confNota = n; confExtras = [];
+  document.getElementById('confTit').textContent = 'NF ' + n.nf;
+  tela('tConfN');
+  document.getElementById('confItens').innerHTML = '<div class="muted">Carregando itens da nota…</div>';
+  srv('conferenciaItens', PIN, n.loja, n.nf, n.forn).then(function(it){
+    confItens = it.map(function(x){ x.contado = 0; return x; });
+    mostrarConfNota();
+  }).catch(function(m){ document.getElementById('confItens').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function mostrarConfNota(){
+  tela('tConfN');
+  var n = confNota, todos = confItens.concat(confExtras);
+  var esp = confItens.reduce(function(s,x){ return s + x.esperado; }, 0), cont = todos.reduce(function(s,x){ return s + x.contado; }, 0);
+  var ok = todos.filter(function(x){ return x.contado === x.esperado; }).length;
+  var h = '<div class="card"><b>'+esc(n.fornecedor)+'</b><div class="muted">'+esc(n.loja)+' · '+esc(n.data)+'</div>' +
+    '<div style="display:flex;gap:8px;margin-top:10px">' +
+    '<div style="flex:1;text-align:center;background:#F9FAFB;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Na nota</div><b style="font-size:20px">'+fmt(esp)+'</b></div>' +
+    '<div style="flex:1;text-align:center;background:#EFF6FF;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Contado</div><b style="font-size:20px;color:#1D4ED8">'+fmt(cont)+'</b></div>' +
+    '<div style="flex:1;text-align:center;background:#F0FDF4;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Itens certos</div><b style="font-size:20px;color:#15803D">'+ok+'/'+todos.length+'</b></div></div>' +
+    '<button class="btn" style="margin-top:12px;height:56px;font-size:17px;background:#0D9488" onclick="abrirScan(\'conf\')">📷 Escanear peças</button></div>';
+  todos.forEach(function(x, i){
+    var d = x.contado - x.esperado, cor = d === 0 ? '#15803D' : (x.contado === 0 ? '#6B7280' : (d < 0 ? '#B91C1C' : '#B45309'));
+    var sit = d === 0 ? '✓ OK' : (x.contado === 0 ? 'Não conferido' : (d < 0 ? 'Faltam ' + (-d) : 'Sobram ' + d));
+    h += '<div class="card" style="padding:12px;'+(x.extra?'border:1.5px solid #FDE68A;':'')+'"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">'+esc(x.nome)+'</b><span style="color:'+cor+';font-weight:700;font-size:13px;white-space:nowrap">'+sit+'</span></div>' +
+      (x.extra ? '<div style="color:#B45309;font-size:12px">Não está nesta nota</div>' : '') +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="muted">Nota: <b style="color:#111827">'+fmt(x.esperado)+'</b></span>' +
+      '<div class="stepper" style="width:150px"><button onclick="confSomar('+i+',-1)">−</button><input type="number" inputmode="numeric" value="'+x.contado+'" onchange="confDigitou('+i+',this.value)"><button onclick="confSomar('+i+',1)">+</button></div></div></div>';
+  });
+  h += '<button class="btn" style="height:56px;font-size:17px" onclick="salvarConf()">Concluir conferência</button><div id="confMsg"></div>';
+  document.getElementById('confItens').innerHTML = h;
+}
+function confItem(i){ return i < confItens.length ? confItens[i] : confExtras[i - confItens.length]; }
+function confSomar(i, n){ var x = confItem(i); x.contado = Math.max(0, x.contado + n); mostrarConfNota(); }
+function confDigitou(i, v){ confItem(i).contado = Math.max(0, parseInt(v, 10) || 0); mostrarConfNota(); }
+function confLido(cb){
+  var agora = Date.now();
+  if (cb === confUlt.c && agora - confUlt.t < 1500) return;      // mesma leitura repetida pela câmera
+  confUlt = {c: cb, t: agora};
+  var x = confItens.filter(function(i){ return i.cbs.indexOf(cb) >= 0 || i.cod === cb; })[0] || confExtras.filter(function(i){ return i.cod === cb; })[0];
+  var msg = document.getElementById('scanErro');
+  if (!x) { x = { cod: cb, nome: 'Código ' + cb, esperado: 0, contado: 0, cbs: [cb], extra: true }; confExtras.push(x); bip(); if (navigator.vibrate) navigator.vibrate([80,60,80]); }
+  else bip();
+  x.contado++;
+  var d = x.contado - x.esperado;
+  msg.innerHTML = '<div class="card" style="margin-top:8px;border:2px solid '+(x.extra?'#F59E0B':(d>0?'#F59E0B':'#10B981'))+'"><b>'+esc(x.nome)+'</b><div style="font-size:22px;font-weight:700;margin-top:4px">'+x.contado+' de '+x.esperado+'</div>' +
+    (x.extra ? '<div style="color:#B45309">⚠️ Este produto não está na nota</div>' : (d > 0 ? '<div style="color:#B45309">⚠️ Já passou da quantidade da nota</div>' : '')) + '</div>' +
+    '<button class="btn sec" style="margin-top:8px" onclick="pararCamera();mostrarConfNota()">Ver lista da nota</button>';
+}
+function sairConfNota(){
+  if (confItens.concat(confExtras).some(function(x){ return x.contado > 0; }) && !confirm('Sair sem concluir? A contagem será perdida.')) return;
+  abrirConferencia();
+}
+function salvarConf(){
+  var todos = confItens.concat(confExtras);
+  var naoConf = todos.filter(function(x){ return x.contado === 0; }).length;
+  if (naoConf && !confirm(naoConf + ' produto(s) ficaram com contagem zero (vão constar como faltando). Concluir mesmo assim?')) return;
+  load(true);
+  srv('salvarConferencia', PIN, confNota.loja, confNota.nf, confNota.fornecedor, todos.map(function(x){ return {cod:x.cod, nome:x.nome, esperado:x.esperado, contado:x.contado}; })).then(function(r){
+    load(false);
+    confItens = []; confExtras = [];
+    document.getElementById('confItens').innerHTML = '<div class="card" style="text-align:center;padding:28px 16px"><div class="ok">'+(r.divergencias?'!':'✓')+'</div>' +
+      '<h2 style="margin:12px 0 6px">'+(r.divergencias ? r.divergencias + ' divergência(s)' : 'Tudo certo com a nota')+'</h2>' +
+      (r.divergencias ? '<div class="muted" style="font-size:15px">'+(r.faltou?'Faltaram '+r.faltou+' un':'')+(r.faltou&&r.sobrou?' · ':'')+(r.sobrou?'Vieram a mais '+r.sobrou+' un':'')+'</div>' : '') +
+      '<div class="muted" style="margin-top:8px">Salvo na planilha, aba “Conferências”.</div></div><button class="btn" onclick="abrirConferencia()">Voltar para as notas</button>';
+  }).catch(function(m){ load(false); document.getElementById('confMsg').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+
+// ---------- vendas do dia ----------
+function pctTxt(a, b){ if (!b) return a ? '<span style="color:#15803D">novo</span>' : '—'; var p = Math.round((a/b - 1) * 100); return '<span style="color:'+(p>=0?'#15803D':'#B91C1C')+';font-weight:700">'+(p>=0?'▲ +':'▼ ')+p+'%</span>'; }
+function abrirVendasDia(){
+  tela('tVendas');
+  var el = document.getElementById('vendCont');
+  el.innerHTML = '<div class="muted">Buscando vendas no Microvix…</div>';
+  srv('vendasDia', PIN).then(function(r){
+    document.getElementById('vendHora').textContent = 'às ' + r.hora;
+    el.innerHTML = r.lojas.map(function(l){
+      var h = l.dias[0], o = l.dias[1], s = l.dias[2];
+      var tk = h.cupons ? h.total / h.cupons : 0;
+      return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">'+esc(l.nome)+'</b><span class="muted">hoje</span></div>' +
+        '<div style="font-size:30px;font-weight:800;color:#15803D;margin:6px 0">'+brl(h.total)+'</div>' +
+        '<div class="muted">'+h.cupons+' venda(s) · ticket médio '+brl(tk)+' · '+fmt(h.itens)+' itens</div>' +
+        '<div class="relGrid" style="grid-template-columns:auto 1fr auto;margin-top:12px">' +
+          '<span>Ontem até '+esc(r.hora)+'</span><b>'+brl(o.ateAgora)+'</b><b>'+pctTxt(h.total, o.ateAgora)+'</b>' +
+          '<span>'+esc(s.data.slice(0,5))+' até '+esc(r.hora)+'</span><b>'+brl(s.ateAgora)+'</b><b>'+pctTxt(h.total, s.ateAgora)+'</b>' +
+          '<span>Ontem (dia todo)</span><b>'+brl(o.total)+'</b><span></span>' +
+          '<span>'+esc(s.data.slice(0,5))+' (dia todo)</span><b>'+brl(s.total)+'</b><span></span>' +
+        '</div>' +
+        ((h.top||[]).length ? '<div style="font-weight:700;margin:14px 0 6px">Mais vendidos hoje</div>' + h.top.map(function(p, i){
+          return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #F3F4F6;font-size:13px"><span>'+(i+1)+'. '+esc(p.nome)+' <span class="muted">('+fmt(p.q)+')</span></span><b>'+brl(p.v)+'</b></div>';
+        }).join('') : '') + '</div>';
+    }).join('') + '<div class="muted" style="margin:0 4px">Comparação com o mesmo horário de ontem e do mesmo dia da semana passada.</div>' +
+      '<button class="btn sec" onclick="abrirVendasDia()">Atualizar</button>';
+  }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+
+// ---------- produtos sem venda ----------
+var semvDias = 60, semvLoja = 'top1', semvDados = null;
+function abrirSemVenda(){ tela('tSemV'); carregarSemVenda(); }
+function carregarSemVenda(){
+  var el = document.getElementById('semvCont');
+  el.innerHTML = filtrosSemV() + '<div class="muted">Calculando… na primeira vez pode levar até 40 segundos.</div>';
+  srv('semVenda', PIN, semvDias).then(function(r){ semvDados = r; mostrarSemVenda(); })
+    .catch(function(m){ el.innerHTML = filtrosSemV() + '<div class="erro">'+esc(m)+'</div>'; });
+}
+function filtrosSemV(){
+  return '<div class="opcoes" style="margin-bottom:4px">' + [30,60,90,180].map(function(d){ return '<button class="'+(d===semvDias?'sel':'')+'" onclick="semvDias='+d+';carregarSemVenda()">'+d+' dias</button>'; }).join('') + '</div>' +
+    '<div class="opcoes">' + [['top1','Top Mix 1'],['top2','Top Mix 02']].map(function(l){ return '<button class="'+(l[0]===semvLoja?'sel':'')+'" onclick="semvLoja=\''+l[0]+'\';semvDados?mostrarSemVenda():carregarSemVenda()">'+l[1]+'</button>'; }).join('') + '</div>';
+}
+function mostrarSemVenda(){
+  var l = semvDados.lojas.filter(function(x){ return x.id === semvLoja; })[0];
+  var outra = semvLoja === 'top1' ? 'Top Mix 02' : 'Top Mix 1';
+  var h = filtrosSemV() + '<div class="card"><div class="muted">Com estoque e sem venda há mais de '+semvDados.dias+' dias</div>' +
+    '<div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1;text-align:center;background:#F9FAFB;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Produtos</div><b style="font-size:22px">'+fmt(l.qtdItens)+'</b></div>' +
+    '<div style="flex:1;text-align:center;background:#FEF2F2;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Dinheiro parado (custo)</div><b style="font-size:22px;color:#B91C1C">'+brl(l.valor)+'</b></div></div>' +
+    '<div class="muted" style="font-size:12px;margin-top:6px">Não entram produtos que chegaram dentro do período. Ordenado pelo maior valor parado'+(l.qtdItens>l.itens.length?' · mostrando os '+l.itens.length+' primeiros':'')+'.</div></div>';
+  l.itens.forEach(function(x){
+    h += '<div class="card" style="padding:12px"><b style="font-size:14px">'+esc(x.nome)+'</b>' +
+      '<div class="relGrid"><span>Estoque</span><b>'+fmt(x.estoque)+' un</b><span>Parado</span><b style="color:#B91C1C">'+(x.suspeito ? '—' : brl(x.valor))+'</b>' +
+      '<span>Última venda</span><b>'+(x.ultima ? esc(x.ultima) : 'nenhuma em 6 meses')+'</b></div>' +
+      (x.suspeito ? '<div class="sug c" style="font-size:13px">⚠️ Custo suspeito no cadastro: '+brl(x.custo)+' para venda de '+brl(x.venda)+'. Ficou fora do total.</div>' : '') +
+      (x.outraVende ? '<div class="sug t" style="font-size:13px">💡 '+esc(outra)+' vendeu '+fmt(x.outraVende)+' em 90 dias: vale transferir</div>' : '') + '</div>';
+  });
+  document.getElementById('semvCont').innerHTML = h;
+}
+
 // ---------- relatórios ----------
 var relForn = '', relItens = [];
 function abrirRelatorios(){
