@@ -462,6 +462,7 @@ function markupHtml(venda, custo){
   return '<div style="margin-top:4px;display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:700;background:'+(ok?'#DCFCE7':'#FEF3C7')+';color:'+(ok?'#166534':'#92400E')+'">Markup '+m+'%'+(ok?'':' · abaixo de 100%')+'</div>'+
     '<div style="font-size:13px;margin-top:4px;color:#374151">Margem <b style="color:'+(venda-custo>0?'#166534':'#B91C1C')+'">'+brl(venda - custo)+'</b> por unidade</div>';
 }
+function mediaMes(){ var r = produto.repo; if (!r || !r.lojas) return 0; var t = r.lojas.reduce(function(s, x){ return s + (x.v90 || 0); }, 0); return Math.round(t / (r.base / 30)); }
 function cardGiro(){
   var g = produto.giro; if (!g) return '';
   if (!g.pronto) return '';
@@ -470,6 +471,7 @@ function cardGiro(){
     '<div style="display:flex;gap:10px;margin:10px 0">'+
       '<div style="flex:1;text-align:center;background:#F9FAFB;border-radius:10px;padding:10px"><div class="muted" style="font-size:12px">Comprou</div><div style="font-size:22px;font-weight:700">'+fmt(g.comprou)+'</div></div>'+
       '<div style="flex:1;text-align:center;background:#F9FAFB;border-radius:10px;padding:10px"><div class="muted" style="font-size:12px">Vendeu</div><div style="font-size:22px;font-weight:700">'+fmt(g.vendeu)+'</div>'+(g.pct!==null?'<div class="muted" style="font-size:12px">'+g.pct+'%</div>':'')+'</div>'+
+      '<div style="flex:1;text-align:center;background:#EFF6FF;border-radius:10px;padding:10px"><div class="muted" style="font-size:12px">Média/mês</div><div style="font-size:22px;font-weight:700;color:#1D4ED8">'+fmt(mediaMes())+'</div><div class="muted" style="font-size:12px">un</div></div>'+
     '</div>'+
     '<div style="background:'+cores[0]+';color:'+cores[1]+';border-radius:10px;padding:10px 12px;font-weight:700">'+cores[2]+' '+esc(g.nota)+
     (g.vendeTudoEm ? '<div style="font-weight:400;font-size:13px;margin-top:2px">No ritmo atual vende tudo em ~'+g.vendeTudoEm+' dias</div>' : '')+'</div></div>';
