@@ -367,7 +367,6 @@ function irPainel(){
   ['tileTransf', 'tileQuebra', 'cardPend'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
   document.getElementById('linkQuebra').style.display = 'none';
   document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
-  document.getElementById('tileConf').style.display = soConsulta ? 'none' : '';
   ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
   var ca = document.getElementById('cardAdmin');
   ca.style.display = USER.dono ? 'flex' : 'none';
@@ -820,6 +819,8 @@ function mostrarSemVenda(){
   l.itens.forEach(function(x){
     h += '<div class="card" style="padding:12px"><b style="font-size:14px">'+esc(x.nome)+'</b>' +
       '<div class="relGrid"><span>Estoque</span><b>'+fmt(x.estoque)+' un</b><span>Parado</span><b style="color:#B91C1C">'+(x.suspeito ? '—' : brl(x.valor))+'</b>' +
+      '<span>Custo</span><b>'+brl(x.custo)+'</b><span>Venda</span><b>'+brl(x.venda)+'</b>' +
+      '<span>Markup</span><b style="color:'+(x.custo>0&&x.venda/x.custo>=2?'#166534':'#92400E')+'">'+(x.custo>0&&x.venda>0 ? Math.round((x.venda/x.custo-1)*100)+'%' : '—')+'</b>' +
       '<span>Última venda</span><b>'+(x.ultima ? esc(x.ultima) : 'nenhuma em 6 meses')+'</b></div>' +
       (x.suspeito ? '<div class="sug c" style="font-size:13px">⚠️ Custo suspeito no cadastro: '+brl(x.custo)+' para venda de '+brl(x.venda)+'. Ficou fora do total.</div>' : '') +
       (x.outraVende ? '<div class="sug t" style="font-size:13px">💡 '+esc(outra)+' vendeu '+fmt(x.outraVende)+' em 90 dias: vale transferir</div>' : '') + '</div>';
