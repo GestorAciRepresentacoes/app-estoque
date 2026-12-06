@@ -495,10 +495,11 @@ function cardReposicao(){
   return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><b>Reposição</b><span class="muted" style="font-size:12px">para '+r.dias+' dias · média de '+r.base+' dias</span></div>'+
     (itens.length ? itens.join('') : '<div class="sug ok">✓ Estoque suficiente para '+r.dias+' dias</div>')+'</div>';
 }
+function haQuanto(br){ var p = String(br).split('/'); if (p.length < 3) return ''; var d = new Date(+p[2], +p[1]-1, +p[0]); var m = Math.floor((Date.now() - d) / (30.44*86400000)); if (m < 12) return 'há ' + m + ' meses'; var a = Math.floor(m/12), r = m%12; return 'há ' + a + (a>1?' anos':' ano') + (r ? ' e ' + r + (r>1?' meses':' mês') : ''); }
 function cardCompra(){
   var c = produto.compra; if (!c) return '';
   return '<div class="card"><b>Última compra</b><div class="relGrid">'+
-    '<span>Data</span><b>'+esc(c.data)+'</b><span>Qtd</span><b>'+fmt(c.qtd)+' un</b>'+
+    '<span>Data</span><b>'+esc(c.data)+(c.antiga ? '<br><span style="color:#B45309;font-size:12px;font-weight:600">'+haQuanto(c.data)+'</span>' : '')+'</b><span>Qtd</span><b>'+fmt(c.qtd)+' un</b>'+
     '<span>Fornecedor</span><b>'+esc(c.fornecedor||'—')+'</b><span>Loja</span><b>'+esc(c.loja||'—')+'</b>'+
     '<span>NF</span><b>'+esc(c.nf||'—')+'</b>'+(c.custoNf!==null&&c.custoNf!==undefined ? '<span>Custo NF</span><b>'+brl(c.custoNf)+'</b>' : '')+
     '</div></div>';
