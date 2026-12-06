@@ -446,7 +446,7 @@ function mostrarProduto(){
     '<div style="min-width:0"><div style="font-weight:700;font-size:16px;line-height:1.3">'+esc(p.nome)+'</div>'+
     '<div class="muted">'+esc(p.ref)+(p.ref?' · ':'')+esc(p.codBarra)+'</div>'+
     '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+brl(p.precoVenda)+'</div>'+
-    (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>' : '')+'</div></div>'+
+    (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : '')+'</div></div>'+
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+fmt(p.total)+'</b></span></div>'+lojas+'</div>';
   if (modo !== 'quebra' && modo !== 'transferir') html += cardGiro() + cardReposicao() + cardCompra();
   if (modo === 'quebra') html += formQuebra();
@@ -455,6 +455,11 @@ function mostrarProduto(){
   document.getElementById('prodConteudo').innerHTML = html;
   if (modo === 'transferir') ligarForm(); else if (modo === 'quebra') ligarQuebra(); else projetar();
   tela('tProduto');
+}
+function markupHtml(venda, custo){
+  if (!(custo > 0) || !(venda > 0)) return '';
+  var m = Math.round((venda / custo - 1) * 100), ok = m >= 100;
+  return '<div style="margin-top:4px;display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:700;background:'+(ok?'#DCFCE7':'#FEF3C7')+';color:'+(ok?'#166534':'#92400E')+'">Markup '+m+'%'+(ok?'':' · abaixo de 100%')+'</div>';
 }
 function cardGiro(){
   var g = produto.giro; if (!g) return '';
