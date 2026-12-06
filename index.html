@@ -459,7 +459,8 @@ function mostrarProduto(){
 function markupHtml(venda, custo){
   if (!(custo > 0) || !(venda > 0)) return '';
   var m = Math.round((venda / custo - 1) * 100), ok = m >= 100;
-  return '<div style="margin-top:4px;display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:700;background:'+(ok?'#DCFCE7':'#FEF3C7')+';color:'+(ok?'#166534':'#92400E')+'">Markup '+m+'%'+(ok?'':' · abaixo de 100%')+'</div>';
+  return '<div style="margin-top:4px;display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:700;background:'+(ok?'#DCFCE7':'#FEF3C7')+';color:'+(ok?'#166534':'#92400E')+'">Markup '+m+'%'+(ok?'':' · abaixo de 100%')+'</div>'+
+    '<div style="font-size:13px;margin-top:4px;color:#374151">Margem <b style="color:'+(venda-custo>0?'#166534':'#B91C1C')+'">'+brl(venda - custo)+'</b> por unidade</div>';
 }
 function cardGiro(){
   var g = produto.giro; if (!g) return '';
