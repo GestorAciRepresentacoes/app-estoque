@@ -640,7 +640,8 @@ function abrirRelForn(f, enviados){
         '<div style="flex:1;min-width:0"><b style="font-size:15px">' + esc(l.produto) + '</b>' +
         '<div class="relGrid">' +
           '<span>Qtd</span><b>' + l.qtd + ' un</b>' +
-          '<span>Custo unit.</span><b>' + brl(l.custoNf) + '</b>' +
+          '<span>Custo NF</span><b>' + brl(l.custoNf) + '</b>' +
+          '<span>Custo cad.</span><b' + (l.difere ? ' style="background:#FEF08A;padding:0 4px;border-radius:4px"' : '') + '>' + brl(l.custoCad) + '</b>' +
           '<span>Total</span><b style="color:#B91C1C">' + brl(l.total) + '</b>' +
           '<span>Loja</span><b>' + esc(l.loja) + '</b>' +
           '<span>NF</span><b>' + esc(l.nf || '—') + '</b>' +
