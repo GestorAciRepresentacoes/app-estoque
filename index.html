@@ -385,6 +385,7 @@ function irPainel(){
   document.getElementById('linkQuebra').style.display = 'none';
   document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
   ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
+  if (USER.nome === 'Top 1' || USER.nome === 'top2') document.getElementById('tileSemV').style.display = '';
   var ca = document.getElementById('cardAdmin');
   ca.style.display = USER.dono ? 'flex' : 'none';
   if (USER.dono) srv('bloqueios', PIN).then(function(b){
@@ -831,15 +832,16 @@ function mostrarSemVenda(){
   var outra = semvLoja === 'top1' ? 'Top Mix 02' : 'Top Mix 1';
   var h = filtrosSemV() + '<div class="card"><div class="muted">Com estoque e sem venda há mais de '+semvDados.dias+' dias</div>' +
     '<div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1;text-align:center;background:#F9FAFB;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Produtos</div><b style="font-size:22px">'+fmt(l.qtdItens)+'</b></div>' +
-    '<div style="flex:1;text-align:center;background:#FEF2F2;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Dinheiro parado (custo)</div><b style="font-size:22px;color:#B91C1C">'+brl(l.valor)+'</b></div></div>' +
-    '<div class="muted" style="font-size:12px;margin-top:6px">Não entram produtos que chegaram dentro do período. Ordenado pelo maior valor parado'+(l.qtdItens>l.itens.length?' · mostrando os '+l.itens.length+' primeiros':'')+'.</div></div>';
+    (USER.admin ? '<div style="flex:1;text-align:center;background:#FEF2F2;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Dinheiro parado (custo)</div><b style="font-size:22px;color:#B91C1C">'+brl(l.valor)+'</b></div>' : '') + '</div>' +
+    '<div class="muted" style="font-size:12px;margin-top:6px">Não entram produtos que chegaram dentro do período.'+(USER.admin?' Ordenado pelo maior valor parado':'')+(l.qtdItens>l.itens.length?' · mostrando os '+l.itens.length+' primeiros':'')+'.</div></div>';
   l.itens.forEach(function(x){
     h += '<div class="card" style="padding:12px"><b style="font-size:14px">'+esc(x.nome)+'</b>' +
-      '<div class="relGrid"><span>Estoque</span><b>'+fmt(x.estoque)+' un</b><span>Parado</span><b style="color:#B91C1C">'+(x.suspeito ? '—' : brl(x.valor))+'</b>' +
+      (USER.admin ? '<div class="relGrid"><span>Estoque</span><b>'+fmt(x.estoque)+' un</b><span>Parado</span><b style="color:#B91C1C">'+(x.suspeito ? '—' : brl(x.valor))+'</b>' +
       '<span>Custo</span><b>'+brl(x.custo)+'</b><span>Venda</span><b>'+brl(x.venda)+'</b>' +
-      '<span>Markup</span><b style="color:'+(x.custo>0&&x.venda/x.custo>=2?'#166534':'#92400E')+'">'+(x.custo>0&&x.venda>0 ? Math.round((x.venda/x.custo-1)*100)+'%' : '—')+'</b>' +
+      '<span>Markup</span><b style="color:'+(x.custo>0&&x.venda/x.custo>=2?'#166534':'#92400E')+'">'+(x.custo>0&&x.venda>0 ? Math.round((x.venda/x.custo-1)*100)+'%' : '—')+'</b>'
+      : '<div class="relGrid"><span>Estoque</span><b>'+fmt(x.estoque)+' un</b><span>Venda</span><b>'+brl(x.venda)+'</b>') +
       '<span>Última venda</span><b>'+(x.ultima ? esc(x.ultima) : 'nenhuma em 6 meses')+'</b></div>' +
-      (x.suspeito ? '<div class="sug c" style="font-size:13px">⚠️ Custo suspeito no cadastro: '+brl(x.custo)+' para venda de '+brl(x.venda)+'. Ficou fora do total.</div>' : '') +
+      (x.suspeito && USER.admin ? '<div class="sug c" style="font-size:13px">⚠️ Custo suspeito no cadastro: '+brl(x.custo)+' para venda de '+brl(x.venda)+'. Ficou fora do total.</div>' : '') +
       (x.outraVende ? '<div class="sug t" style="font-size:13px">💡 '+esc(outra)+' vendeu '+fmt(x.outraVende)+' em 90 dias: vale transferir</div>' : '') + '</div>';
   });
   document.getElementById('semvCont').innerHTML = h;
