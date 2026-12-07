@@ -381,6 +381,7 @@ function irPainel(){
   mostrarOfertaBio();
   var soConsulta = USER.so === 'consulta';
   ['tileTransf', 'tileQuebra', 'cardPend', 'tileLista'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
+  if (USER.nome === 'Galpão') document.getElementById('tileLista').style.display = 'none';
   document.getElementById('linkQuebra').style.display = 'none';
   document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
   ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
