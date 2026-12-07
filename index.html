@@ -1068,7 +1068,7 @@ function leItemRender(){
 }
 function lePrecoTag(c){
   var d = LE.det[c];
-  return '<span data-pr="'+esc(c)+'" style="text-align:right;white-space:nowrap;flex-shrink:0">' + (d ? '<b>'+(d.pv?brl(d.pv):'sem preço')+'</b><div class="muted">'+(d.qtd>0?'est. '+d.qtd:'sem estoque')+'</div>' : '<span class="muted">…</span>') + '</span>';
+  return '<span data-pr="'+esc(c)+'" style="text-align:right;white-space:nowrap;flex-shrink:0">' + (d ? '<b>'+(d.pv?brl(d.pv):'sem preço')+'</b>' : '<span class="muted">…</span>') + '</span>';
 }
 function lePrecosBusca(cods, box){
   var falta = cods.filter(function(c){ return !LE.det[c]; }), lotes = [];
