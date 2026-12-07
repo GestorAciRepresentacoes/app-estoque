@@ -241,7 +241,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 
 <section id="tRelQ" class="tela">
   <div class="topo">
-    <button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button>
+    <button class="voltar" style="color:#1D4ED8" onclick="abrirQuebras()">‹</button>
     <h1 id="relTit">Fornecedor</h1>
   </div>
   <div class="conteudo" id="relItens"></div>
@@ -288,6 +288,11 @@ label{font-size:13px;font-weight:600;color:#374151}
 <section id="tRepoF" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRepo()">‹</button><h1 id="repoTit">Fornecedor</h1></div>
   <div class="conteudo" id="repoItens"></div>
+</section>
+
+<section id="tQuebras" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>📁 Quebras</h1></div>
+  <div class="conteudo" id="qbLista"></div>
 </section>
 <div class="carregando" id="carregando"><div>Consultando…</div></div>
 
@@ -916,30 +921,49 @@ var relForn = '', relItens = [];
 function abrirRelatorios(){
   tela('tRel');
   var el = document.getElementById('relLista');
+  var pasta = function(ico, tit, sub, fn, cor){ return '<button class="card" onclick="'+fn+'" style="border:1.5px solid '+cor+';text-align:left;width:100%;font-size:16px;display:flex;gap:14px;align-items:center">' +
+    '<span style="font-size:32px">'+ico+'</span><div style="flex:1"><b>'+tit+'</b><div class="muted" id="'+(fn==='abrirQuebras()'?'pastaQbInfo':'')+'">'+sub+'</div></div><span style="color:#9CA3AF;font-size:22px">›</span></button>'; };
+  el.innerHTML = pasta('📁', 'Quebras', 'Quebras por fornecedor para enviar', 'abrirQuebras()', '#FECACA') +
+    pasta('🔄', 'Reposição por fornecedor', 'Comprou x vendeu, último custo e se vale repor · Top Mix 1, 02 e Galpão', 'abrirRepo()', '#BFDBFE');
+  srv('relatorioFornecedores', PIN).then(function(lista){
+    var n = 0, t = 0; lista.forEach(function(f){ n += f.itens; t += f.total; });
+    var info = document.getElementById('pastaQbInfo');
+    if (info) info.innerHTML = n ? '<b style="color:#B91C1C">'+n+' item(ns) pendente(s) · '+brl(t)+'</b>' : 'Nenhuma quebra pendente 👍';
+  }).catch(function(){});
+}
+var qbPend = [], qbEnv = [];
+function abrirQuebras(){
+  tela('tQuebras');
+  var el = document.getElementById('qbLista');
   el.innerHTML = '<div class="muted">Carregando…</div>';
   srv('relatorioFornecedores', PIN).then(function(lista){
-    var pend = lista.filter(function(f){ return f.itens > 0; }), env = lista.filter(function(f){ return f.enviados > 0; });
-    var h = '<button class="card" onclick="abrirRepo()" style="border:1.5px solid #BFDBFE;background:#EFF6FF;text-align:left;width:100%;font-size:16px;display:flex;gap:12px;align-items:center">' +
-      '<span style="font-size:28px">🔄</span><div><b>Reposição por fornecedor</b><div class="muted">Comprou x vendeu, último custo e se vale repor · Top Mix 1, 02 e Galpão</div></div></button>' +
-      '<div style="font-weight:700;margin:14px 4px 0">Quebras por fornecedor</div>' +
+    qbPend = lista.filter(function(f){ return f.itens > 0; }); qbEnv = lista.filter(function(f){ return f.enviados > 0; });
+    var h = '<input id="qbBusca" class="campo" type="search" placeholder="🔍 Filtrar fornecedor…" oninput="filtrarQuebras()" autocomplete="off">' +
       '<div class="muted" style="margin:0 4px">Toque no fornecedor para ver e enviar as quebras pendentes.</div>';
-    if (!pend.length) h += '<div class="card" style="text-align:center">Nenhuma quebra pendente 👍</div>';
-    pend.forEach(function(f, i){
-      h += '<button class="card" data-p="'+i+'" style="border:1.5px solid #E5E7EB;text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center;font-size:16px">' +
+    if (!qbPend.length) h += '<div class="card" style="text-align:center">Nenhuma quebra pendente 👍</div>';
+    qbPend.forEach(function(f, i){
+      h += '<button class="card" data-p="'+i+'" data-n="'+esc(f.fornecedor.toLowerCase())+'" style="border:1.5px solid #E5E7EB;text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center;font-size:16px">' +
         '<div><b>' + esc(f.fornecedor) + '</b><div class="muted">' + f.itens + (f.itens===1?' item pendente':' itens pendentes') + '</div></div>' +
         '<b style="color:#B91C1C">' + brl(f.total) + '</b></button>';
     });
-    if (env.length) {
-      h += '<div style="font-weight:700;margin:14px 4px 0">Já enviados</div>';
-      env.forEach(function(f, i){
-        h += '<button class="card" data-e="'+i+'" style="border:1.5px solid #BBF7D0;background:#F0FDF4;text-align:left;width:100%;font-size:15px">' +
+    if (qbEnv.length) {
+      h += '<div id="qbEnvTit" style="font-weight:700;margin:14px 4px 0">Já enviados</div>';
+      qbEnv.forEach(function(f, i){
+        h += '<button class="card" data-e="'+i+'" data-n="'+esc(f.fornecedor.toLowerCase())+'" style="border:1.5px solid #BBF7D0;background:#F0FDF4;text-align:left;width:100%;font-size:15px">' +
           '<b>' + esc(f.fornecedor) + '</b><div class="muted">' + f.enviados + ' item(ns) já enviados</div></button>';
       });
     }
+    h += '<div id="qbNada" class="muted" style="display:none;margin:4px">Nenhum fornecedor com esse nome.</div>';
     el.innerHTML = h;
-    el.querySelectorAll('[data-p]').forEach(function(b){ b.onclick = function(){ abrirRelForn(pend[+b.dataset.p].fornecedor, false); }; });
-    el.querySelectorAll('[data-e]').forEach(function(b){ b.onclick = function(){ abrirRelForn(env[+b.dataset.e].fornecedor, true); }; });
+    el.querySelectorAll('[data-p]').forEach(function(b){ b.onclick = function(){ abrirRelForn(qbPend[+b.dataset.p].fornecedor, false); }; });
+    el.querySelectorAll('[data-e]').forEach(function(b){ b.onclick = function(){ abrirRelForn(qbEnv[+b.dataset.e].fornecedor, true); }; });
   }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function filtrarQuebras(){
+  var q = document.getElementById('qbBusca').value.toLowerCase().trim(), vis = 0, visEnv = 0;
+  document.querySelectorAll('#qbLista [data-n]').forEach(function(b){ var ok = !q || b.dataset.n.indexOf(q) >= 0; b.style.display = ok ? '' : 'none'; if (ok) { vis++; if (b.dataset.e !== undefined) visEnv++; } });
+  var t = document.getElementById('qbEnvTit'); if (t) t.style.display = visEnv ? '' : 'none';
+  document.getElementById('qbNada').style.display = vis ? 'none' : '';
 }
 function abrirRelForn(f, enviados){
   relForn = f; tela('tRelQ');
@@ -991,7 +1015,7 @@ function enviarRel(){
     document.getElementById('relItens').innerHTML = '<div class="card" style="text-align:center;padding:28px 16px"><div class="ok">✓</div>' +
       '<h2 style="margin:12px 0 6px">Relatório enviado</h2><div class="muted" style="font-size:15px">' + r.enviados + ' item(ns) · ' + brl(r.total) + '<br>para ' + esc(r.email) + '</div>' +
       '<div class="muted" style="margin-top:8px">Esses itens agora aparecem como enviados e não entram no próximo relatório.</div></div>' +
-      '<button class="btn" onclick="abrirRelatorios()">Voltar aos fornecedores</button>';
+      '<button class="btn" onclick="abrirQuebras()">Voltar aos fornecedores</button>';
   }).catch(function(m){ b.disabled = false; b.textContent = '✉️ Enviar por e-mail'; msg.innerHTML = '<div class="erro">' + esc(m) + '</div>'; });
 }
 
