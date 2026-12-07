@@ -125,6 +125,10 @@ label{font-size:13px;font-weight:600;color:#374151}
         <div class="ico" style="background:#0D9488"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="M9 13l2 2 4-4"/></svg></div>
         <div><b>Conferência</b><span class="muted">Confere a mercadoria com a nota</span></div>
       </button>
+      <button class="tile" id="tileLista" onclick="abrirLista()">
+        <div class="ico" style="background:#CA8A04"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="M9 12l2 2 4-4M9 17h6"/></svg></div>
+        <div><b>Lista escolar</b><span class="muted">Liga os itens das listas aos produtos</span></div>
+      </button>
       <button class="tile" id="tileVendas" style="display:none" onclick="abrirVendasDia()">
         <div class="ico" style="background:#16A34A"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div>
         <div><b>Vendas do dia</b><span class="muted">Top Mix 1 e Top Mix 02</span></div>
@@ -252,6 +256,18 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="sairConfNota()">‹</button><h1 id="confTit">Nota</h1></div>
   <div class="conteudo" id="confItens"></div>
 </section>
+<section id="tLista" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Lista escolar</h1><a class="muted" href="lista/" target="_blank" rel="noopener">Ver página ›</a></div>
+  <div class="conteudo" id="leCont"></div>
+</section>
+<section id="tListaItem" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirLista(true)">‹</button><h1 id="leTit">Item</h1></div>
+  <div class="conteudo" id="leItem"></div>
+</section>
+<section id="tListaEnv" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirLista(true)">‹</button><h1>Listas enviadas</h1></div>
+  <div class="conteudo" id="leEnv"></div>
+</section>
 <section id="tVendas" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Vendas do dia</h1><span class="muted" id="vendHora"></span></div>
   <div class="conteudo" id="vendCont"></div>
@@ -364,7 +380,7 @@ function irPainel(){
   tela('tPainel');
   mostrarOfertaBio();
   var soConsulta = USER.so === 'consulta';
-  ['tileTransf', 'tileQuebra', 'cardPend'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
+  ['tileTransf', 'tileQuebra', 'cardPend', 'tileLista'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
   document.getElementById('linkQuebra').style.display = 'none';
   document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
   ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
@@ -959,6 +975,138 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').ca
   tela('tPin');
   if (p) tentarPin(p);
 })();
+</script>
+<script>
+// ---------- LISTA ESCOLAR ----------
+var LE = { itens: null, sug: null, assoc: {}, novas: 0, filtro: 'pend', busca: '', item: null, sel: [], det: {}, timer: null };
+function leErro(el, e){ el.innerHTML = '<div class="erro">' + esc(typeof e === 'string' ? e : 'Não foi possível carregar. Tente de novo.') + '</div>'; }
+function abrirLista(voltando){
+  tela('tLista');
+  var el = document.getElementById('leCont');
+  if (voltando && LE.itens) { leRender(); }
+  else el.innerHTML = '<div class="muted">Carregando…</div>';
+  var p1 = LE.itens ? Promise.resolve(null) : fetch('lista/sug.json', { cache: 'no-store' }).then(function(r){ return r.json(); });
+  Promise.all([p1, srv('listaAssoc', PIN)]).then(function(r){
+    if (r[0]) { LE.itens = r[0].itens; LE.sug = r[0].sug; }
+    LE.assoc = r[1].assoc || {}; LE.novas = r[1].novas || 0;
+    leRender();
+  }).catch(function(e){ if (!LE.itens) leErro(el, e); });
+}
+function leRender(){
+  var el = document.getElementById('leCont'), all = LE.itens || [];
+  var ok = all.filter(function(x){ return LE.assoc[x[0]]; }).length;
+  var q = LE.busca.toLowerCase();
+  var rows = all.filter(function(x){ var a = !!LE.assoc[x[0]]; return (LE.filtro === 'all' || (LE.filtro === 'ok') === a) && (!q || x[0].toLowerCase().indexOf(q) >= 0); });
+  var chip = function(k, t){ return '<button data-f="'+k+'" style="flex:1;height:40px;border-radius:999px;border:1.5px solid '+(LE.filtro===k?'#111827;background:#111827;color:#fff':'#D1D5DB;background:#fff;color:#111827')+';font-weight:700">'+t+'</button>'; };
+  el.innerHTML =
+    '<button class="card" id="leEnvBtn" style="border:1.5px solid '+(LE.novas?'#FDE68A;background:#FFFBEB':'#E5E7EB')+';text-align:left;width:100%;font-size:15px"><b>📷 Listas enviadas pelos pais</b><div class="muted">'+(LE.novas ? LE.novas + ' nova(s) aguardando orçamento' : 'Nenhuma nova')+'</div></button>' +
+    '<div class="card"><b>'+ok+' de '+all.length+' itens ligados</b><div style="height:8px;background:#F3F4F6;border-radius:99px;margin-top:8px;overflow:hidden"><div style="height:100%;width:'+(all.length?Math.round(ok/all.length*100):0)+'%;background:#16A34A"></div></div>' +
+    '<div class="muted" style="margin-top:6px">O preço vem sozinho do Microvix. Item ligado aparece com preço na página dos pais.</div></div>' +
+    '<div style="display:flex;gap:6px">'+chip('pend','Pendentes')+chip('ok','Ligados')+chip('all','Todos')+'</div>' +
+    '<input class="campo" id="leBusca" type="search" placeholder="Buscar item da lista" value="'+esc(LE.busca)+'">' +
+    (rows.length ? rows.map(function(x){
+      var a = LE.assoc[x[0]];
+      return '<button class="card" data-it="'+esc(x[0])+'" style="text-align:left;width:100%;font-size:15px;border:1.5px solid '+(a?'#BBF7D0;background:#F0FDF4':'#E5E7EB')+'">' +
+        '<b>'+esc(x[0])+'</b><div class="muted">'+(a ? '✓ '+esc(a.nome || a.cods.join(', ')) : 'Pendente · em '+x[1]+(x[1]>1?' listas':' lista'))+'</div></button>';
+    }).join('') : '<div class="card muted">Nada aqui. Troque o filtro.</div>');
+  el.querySelectorAll('[data-f]').forEach(function(b){ b.onclick = function(){ LE.filtro = b.dataset.f; leRender(); }; });
+  el.querySelectorAll('[data-it]').forEach(function(b){ b.onclick = function(){ abrirLeItem(b.dataset.it); }; });
+  document.getElementById('leEnvBtn').onclick = abrirEnviadas;
+  var bi = document.getElementById('leBusca');
+  bi.oninput = function(){ LE.busca = bi.value; clearTimeout(LE.timer); LE.timer = setTimeout(function(){ leRender(); var n = document.getElementById('leBusca'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 350); };
+}
+function abrirLeItem(item){
+  LE.item = item; var a = LE.assoc[item];
+  LE.sel = a ? a.cods.slice() : []; LE.pm = a && a.pm ? String(a.pm).replace('.', ',') : ''; LE.nomeSel = a ? a.nome : '';
+  document.getElementById('leTit').textContent = item;
+  tela('tListaItem'); leItemRender(); leDetalhes();
+}
+function leDetalhes(){
+  var falta = LE.sel.filter(function(c){ return !LE.det[c]; });
+  if (!falta.length) { leItemRender(); return; }
+  srv('precoCods', PIN, falta).then(function(l){ l.forEach(function(d){ LE.det[d.cod] = d; }); leItemRender(); }).catch(function(){});
+}
+function leItemRender(){
+  var el = document.getElementById('leItem'), item = LE.item, a = LE.assoc[item], sug = (LE.sug && LE.sug[item]) || [];
+  var selHtml = LE.sel.length ? LE.sel.map(function(c){
+    var d = LE.det[c];
+    return '<div class="loja"><div><b>'+esc(d ? d.nome : 'Código '+c)+'</b><div class="muted">cód. '+esc(c)+(d ? ' · '+(d.pv?brl(d.pv):'sem preço')+' · Top Mix 1: '+d.top1+' · Galpão: '+d.galpao : ' · buscando…')+'</div></div>' +
+      '<button data-rm="'+esc(c)+'" style="border:0;background:#FEE2E2;color:#991B1B;border-radius:10px;width:40px;height:40px;font-size:18px;flex-shrink:0" aria-label="Tirar">×</button></div>';
+  }).join('') : '<div class="muted" style="padding:8px 0">Nenhum produto ligado ainda. Toque numa sugestão ou busque abaixo.</div>';
+  el.innerHTML =
+    (a ? '<div class="sug ok">Ligado por '+esc(a.quem)+' em '+esc(a.quando)+'</div>' : '') +
+    '<div class="card"><b>Produtos ligados</b><div class="muted">Coloque todas as cores/variações que a loja vende para esse item.</div>'+selHtml+'</div>' +
+    (sug.length ? '<div class="card"><b>Sugestões do Microvix</b>' + sug.map(function(s){
+      var tem = LE.sel.indexOf(s.cod) >= 0;
+      return '<button class="resultado" data-add="'+esc(s.cod)+'" '+(tem?'disabled style="opacity:.45"':'')+'>'+(tem?'✓ ':'+ ')+esc(s.nome)+'<div class="muted">cód. '+esc(s.cod)+'</div></button>';
+    }).join('') + '</div>' : '') +
+    '<div class="card"><b>Buscar outro produto</b><div class="linha" style="margin-top:8px"><input class="campo" id="leQ" placeholder="Ex.: caderno quadriculado"><button class="lupa" id="leQb" aria-label="Buscar">🔍</button></div><div id="leRes"></div></div>' +
+    '<div class="card"><label for="lePm">Preço fixo (opcional)</label><input class="campo" id="lePm" inputmode="decimal" placeholder="Deixe vazio para usar o preço do Microvix" value="'+esc(LE.pm||'')+'"></div>' +
+    '<button class="btn" id="leSalvar">Salvar</button>' +
+    (a ? '<button class="btn verm" id="leRemover">Desligar este item</button>' : '') +
+    '<div id="leMsg"></div>';
+  el.querySelectorAll('[data-rm]').forEach(function(b){ b.onclick = function(){ LE.sel = LE.sel.filter(function(c){ return c !== b.dataset.rm; }); leItemRender(); }; });
+  el.querySelectorAll('[data-add]').forEach(function(b){ b.onclick = function(){ leAdd(b.dataset.add, b.textContent.slice(2)); }; });
+  var qi = document.getElementById('leQ'), go = function(){
+    var t = qi.value.trim(), r = document.getElementById('leRes'); if (t.length < 2) return;
+    r.innerHTML = '<div class="muted">Buscando…</div>';
+    srv('buscarNome', PIN, t).then(function(l){
+      r.innerHTML = l.length ? l.map(function(p){ return '<button class="resultado" data-add2="'+esc(p.codProduto)+'">+ '+esc(p.nome)+'<div class="muted">cód. '+esc(p.codProduto)+'</div></button>'; }).join('') : '<div class="muted">Nada encontrado.</div>';
+      r.querySelectorAll('[data-add2]').forEach(function(b){ b.onclick = function(){ leAdd(b.dataset.add2); }; });
+    }).catch(function(e){ r.innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
+  };
+  document.getElementById('leQb').onclick = go;
+  qi.onkeydown = function(e){ if (e.key === 'Enter') go(); };
+  document.getElementById('lePm').oninput = function(){ LE.pm = this.value; };
+  document.getElementById('leSalvar').onclick = leSalvar;
+  if (a) document.getElementById('leRemover').onclick = function(){
+    load(true); srv('removerAssoc', PIN, item).then(function(r){ load(false); LE.assoc = r.assoc; abrirLista(true); }).catch(function(e){ load(false); document.getElementById('leMsg').innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
+  };
+}
+function leAdd(cod){ if (LE.sel.indexOf(cod) < 0) LE.sel.push(cod); leItemRender(); leDetalhes(); }
+function leSalvar(){
+  var msg = document.getElementById('leMsg');
+  if (!LE.sel.length) { msg.innerHTML = '<div class="erro">Ligue pelo menos um produto.</div>'; return; }
+  var nomes = LE.sel.map(function(c){ return LE.det[c] ? LE.det[c].nome : ''; }).filter(Boolean);
+  var nome = nomes.length > 1 ? nomes[0] + ' (+' + (nomes.length - 1) + ' variação' + (nomes.length > 2 ? 'ões' : '') + ')' : (nomes[0] || '');
+  load(true);
+  srv('salvarAssoc', PIN, LE.item, LE.sel, nome, LE.pm || '').then(function(r){
+    load(false); LE.assoc = r.assoc; LE.novas = r.novas; abrirLista(true);
+  }).catch(function(e){ load(false); msg.innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
+}
+function abrirEnviadas(){
+  tela('tListaEnv');
+  var el = document.getElementById('leEnv');
+  el.innerHTML = '<div class="muted">Carregando…</div>';
+  srv('listaEnviadas', PIN).then(leEnvRender).catch(function(e){ leErro(el, e); });
+}
+function leEnvRender(l){
+  var el = document.getElementById('leEnv'), cor = { 'Nova': '#FDE68A', 'Orçamento enviado': '#BBF7D0', 'Catalogada': '#BFDBFE', 'Descartada': '#E5E7EB' };
+  if (!l.length) { el.innerHTML = '<div class="card muted">Nenhuma lista enviada ainda. Quando um pai mandar pela página, ela aparece aqui.</div>'; return; }
+  el.innerHTML = '<div class="muted" style="margin:0 4px">Depois de catalogar, peça ao Claude para colocar a lista nova na página.</div>' + l.map(function(x){
+    var tel = String(x.contato).replace(/\D/g, ''); if (tel && tel.length <= 11) tel = '55' + tel;
+    return '<div class="card" style="border:1.5px solid '+(cor[x.situacao]||'#E5E7EB')+'"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(x.escola)+' · '+esc(x.serie)+'</b><span class="muted">'+esc(x.quando)+'</span></div>' +
+      '<div class="muted">'+esc(x.situacao)+(x.quem?' · '+esc(x.quem):'')+(x.contato?' · '+esc(x.contato):'')+'</div>' +
+      '<div class="atalhos" style="margin-top:10px"><button data-foto="'+x.row+'">Ver lista</button>' +
+      (tel ? '<a href="https://wa.me/'+tel+'" target="_blank" rel="noopener" style="height:44px;border-radius:10px;background:#DCFCE7;color:#166534;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;text-decoration:none">WhatsApp</a>' : '<span></span>') +
+      '<button data-sit="'+x.row+'">Situação</button></div><div id="foto'+x.row+'"></div></div>';
+  }).join('');
+  el.querySelectorAll('[data-foto]').forEach(function(b){ b.onclick = function(){
+    var box = document.getElementById('foto' + b.dataset.foto); box.innerHTML = '<div class="muted">Abrindo…</div>';
+    srv('fotoEnviada', PIN, +b.dataset.foto).then(function(f){
+      var bin = atob(f.b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([arr], { type: f.mime }));
+      box.innerHTML = f.mime.indexOf('image') === 0 ? '<img src="'+url+'" alt="Lista enviada" style="width:100%;border-radius:12px;margin-top:10px">' : '<a class="btn sec" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px" href="'+url+'" target="_blank" rel="noopener">Abrir PDF</a>';
+    }).catch(function(e){ box.innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
+  }; });
+  el.querySelectorAll('[data-sit]').forEach(function(b){ b.onclick = function(){
+    var box = document.getElementById('foto' + b.dataset.sit);
+    box.innerHTML = '<div class="opcoes" style="margin-top:10px">' + ['Orçamento enviado', 'Catalogada', 'Descartada'].map(function(s){ return '<button data-s="'+s+'">'+s+'</button>'; }).join('') + '</div>';
+    box.querySelectorAll('[data-s]').forEach(function(o){ o.onclick = function(){
+      load(true); srv('marcarEnviada', PIN, +b.dataset.sit, o.dataset.s).then(function(l){ load(false); leEnvRender(l); }).catch(function(e){ load(false); box.innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
+    }; });
+  }; });
+}
 </script>
 </body>
 </html>
