@@ -234,7 +234,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 <section id="tRel" class="tela">
   <div class="topo">
     <button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button>
-    <h1>Relatório de quebras</h1>
+    <h1>Relatórios</h1>
   </div>
   <div class="conteudo" id="relLista"></div>
 </section>
@@ -275,6 +275,15 @@ label{font-size:13px;font-weight:600;color:#374151}
 <section id="tSemV" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Produtos sem venda</h1></div>
   <div class="conteudo" id="semvCont"></div>
+</section>
+
+<section id="tRepo" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>Reposição por fornecedor</h1></div>
+  <div class="conteudo" id="repoLista"></div>
+</section>
+<section id="tRepoF" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRepo()">‹</button><h1 id="repoTit">Fornecedor</h1></div>
+  <div class="conteudo" id="repoItens"></div>
 </section>
 <div class="carregando" id="carregando"><div>Consultando…</div></div>
 
@@ -848,6 +857,56 @@ function mostrarSemVenda(){
   document.getElementById('semvCont').innerHTML = h;
 }
 
+// ---------- reposição por fornecedor ----------
+var repoDados = null;
+function abrirRepo(atualizar){
+  tela('tRepo');
+  var el = document.getElementById('repoLista');
+  el.innerHTML = '<div class="muted">Calculando… na primeira vez pode levar até 1 minuto.</div>';
+  srv(atualizar ? 'repoAtualizar' : 'repoFornecedores', PIN).then(function(r){
+    repoDados = r;
+    var h = '<div class="muted" style="margin:0 4px">Estoque somado de Top Mix 1, Top Mix 02 e Galpão. Sugestão para durar '+r.dias+' dias. Fornecedores com compra nos últimos 6 meses.</div>' +
+      '<input id="repoBusca" class="campo" placeholder="Buscar fornecedor…" oninput="filtrarRepo()" style="margin:4px 0">';
+    h += '<div id="repoCards">' + r.lista.map(function(f, i){
+      return '<button class="card" data-i="'+i+'" data-n="'+esc(f.nome.toLowerCase())+'" style="border:1.5px solid #E5E7EB;text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px">' +
+        '<div><b>'+esc(f.nome)+'</b><div class="muted">'+f.produtos+' produto(s) · '+(f.repor ? '<b style="color:#15803D">'+f.repor+' para repor</b>' : 'nada para repor')+'</div></div>' +
+        (f.total ? '<b style="color:#1D4ED8;white-space:nowrap">'+brl(f.total)+'</b>' : '') + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="muted" style="margin:0 4px">Calculado às '+esc(r.hora)+'.</div><button class="btn sec" onclick="abrirRepo(true)">Recalcular agora</button>';
+    el.innerHTML = h;
+    el.querySelectorAll('[data-i]').forEach(function(b){ b.onclick = function(){ abrirRepoF(repoDados.lista[+b.dataset.i]); }; });
+  }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function filtrarRepo(){
+  var q = document.getElementById('repoBusca').value.toLowerCase().trim();
+  document.querySelectorAll('#repoCards [data-n]').forEach(function(b){ b.style.display = !q || b.dataset.n.indexOf(q) >= 0 ? '' : 'none'; });
+}
+function abrirRepoF(f){
+  tela('tRepoF');
+  document.getElementById('repoTit').textContent = f.nome;
+  var el = document.getElementById('repoItens');
+  el.innerHTML = '<div class="muted">Carregando…</div>';
+  srv('repoFornecedor', PIN, f.forn).then(function(r){
+    var cores = {verde:['#F0FDF4','#166534','✅'], amarelo:['#FEF9C3','#854D0E','🟡'], laranja:['#FFEDD5','#9A3412','🟠'], cinza:['#F3F4F6','#374151','➖'], vermelho:['#FEF2F2','#991B1B','🔴']};
+    var h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Sugestão de compra</b><b style="font-size:20px;color:#1D4ED8">'+brl(r.total)+'</b></div>' +
+      '<div class="muted">'+r.repor+' produto(s) para repor · para durar '+r.dias+' dias · média de venda dos últimos '+r.base+' dias</div></div>';
+    r.itens.forEach(function(x){
+      var c = cores[x.cor];
+      h += '<div class="card" style="padding:12px"><b style="font-size:14px">'+esc(x.nome)+'</b>' +
+        '<div class="relGrid">' +
+          '<span>Comprou</span><b>'+fmt(x.comprou)+' un</b><span>Vendeu</span><b>'+fmt(x.vendeu)+' un'+(x.pct!==null?' ('+x.pct+'%)':'')+'</b>' +
+          '<span>Último custo</span><b>'+brl(x.custo)+(x.fator>1?'/un<br><span class="muted" style="font-weight:400">'+brl(x.custoCaixa)+' a caixa</span>':'')+'</b><span>Venda</span><b>'+brl(x.venda)+'</b>' +
+          '<span>Última compra</span><b>'+esc(x.ultData)+' ('+fmt(x.ultQtd)+')</b><span>Vende/mês</span><b>'+fmt(x.mes)+'</b>' +
+          '<span>Estoque</span><b>'+fmt(x.estoque)+'</b><span>Dura</span><b>'+(x.dura===null?'—':'~'+x.dura+' dias')+'</b>' +
+        '</div>' +
+        '<div class="muted" style="font-size:12px;margin-top:4px">Galpão '+fmt(x.galpao)+' · Top Mix 1 '+fmt(x.top1)+' · Top Mix 02 '+fmt(x.top2)+' · desde '+esc(x.desde)+(x.ultVenda?' · última venda '+esc(x.ultVenda):'')+'</div>' +
+        '<div style="background:'+c[0]+';color:'+c[1]+';border-radius:10px;padding:9px 12px;margin-top:8px;font-weight:700;font-size:14px">'+c[2]+' '+esc(x.nota) +
+        (x.sugerido ? '<div style="font-weight:400;margin-top:2px">Sugestão: comprar <b>'+(x.caixas ? fmt(x.caixas)+' caixa(s)</b> de ~'+fmt(x.fator)+' un ('+fmt(x.sugerido)+' un)' : fmt(x.sugerido)+'</b> un')+' · '+brl(x.valor)+'</div>' : '') + '</div></div>';
+    });
+    el.innerHTML = h;
+  }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+
 // ---------- relatórios ----------
 var relForn = '', relItens = [];
 function abrirRelatorios(){
@@ -856,7 +915,10 @@ function abrirRelatorios(){
   el.innerHTML = '<div class="muted">Carregando…</div>';
   srv('relatorioFornecedores', PIN).then(function(lista){
     var pend = lista.filter(function(f){ return f.itens > 0; }), env = lista.filter(function(f){ return f.enviados > 0; });
-    var h = '<div class="muted" style="margin:0 4px">Toque no fornecedor para ver e enviar as quebras pendentes.</div>';
+    var h = '<button class="card" onclick="abrirRepo()" style="border:1.5px solid #BFDBFE;background:#EFF6FF;text-align:left;width:100%;font-size:16px;display:flex;gap:12px;align-items:center">' +
+      '<span style="font-size:28px">🔄</span><div><b>Reposição por fornecedor</b><div class="muted">Comprou x vendeu, último custo e se vale repor · Top Mix 1, 02 e Galpão</div></div></button>' +
+      '<div style="font-weight:700;margin:14px 4px 0">Quebras por fornecedor</div>' +
+      '<div class="muted" style="margin:0 4px">Toque no fornecedor para ver e enviar as quebras pendentes.</div>';
     if (!pend.length) h += '<div class="card" style="text-align:center">Nenhuma quebra pendente 👍</div>';
     pend.forEach(function(f, i){
       h += '<button class="card" data-p="'+i+'" style="border:1.5px solid #E5E7EB;text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center;font-size:16px">' +
