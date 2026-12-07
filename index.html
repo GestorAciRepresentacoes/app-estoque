@@ -161,7 +161,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 <!-- SCANNER -->
 <section id="tScan" class="tela">
   <div class="topo dark">
-    <button class="voltar" onclick="modo==='conf' ? (pararCamera(), mostrarConfNota()) : irPainel()">‹</button>
+    <button class="voltar" onclick="modo==='conf' ? (pararCamera(), mostrarConfNota()) : (modo==='lista' ? (pararCamera(), tela('tListaItem')) : irPainel())">‹</button>
     <h1 id="scanTitulo">Consultar estoque</h1>
   </div>
   <div id="leitor"></div>
@@ -404,7 +404,7 @@ function irPainel(){
 // ---------- scanner ----------
 function abrirScan(m){
   modo = m;
-  document.getElementById('scanTitulo').textContent = m==='conf' ? 'Conferir: escaneie cada peça' : (m==='transferir' ? 'Transferir' : (m==='quebra' ? 'Registrar quebra' : 'Consultar estoque'));
+  document.getElementById('scanTitulo').textContent = m==='lista' ? 'Escanear para ligar ao item' : m==='conf' ? 'Conferir: escaneie cada peça' : (m==='transferir' ? 'Transferir' : (m==='quebra' ? 'Registrar quebra' : 'Consultar estoque'));
   document.getElementById('busca').value = '';
   document.getElementById('resultados').innerHTML = '';
   document.getElementById('scanErro').innerHTML = '';
@@ -445,21 +445,21 @@ function bip(){
   try { var c = new (window.AudioContext||window.webkitAudioContext)(); var o=c.createOscillator(), g=c.createGain(); o.frequency.value=1500; o.connect(g); g.connect(c.destination); g.gain.value=0.2; o.start(); setTimeout(function(){o.stop(); c.close();},120); } catch(e){}
   if (navigator.vibrate) navigator.vibrate(80);
 }
-function lido(txt){ if (modo === 'conf') { confLido(String(txt).trim()); return; } bip(); pararCamera(); consultar(String(txt).trim(), null); }
+function lido(txt){ if (modo === 'conf') { confLido(String(txt).trim()); return; } if (modo === 'lista') { bip(); pararCamera(); leScan(String(txt).trim(), null); return; } bip(); pararCamera(); consultar(String(txt).trim(), null); }
 
 document.getElementById('busca').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); buscarCampo(); } });
 function buscarCampo(){
   var v = document.getElementById('busca').value.trim();
   if (!v) return;
   if (modo === 'conf') { document.getElementById('busca').value = ''; confLido(v); return; }
-  if (/^[0-9]{3,}$/.test(v)) { pararCamera(); consultar(v, null); return; }
+  if (/^[0-9]{3,}$/.test(v)) { pararCamera(); if (modo === 'lista') leScan(v, null); else consultar(v, null); return; }
   load(true);
   srv('buscarNome', PIN, v).then(function(lista){
     load(false);
     var r = document.getElementById('resultados');
     if (!lista.length) { r.innerHTML = '<div class="muted" style="padding:10px 4px">Nada encontrado.</div>'; return; }
     r.innerHTML = lista.map(function(p,i){ return '<button class="resultado" data-i="'+i+'"><b>'+esc(p.nome)+'</b><br><span class="muted">'+esc(p.ref)+' · '+esc(p.codBarra)+'</span></button>'; }).join('');
-    r.querySelectorAll('.resultado').forEach(function(b){ b.onclick=function(){ var p=lista[+b.dataset.i]; pararCamera(); consultar(p.codBarra, p.codProduto); }; });
+    r.querySelectorAll('.resultado').forEach(function(b){ b.onclick=function(){ var p=lista[+b.dataset.i]; pararCamera(); if (modo === 'lista') leScan(p.codBarra, p.codProduto); else consultar(p.codBarra, p.codProduto); }; });
   }).catch(erroScan);
 }
 function erroScan(m){ load(false); document.getElementById('scanErro').innerHTML = '<div class="erro">'+esc(m)+'</div>'; }
@@ -470,7 +470,7 @@ document.addEventListener('keydown', function(e){
   if (!document.getElementById('tScan').classList.contains('on')) return;
   if (document.activeElement && document.activeElement.id === 'busca') return;
   var agora = Date.now(); if (agora - bufT > 80) buf = ''; bufT = agora;
-  if (e.key === 'Enter') { if (buf.length >= 4) { if (modo === 'conf') confLido(buf); else { pararCamera(); consultar(buf, null); } } buf=''; }
+  if (e.key === 'Enter') { if (buf.length >= 4) { if (modo === 'conf') confLido(buf); else { pararCamera(); if (modo === 'lista') leScan(buf, null); else consultar(buf, null); } } buf=''; }
   else if (e.key.length === 1) buf += e.key;
 });
 
@@ -1045,7 +1045,7 @@ function leItemRender(){
       var tem = LE.sel.indexOf(s.cod) >= 0;
       return '<button class="resultado" data-add="'+esc(s.cod)+'" '+(tem?'disabled style="opacity:.45;':'style="')+'display:flex;justify-content:space-between;gap:10px;align-items:center"><span>'+(tem?'✓ ':'+ ')+esc(s.nome)+'<div class="muted">cód. '+esc(s.cod)+'</div></span>'+lePrecoTag(s.cod)+'</button>';
     }).join('') + '</div>' : '') +
-    '<div class="card"><b>Buscar outro produto</b><div class="linha" style="margin-top:8px"><input class="campo" id="leQ" placeholder="Ex.: caderno quadriculado"><button class="lupa" id="leQb" aria-label="Buscar">🔍</button></div><div id="leRes"></div></div>' +
+    '<div class="card"><b>Buscar outro produto</b><button class="btn sec" id="leScanBtn" style="height:48px;margin-top:8px;font-size:15px">📷 Escanear código de barras</button><div class="linha" style="margin-top:8px"><input class="campo" id="leQ" placeholder="Ex.: caderno quadriculado"><button class="lupa" id="leQb" aria-label="Buscar">🔍</button></div><div id="leRes"></div></div>' +
     '<div class="card"><label for="lePm">Preço fixo (opcional)</label><input class="campo" id="lePm" inputmode="decimal" placeholder="Deixe vazio para usar o preço do Microvix" value="'+esc(LE.pm||'')+'"></div>' +
     '<button class="btn" id="leSalvar">Salvar</button>' +
     (a ? '<button class="btn verm" id="leRemover">Desligar este item</button>' : '') +
@@ -1062,6 +1062,7 @@ function leItemRender(){
     }).catch(function(e){ r.innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
   };
   document.getElementById('leQb').onclick = go;
+  document.getElementById('leScanBtn').onclick = function(){ abrirScan('lista'); };
   qi.onkeydown = function(e){ if (e.key === 'Enter') go(); };
   document.getElementById('lePm').oninput = function(){ LE.pm = this.value; };
   document.getElementById('leSalvar').onclick = leSalvar;
@@ -1079,6 +1080,19 @@ function lePrecosBusca(cods, box){
   var pinta = function(){ box.querySelectorAll('[data-pr]').forEach(function(sp){ if (LE.det[sp.dataset.pr]) sp.outerHTML = lePrecoTag(sp.dataset.pr); }); };
   pinta();
   lotes.forEach(function(lt){ srv('precoCods', PIN, lt).then(function(l){ l.forEach(function(d){ LE.det[d.cod] = d; }); pinta(); }).catch(function(){}); });
+}
+function leScan(codigo, codProduto){
+  var volta = function(msg){ tela('tListaItem'); leItemRender(); leDetalhes(); if (msg) document.getElementById('leMsg').innerHTML = msg; };
+  if (codProduto) { if (LE.sel.indexOf(String(codProduto)) < 0) LE.sel.push(String(codProduto)); volta('<div class="sug ok">Produto adicionado. Confira e toque em Salvar.</div>'); return; }
+  load(true);
+  srv('consultar', PIN, codigo).then(function(r){
+    load(false);
+    if (!r || r.naoAchou) { volta('<div class="erro">Código '+esc(codigo)+' não encontrado no Microvix.</div>'); return; }
+    LE.det[r.codProduto] = { cod: r.codProduto, nome: r.nome, pv: r.precoVenda, qtd: r.total, top1: 0, galpao: 0 };
+    (r.lojas || []).forEach(function(l){ if (l.id === 'top1') LE.det[r.codProduto].top1 = l.qtd; if (l.id === 'galpao') LE.det[r.codProduto].galpao = l.qtd; });
+    if (LE.sel.indexOf(r.codProduto) < 0) LE.sel.push(r.codProduto);
+    volta('<div class="sug ok">'+esc(r.nome)+' adicionado. Confira e toque em Salvar.</div>');
+  }).catch(function(e){ load(false); volta('<div class="erro">'+esc(e)+'</div>'); });
 }
 function leAdd(cod){ if (LE.sel.indexOf(cod) < 0) LE.sel.push(cod); leItemRender(); leDetalhes(); }
 function leSalvar(){
