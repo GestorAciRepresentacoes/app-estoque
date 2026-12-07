@@ -1020,6 +1020,8 @@ function abrirLeItem(item){
   LE.sel = a ? a.cods.slice() : []; LE.pm = a && a.pm ? String(a.pm).replace('.', ',') : ''; LE.nomeSel = a ? a.nome : '';
   document.getElementById('leTit').textContent = item;
   tela('tListaItem'); leItemRender(); leDetalhes();
+  var sg = ((LE.sug && LE.sug[item]) || []).map(function(x){ return x.cod; });
+  if (sg.length) lePrecosBusca(sg, document.getElementById('leItem'));
 }
 function leDetalhes(){
   var falta = LE.sel.filter(function(c){ return !LE.det[c]; });
@@ -1038,7 +1040,7 @@ function leItemRender(){
     '<div class="card"><b>Produtos ligados</b><div class="muted">Coloque todas as cores/variações que a loja vende para esse item.</div>'+selHtml+'</div>' +
     (sug.length ? '<div class="card"><b>Sugestões do Microvix</b>' + sug.map(function(s){
       var tem = LE.sel.indexOf(s.cod) >= 0;
-      return '<button class="resultado" data-add="'+esc(s.cod)+'" '+(tem?'disabled style="opacity:.45"':'')+'>'+(tem?'✓ ':'+ ')+esc(s.nome)+'<div class="muted">cód. '+esc(s.cod)+'</div></button>';
+      return '<button class="resultado" data-add="'+esc(s.cod)+'" '+(tem?'disabled style="opacity:.45;':'style="')+'display:flex;justify-content:space-between;gap:10px;align-items:center"><span>'+(tem?'✓ ':'+ ')+esc(s.nome)+'<div class="muted">cód. '+esc(s.cod)+'</div></span>'+lePrecoTag(s.cod)+'</button>';
     }).join('') + '</div>' : '') +
     '<div class="card"><b>Buscar outro produto</b><div class="linha" style="margin-top:8px"><input class="campo" id="leQ" placeholder="Ex.: caderno quadriculado"><button class="lupa" id="leQb" aria-label="Buscar">🔍</button></div><div id="leRes"></div></div>' +
     '<div class="card"><label for="lePm">Preço fixo (opcional)</label><input class="campo" id="lePm" inputmode="decimal" placeholder="Deixe vazio para usar o preço do Microvix" value="'+esc(LE.pm||'')+'"></div>' +
@@ -1051,8 +1053,9 @@ function leItemRender(){
     var t = qi.value.trim(), r = document.getElementById('leRes'); if (t.length < 2) return;
     r.innerHTML = '<div class="muted">Buscando…</div>';
     srv('buscarNome', PIN, t).then(function(l){
-      r.innerHTML = l.length ? l.map(function(p){ return '<button class="resultado" data-add2="'+esc(p.codProduto)+'">+ '+esc(p.nome)+'<div class="muted">cód. '+esc(p.codProduto)+'</div></button>'; }).join('') : '<div class="muted">Nada encontrado.</div>';
+      r.innerHTML = l.length ? l.map(function(p){ return '<button class="resultado" data-add2="'+esc(p.codProduto)+'" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>+ '+esc(p.nome)+'<div class="muted">cód. '+esc(p.codProduto)+'</div></span>'+lePrecoTag(p.codProduto)+'</button>'; }).join('') : '<div class="muted">Nada encontrado.</div>';
       r.querySelectorAll('[data-add2]').forEach(function(b){ b.onclick = function(){ leAdd(b.dataset.add2); }; });
+      lePrecosBusca(l.map(function(p){ return p.codProduto; }), r);
     }).catch(function(e){ r.innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
   };
   document.getElementById('leQb').onclick = go;
@@ -1062,6 +1065,17 @@ function leItemRender(){
   if (a) document.getElementById('leRemover').onclick = function(){
     load(true); srv('removerAssoc', PIN, item).then(function(r){ load(false); LE.assoc = r.assoc; abrirLista(true); }).catch(function(e){ load(false); document.getElementById('leMsg').innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
   };
+}
+function lePrecoTag(c){
+  var d = LE.det[c];
+  return '<span data-pr="'+esc(c)+'" style="text-align:right;white-space:nowrap;flex-shrink:0">' + (d ? '<b>'+(d.pv?brl(d.pv):'sem preço')+'</b><div class="muted">'+(d.qtd>0?'est. '+d.qtd:'sem estoque')+'</div>' : '<span class="muted">…</span>') + '</span>';
+}
+function lePrecosBusca(cods, box){
+  var falta = cods.filter(function(c){ return !LE.det[c]; }), lotes = [];
+  for (var i = 0; i < falta.length; i += 12) lotes.push(falta.slice(i, i + 12));
+  var pinta = function(){ box.querySelectorAll('[data-pr]').forEach(function(sp){ if (LE.det[sp.dataset.pr]) sp.outerHTML = lePrecoTag(sp.dataset.pr); }); };
+  pinta();
+  lotes.forEach(function(lt){ srv('precoCods', PIN, lt).then(function(l){ l.forEach(function(d){ LE.det[d.cod] = d; }); pinta(); }).catch(function(){}); });
 }
 function leAdd(cod){ if (LE.sel.indexOf(cod) < 0) LE.sel.push(cod); leItemRender(); leDetalhes(); }
 function leSalvar(){
