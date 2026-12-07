@@ -151,10 +151,10 @@ label{font-size:13px;font-weight:600;color:#374151}
       <div class="linha"><button class="btn" style="height:46px" onclick="ativarBio()">Ativar</button><button class="btn sec" style="height:46px" onclick="recusarBio()">Agora não</button></div>
     </div>
     <button class="card" id="linkQuebra" style="display:none;border:1.5px solid #E5E7EB;text-align:left;width:100%;font-size:15px" onclick="abrirPlanilhaQuebra()"><b>📋 Planilha de quebras</b><div class="muted">Ver todas as quebras e o resumo do mês</div></button>
-    <div class="card" id="cardPend" style="display:flex;justify-content:space-between;align-items:center">
-      <div><div style="font-weight:600">Pendentes de transferir</div><div class="muted" id="pendTxt">carregando…</div></div>
+    <button class="card" id="cardPend" onclick="abrirTransfAut()" style="display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:1.5px solid #E5E7EB;font-size:15px;color:#111827">
+      <div><div style="font-weight:600">Pendentes de transferir ›</div><div class="muted" id="pendTxt">carregando…</div></div>
       <span class="tag" style="background:#EFF6FF;color:#1D4ED8;font-size:13px;padding:6px 12px" id="pendTot">–</span>
-    </div>
+    </button>
   </div>
 </section>
 
@@ -267,6 +267,10 @@ label{font-size:13px;font-weight:600;color:#374151}
 <section id="tListaEnv" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirLista(true)">‹</button><h1>Listas enviadas</h1></div>
   <div class="conteudo" id="leEnv"></div>
+</section>
+<section id="tTransfAut" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Transferências pendentes</h1></div>
+  <div class="conteudo" id="taCont"></div>
 </section>
 <section id="tVendas" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Vendas do dia</h1><span class="muted" id="vendHora"></span></div>
@@ -1247,6 +1251,38 @@ document.getElementById('fotoProdInput').addEventListener('change', function(e){
   }).then(function(l){ load(false); if (FOTO.cod === cod) { FOTO.lista = l || []; pintarFoto(); } })
     .catch(function(m){ load(false); var el = document.getElementById('fotoGrande'); if (el) el.innerHTML = '<div class="erro">'+esc(typeof m === 'string' ? m : 'Não foi possível salvar a foto.')+'</div>'; });
 });
+</script>
+<script>
+// ---------- AUTORIZAR TRANSFERÊNCIA (o Claude executa quando o Kaique chamar) ----------
+var TA = { dados: null, confirmar: false };
+function abrirTransfAut(){
+  tela('tTransfAut'); TA.confirmar = false;
+  document.getElementById('taCont').innerHTML = '<div class="muted">Carregando…</div>';
+  srv('transfResumo', PIN).then(function(r){ TA.dados = r; taRender(); })
+    .catch(function(e){ document.getElementById('taCont').innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
+}
+function taRender(){
+  var r = TA.dados, el = document.getElementById('taCont'), tot = 0;
+  r.lojas.forEach(function(l){ tot += l.itens.length; });
+  var h = '';
+  if (r.aut) h += '<div class="card" style="border:1.5px solid '+(r.aut.pendentes?'#FDE68A;background:#FFFBEB':'#BBF7D0;background:#F0FDF4')+'"><b>'+(r.aut.pendentes ? '⏳ Autorizada, aguardando o Claude' : '✓ Última autorização concluída')+'</b><div class="muted">'+esc(r.aut.quem)+' em '+esc(r.aut.quando)+' · '+r.aut.total+' itens'+(r.aut.pendentes?' · faltam '+r.aut.pendentes:'')+'</div>'+(r.aut.pendentes?'<div class="muted" style="margin-top:6px">Mande para o Claude: <b>"pode transferir"</b>.</div>':'')+'</div>';
+  r.lojas.forEach(function(l){
+    h += '<div class="card"><div style="display:flex;justify-content:space-between"><b>'+esc(l.nome)+'</b><span class="muted">'+l.itens.length+(l.itens.length===1?' item':' itens')+'</span></div>' +
+      (l.itens.length ? l.itens.slice(0, 60).map(function(i){ return '<div class="loja" style="padding:8px 2px"><span style="font-size:14px">'+esc(i.nome || i.codigo)+'</span><b>'+esc(i.qtd)+' un</b></div>'; }).join('') + (l.itens.length > 60 ? '<div class="muted">… e mais '+(l.itens.length-60)+'</div>' : '') : '<div class="muted" style="padding-top:6px">Nada pendente.</div>') + '</div>';
+  });
+  if (USER.dono && tot) {
+    h += TA.confirmar
+      ? '<div class="card" style="border:1.5px solid #1D4ED8"><b>Autorizar a transferência de '+tot+' itens?</b><div class="muted" style="margin:6px 0 12px">O Claude vai lançar no Microvix quando você chamar ele.</div><button class="btn" id="taSim">Sim, autorizar</button><button class="btn verm" id="taNao">Cancelar</button></div>'
+      : '<button class="btn" id="taBtn" style="height:64px;font-size:20px">Transferir</button>';
+  } else if (!USER.dono) h += '<div class="muted" style="text-align:center">Só o Kaique autoriza a transferência.</div>';
+  el.innerHTML = h;
+  var b = document.getElementById('taBtn'); if (b) b.onclick = function(){ TA.confirmar = true; taRender(); };
+  var n = document.getElementById('taNao'); if (n) n.onclick = function(){ TA.confirmar = false; taRender(); };
+  var y = document.getElementById('taSim'); if (y) y.onclick = function(){
+    load(true); srv('transfAutorizar', PIN).then(function(r){ load(false); TA.dados = r; TA.confirmar = false; taRender(); })
+      .catch(function(e){ load(false); el.insertAdjacentHTML('afterbegin', '<div class="erro">'+esc(e)+'</div>'); });
+  };
+}
 </script>
 </body>
 </html>
