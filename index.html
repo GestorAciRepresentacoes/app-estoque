@@ -121,6 +121,10 @@ label{font-size:13px;font-weight:600;color:#374151}
         <div class="ico" style="background:#DC2626"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v6.5M12 17v.01"/></svg></div>
         <div><b>Quebra</b><span class="muted">Registra produto quebrado ou perdido</span></div>
       </button>
+      <button class="tile" id="tileBal" onclick="abrirBalancos()">
+        <div class="ico" style="background:#7C3AED"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h12"/><path d="M19 15v6M16 18h6"/></svg></div>
+        <div><b>Balanço</b><span class="muted">Conta ou dá entrada de peças e gera o arquivo do Microvix</span></div>
+      </button>
       <button class="tile" id="tileConf" onclick="abrirConferencia()">
         <div class="ico" style="background:#0D9488"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="M9 13l2 2 4-4"/></svg></div>
         <div><b>Conferência</b><span class="muted">Confere a mercadoria com a nota</span></div>
@@ -161,7 +165,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 <!-- SCANNER -->
 <section id="tScan" class="tela">
   <div class="topo dark">
-    <button class="voltar" onclick="modo==='conf' ? (pararCamera(), mostrarConfNota()) : (modo==='lista' ? (pararCamera(), tela('tListaItem')) : irPainel())">‹</button>
+    <button class="voltar" onclick="modo==='bal' ? (pararCamera(), abrirBalanco(BAL.id)) : modo==='conf' ? (pararCamera(), mostrarConfNota()) : (modo==='lista' ? (pararCamera(), tela('tListaItem')) : irPainel())">‹</button>
     <h1 id="scanTitulo">Consultar estoque</h1>
   </div>
   <div id="leitor"></div>
@@ -295,6 +299,15 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>📁 Quebras</h1></div>
   <div class="conteudo" id="qbLista"></div>
 </section>
+
+<section id="tBal" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Balanço</h1></div>
+  <div class="conteudo" id="balLista"></div>
+</section>
+<section id="tBalI" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirBalancos()">‹</button><h1 id="balTit">Balanço</h1></div>
+  <div class="conteudo" id="balItens"></div>
+</section>
 <div class="carregando" id="carregando"><div>Consultando…</div></div>
 
 <script>
@@ -399,7 +412,7 @@ function irPainel(){
   tela('tPainel');
   mostrarOfertaBio();
   var soConsulta = USER.so === 'consulta';
-  ['tileTransf', 'tileQuebra', 'cardPend', 'tileLista'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
+  ['tileTransf', 'tileQuebra', 'cardPend', 'tileLista', 'tileBal'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
   if (USER.nome === 'Galpão') document.getElementById('tileLista').style.display = 'none';
   document.getElementById('linkQuebra').style.display = 'none';
   document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
@@ -423,7 +436,7 @@ function irPainel(){
 // ---------- scanner ----------
 function abrirScan(m){
   modo = m;
-  document.getElementById('scanTitulo').textContent = m==='lista' ? 'Escanear para ligar ao item' : m==='conf' ? 'Conferir: escaneie cada peça' : (m==='transferir' ? 'Transferir' : (m==='quebra' ? 'Registrar quebra' : 'Consultar estoque'));
+  document.getElementById('scanTitulo').textContent = m==='bal' ? 'Balanço: escaneie as peças' : m==='lista' ? 'Escanear para ligar ao item' : m==='conf' ? 'Conferir: escaneie cada peça' : (m==='transferir' ? 'Transferir' : (m==='quebra' ? 'Registrar quebra' : 'Consultar estoque'));
   document.getElementById('busca').value = '';
   document.getElementById('resultados').innerHTML = '';
   document.getElementById('scanErro').innerHTML = '';
@@ -464,12 +477,13 @@ function bip(){
   try { var c = new (window.AudioContext||window.webkitAudioContext)(); var o=c.createOscillator(), g=c.createGain(); o.frequency.value=1500; o.connect(g); g.connect(c.destination); g.gain.value=0.2; o.start(); setTimeout(function(){o.stop(); c.close();},120); } catch(e){}
   if (navigator.vibrate) navigator.vibrate(80);
 }
-function lido(txt){ if (modo === 'conf') { confLido(String(txt).trim()); return; } if (modo === 'lista') { bip(); pararCamera(); leScan(String(txt).trim(), null); return; } bip(); pararCamera(); consultar(String(txt).trim(), null); }
+function lido(txt){ if (modo === 'bal') { balLido(String(txt).trim()); return; } if (modo === 'conf') { confLido(String(txt).trim()); return; } if (modo === 'lista') { bip(); pararCamera(); leScan(String(txt).trim(), null); return; } bip(); pararCamera(); consultar(String(txt).trim(), null); }
 
 document.getElementById('busca').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); buscarCampo(); } });
 function buscarCampo(){
   var v = document.getElementById('busca').value.trim();
   if (!v) return;
+  if (modo === 'bal') { document.getElementById('busca').value = ''; balLido(v); return; }
   if (modo === 'conf') { document.getElementById('busca').value = ''; confLido(v); return; }
   if (/^[0-9]{3,}$/.test(v)) { pararCamera(); if (modo === 'lista') leScan(v, null); else consultar(v, null); return; }
   load(true);
@@ -489,7 +503,7 @@ document.addEventListener('keydown', function(e){
   if (!document.getElementById('tScan').classList.contains('on')) return;
   if (document.activeElement && document.activeElement.id === 'busca') return;
   var agora = Date.now(); if (agora - bufT > 80) buf = ''; bufT = agora;
-  if (e.key === 'Enter') { if (buf.length >= 4) { if (modo === 'conf') confLido(buf); else { pararCamera(); if (modo === 'lista') leScan(buf, null); else consultar(buf, null); } } buf=''; }
+  if (e.key === 'Enter') { if (buf.length >= 4) { if (modo === 'bal') balLido(buf); else if (modo === 'conf') confLido(buf); else { pararCamera(); if (modo === 'lista') leScan(buf, null); else consultar(buf, null); } } buf=''; }
   else if (e.key.length === 1) buf += e.key;
 });
 
@@ -983,6 +997,103 @@ function conferirFech(li, ci){
   load(true);
   srv('conferirFechamento', PIN, c, obs).then(function(r){ load(false); c.conferido = r; mostrarFechamento(); })
     .catch(function(m){ load(false); alert(m); });
+}
+
+// ---------- balanço ----------
+var BAL = { id: '', info: null, itens: [], passo: 1, ult: {c:'', t:0} };
+var LOJAS_BAL = [['top1','Top Mix 1'],['top2','Top Mix 02'],['rio','Top Disco'],['galpao','Galpão']];
+function abrirBalancos(){
+  tela('tBal');
+  var el = document.getElementById('balLista');
+  el.innerHTML = '<div class="muted">Carregando…</div>';
+  srv('balancoLista', PIN).then(function(l){
+    var h = '<div class="card"><b>Novo balanço</b>' +
+      '<label style="margin-top:8px">Loja</label><div class="opcoes" id="balLoja">' + LOJAS_BAL.map(function(x, i){ return '<button data-l="'+x[0]+'" class="'+(i===0?'sel':'')+'">'+x[1]+'</button>'; }).join('') + '</div>' +
+      '<label>O que vai fazer?</label><div class="opcoes" id="balTipo"><button data-t="entrada" class="sel">➕ Dar entrada (soma ao estoque)</button><button data-t="contagem">🔢 Contagem (substitui o estoque)</button></div>' +
+      '<input class="campo" id="balNome" placeholder="Nome (ex.: Seção cadernos)">' +
+      '<button class="btn" id="balCriar" style="background:#7C3AED">Começar</button></div>';
+    if (l.length) h += '<div style="font-weight:700;margin:12px 4px 0">Balanços recentes</div>' + l.map(function(b){
+      var aberto = b.sit === 'Aberto';
+      return '<button class="card" data-b="'+esc(b.id)+'" style="text-align:left;width:100%;border:1.5px solid '+(aberto?'#DDD6FE':'#E5E7EB')+';'+(aberto?'':'opacity:.75')+'">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(b.nome)+'</b><span class="muted" style="white-space:nowrap">'+esc(b.em)+'</span></div>' +
+        '<div class="muted">'+esc(nomeLojaBal(b.loja))+' · '+(b.tipo==='entrada'?'Entrada':'Contagem')+' · '+b.itens+' produto(s) · '+fmt(b.pecas)+' peças · '+esc(b.sit)+'</div></button>';
+    }).join('');
+    el.innerHTML = h;
+    var marca = function(box){ el.querySelectorAll('#'+box+' button').forEach(function(b){ b.onclick = function(){ el.querySelectorAll('#'+box+' button').forEach(function(x){ x.className=''; }); b.className='sel'; }; }); };
+    marca('balLoja'); marca('balTipo');
+    document.getElementById('balCriar').onclick = function(){
+      var loja = el.querySelector('#balLoja .sel').dataset.l, tipo = el.querySelector('#balTipo .sel').dataset.t, nome = document.getElementById('balNome').value.trim();
+      load(true); srv('balancoCriar', PIN, loja, nome, tipo).then(function(b){ load(false); abrirBalanco(b.id); }).catch(function(m){ load(false); alert(m); });
+    };
+    el.querySelectorAll('[data-b]').forEach(function(b){ b.onclick = function(){ abrirBalanco(b.dataset.b); }; });
+  }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function nomeLojaBal(id){ var x = LOJAS_BAL.filter(function(l){ return l[0] === id; })[0]; return x ? x[1] : id; }
+function abrirBalanco(id){
+  tela('tBalI'); BAL.id = id;
+  var el = document.getElementById('balItens');
+  el.innerHTML = '<div class="muted">Carregando…</div>';
+  srv('balancoItens', PIN, id).then(function(r){ BAL.info = r.info; BAL.itens = r.itens; mostrarBalanco(); })
+    .catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function mostrarBalanco(msg){
+  var b = BAL.info, ent = b.tipo === 'entrada', aberto = b.sit === 'Aberto';
+  document.getElementById('balTit').textContent = b.nome;
+  var pecas = BAL.itens.reduce(function(s, x){ return s + x.qtd; }, 0);
+  var h = '<div class="card"><div class="muted">'+esc(nomeLojaBal(b.loja))+' · '+(ent?'<b style="color:#7C3AED">Entrada</b>: o que você bipar é <b>somado</b> ao estoque do Microvix':'<b style="color:#7C3AED">Contagem</b>: o total contado <b>substitui</b> o estoque do Microvix')+'</div>' +
+    '<div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;text-align:center;background:#F5F3FF;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Produtos</div><b style="font-size:20px">'+BAL.itens.length+'</b></div>' +
+    '<div style="flex:1;text-align:center;background:#F5F3FF;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Peças</div><b style="font-size:20px">'+fmt(pecas)+'</b></div></div>' +
+    (aberto ? '<label style="margin-top:10px">Cada bipe soma</label><div class="opcoes" id="balPasso">' + [1,6,10,12,24].map(function(n){ return '<button data-p="'+n+'" class="'+(BAL.passo===n?'sel':'')+'">'+(n===1?'1 peça':n+' (caixa)')+'</button>'; }).join('') + '</div>' +
+      '<button class="btn" style="height:56px;font-size:17px;background:#7C3AED" onclick="abrirScan(\'bal\')">📷 Escanear peças</button>' : '<div class="sug c">Balanço fechado ('+esc(b.sit)+').</div>') + '</div>' + (msg || '');
+  BAL.itens.forEach(function(x, i){
+    h += '<div class="card" style="padding:12px"><b style="font-size:14px">'+esc(x.nome)+'</b><div class="muted" style="font-size:12px">'+esc(x.cb)+' · último: '+esc(x.quem)+' '+esc(x.em)+'</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="muted">'+(ent?'Somar':'Contado')+'</span>' +
+      (aberto ? '<div class="stepper" style="width:160px"><button onclick="balMuda('+i+',-1)">−</button><input type="number" inputmode="numeric" value="'+x.qtd+'" onchange="balDefine('+i+',this.value)"><button onclick="balMuda('+i+',1)">+</button></div>' : '<b>'+fmt(x.qtd)+'</b>') + '</div>' +
+      (ent ? '<div class="muted" style="font-size:12px;margin-top:4px">Estoque no sistema quando bipou: '+fmt(x.est)+' → vai ficar ~'+fmt(x.est + x.qtd)+'</div>' : '<div class="muted" style="font-size:12px;margin-top:4px">Sistema quando bipou: '+fmt(x.est)+' · diferença '+(x.qtd - x.est > 0 ? '+' : '')+fmt(x.qtd - x.est)+'</div>') +
+      (aberto ? '<button onclick="balTira('+i+')" style="border:0;background:none;color:#B91C1C;font-size:13px;margin-top:6px;padding:0">Tirar do balanço</button>' : '') + '</div>';
+  });
+  if (USER.admin && BAL.itens.length) h += '<div class="card"><b>Gerar arquivo para o Microvix</b><div class="muted">Confere o estoque de agora no Microvix e monta o TXT (código de barras;quantidade). Na importação, escolha <b>não zerar</b> os itens fora da lista.</div>' +
+    '<button class="btn" style="margin-top:8px" onclick="balArquivo(false)">⬇️ Gerar e baixar TXT</button><button class="btn sec" onclick="balArquivo(true)">✉️ Gerar e mandar para o meu e-mail</button>' +
+    (aberto ? '<button class="btn sec" onclick="balFechar(false)">✓ Já importei: fechar balanço</button>' : '<button class="btn sec" onclick="balFechar(true)">Reabrir balanço</button>') + '</div><div id="balArq"></div>';
+  document.getElementById('balItens').innerHTML = h;
+  document.querySelectorAll('#balPasso button').forEach(function(btn){ btn.onclick = function(){ BAL.passo = +btn.dataset.p; mostrarBalanco(); }; });
+}
+function balEnvia(codigo, qtd, definir, depois){
+  return srv('balancoAdd', PIN, BAL.id, codigo, qtd, !!definir).then(function(r){
+    var ex = BAL.itens.filter(function(x){ return x.cod === r.cod; })[0];
+    if (ex) { ex.qtd = r.qtd; ex.est = r.est; ex.quem = USER.nome; ex.em = 'agora'; } else BAL.itens.unshift({ cod: r.cod, cb: r.cb, nome: r.nome, qtd: r.qtd, est: r.est, quem: USER.nome, em: 'agora' });
+    if (depois) depois(r); return r;
+  });
+}
+function balLido(cb){
+  var agora = Date.now(); if (cb === BAL.ult.c && agora - BAL.ult.t < 1500) return; BAL.ult = {c: cb, t: agora};
+  bip();
+  var msg = document.getElementById('scanErro'); msg.innerHTML = '<div class="muted" style="margin-top:8px">Somando '+BAL.passo+'…</div>';
+  balEnvia(cb, BAL.passo, false, function(r){
+    msg.innerHTML = '<div class="card" style="margin-top:8px;border:2px solid #A78BFA"><b>'+esc(r.nome)+'</b><div style="font-size:22px;font-weight:700;margin-top:4px">'+(r.tipo==='entrada'?'+':'')+fmt(r.qtd)+'</div>' +
+      '<div class="muted">'+(r.tipo==='entrada' ? 'Sistema: '+fmt(r.est)+' → vai ficar ~'+fmt(r.est + r.qtd) : 'Sistema: '+fmt(r.est))+'</div></div>' +
+      '<button class="btn sec" style="margin-top:8px" onclick="pararCamera();abrirBalanco(BAL.id)">Ver lista do balanço</button>';
+  }).catch(function(m){ if (navigator.vibrate) navigator.vibrate([80,60,80]); msg.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function balMuda(i, n){ var x = BAL.itens[i]; balEnvia(x.cb || x.cod, n, false, function(){ mostrarBalanco(); }).catch(function(m){ alert(m); }); }
+function balDefine(i, v){ var x = BAL.itens[i]; balEnvia(x.cb || x.cod, parseInt(v, 10) || 0, true, function(){ mostrarBalanco(); }).catch(function(m){ alert(m); }); }
+function balTira(i){ var x = BAL.itens[i]; if (!confirm('Tirar '+x.nome+' do balanço?')) return; srv('balancoRemover', PIN, BAL.id, x.cod).then(function(){ BAL.itens.splice(i, 1); mostrarBalanco(); }).catch(function(m){ alert(m); }); }
+function balArquivo(enviar){
+  load(true);
+  srv('balancoArquivo', PIN, BAL.id, !!enviar).then(function(r){
+    load(false);
+    if (!enviar) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.txt], {type: 'text/plain'})); a.download = r.nomeArq; document.body.appendChild(a); a.click(); a.remove(); }
+    var mud = r.linhas.filter(function(x){ return x.mudou; }).length;
+    document.getElementById('balArq').innerHTML = '<div class="card"><b>'+(enviar ? '✉️ Enviado para '+esc(r.enviado) : '⬇️ Arquivo '+esc(r.nomeArq)+' baixado')+'</b>' +
+      (mud ? '<div class="sug c" style="font-size:13px">'+mud+' produto(s) tiveram venda ou movimento desde o bipe. O arquivo já usa o estoque de agora.</div>' : '') +
+      '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px"><tr style="color:#6B7280"><td>Produto</td><td align="right">Agora</td><td align="right">Vai ficar</td></tr>' +
+      r.linhas.map(function(x){ return '<tr style="border-top:1px solid #F3F4F6"><td style="padding:4px 0">'+esc(x.nome)+'</td><td align="right">'+fmt(x.agora)+'</td><td align="right"><b>'+fmt(x.final)+'</b></td></tr>'; }).join('') + '</table>' +
+      '<div class="muted" style="margin-top:6px">Importe no Microvix logo em seguida e escolha <b>não zerar</b> os itens fora da lista.</div></div>';
+  }).catch(function(m){ load(false); alert(m); });
+}
+function balFechar(reabrir){
+  if (!reabrir && !confirm('Confirma que o arquivo já foi importado no Microvix?')) return;
+  srv('balancoFechar', PIN, BAL.id, !!reabrir).then(function(info){ BAL.info = info; mostrarBalanco(); }).catch(function(m){ alert(m); });
 }
 
 // ---------- relatórios ----------
