@@ -1205,7 +1205,7 @@ function leItemRender(){
       var tem = LE.sel.indexOf(s.cod) >= 0;
       return '<button class="resultado" data-add="'+esc(s.cod)+'" '+(tem?'disabled style="opacity:.45;':'style="')+'display:flex;justify-content:space-between;gap:10px;align-items:center"><span>'+(tem?'✓ ':'+ ')+esc(s.nome)+'<div class="muted">cód. '+esc(s.cod)+'</div></span>'+lePrecoTag(s.cod)+'</button>';
     }).join('') + '</div>' : '') +
-    '<div class="card"><b>Buscar outro produto</b><button class="btn sec" id="leScanBtn" style="height:48px;margin-top:8px;font-size:15px">📷 Escanear código de barras</button><div class="linha" style="margin-top:8px"><input class="campo" id="leQ" placeholder="Ex.: caderno quadriculado"><button class="lupa" id="leQb" aria-label="Buscar">🔍</button></div><div id="leRes"></div></div>' +
+    '<div class="card"><b>Buscar outro produto</b><button class="btn sec" id="leScanBtn" style="height:48px;margin-top:8px;font-size:15px">📷 Escanear código de barras</button><div class="linha" style="margin-top:8px"><input class="campo" id="leQ" placeholder="Nome ou código de barras"><button class="lupa" id="leQb" aria-label="Buscar">🔍</button></div><div id="leRes"></div></div>' +
     '<div class="card"><label for="lePm">Preço fixo (opcional)</label><input class="campo" id="lePm" inputmode="decimal" placeholder="Deixe vazio para usar o preço do Microvix" value="'+esc(LE.pm||'')+'"></div>' +
     '<button class="btn" id="leSalvar">Salvar</button>' +
     (a ? '<button class="btn verm" id="leRemover">Desligar este item</button>' : '') +
@@ -1214,6 +1214,7 @@ function leItemRender(){
   el.querySelectorAll('[data-add]').forEach(function(b){ b.onclick = function(){ leAdd(b.dataset.add, b.textContent.slice(2)); }; });
   var qi = document.getElementById('leQ'), go = function(){
     var t = qi.value.trim(), r = document.getElementById('leRes'); if (t.length < 2) return;
+    if (/^[0-9]{4,}$/.test(t.replace(/\s/g, ''))) { leScan(t.replace(/\s/g, ''), null); return; }   // número = código de barras ou código do produto
     r.innerHTML = '<div class="muted">Buscando…</div>';
     srv('buscarNome', PIN, t).then(function(l){
       r.innerHTML = l.length ? l.map(function(p){ return '<button class="resultado" data-add2="'+esc(p.codProduto)+'" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>+ '+esc(p.nome)+'<div class="muted">cód. '+esc(p.codProduto)+'</div></span>'+lePrecoTag(p.codProduto)+'</button>'; }).join('') : '<div class="muted">Nada encontrado.</div>';

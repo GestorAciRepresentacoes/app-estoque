@@ -1,5 +1,5 @@
 // Guarda a tela do app no celular para abrir rápido. Os dados (estoque) sempre vêm da internet.
-const CACHE = 'topmix-v36';
+const CACHE = 'topmix-v37';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, { cache: 'no-cache' }).then(r => {   // sempre confere se há versão nova
       const copia = r.clone();
       caches.open(CACHE).then(c => c.put(e.request, copia));
       return r;
