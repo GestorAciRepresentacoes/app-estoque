@@ -829,8 +829,8 @@ function abrirVendasDia(){
         '<div class="relGrid" style="grid-template-columns:auto 1fr auto;margin-top:12px">' +
           '<span>Ontem até '+esc(r.hora)+'</span><b>'+brl(o.ateAgora)+'</b><b>'+pctTxt(h.total, o.ateAgora)+'</b>' +
           '<span>'+esc(s.data.slice(0,5))+' até '+esc(r.hora)+'</span><b>'+brl(s.ateAgora)+'</b><b>'+pctTxt(h.total, s.ateAgora)+'</b>' +
-          '<span>Ontem (dia todo)</span><b>'+brl(o.total)+'</b><span></span>' +
-          '<span>'+esc(s.data.slice(0,5))+' (dia todo)</span><b>'+brl(s.total)+'</b><span></span>' +
+          (Math.abs(o.total - o.ateAgora) >= 0.01 ? '<span>Ontem (dia todo)</span><b>'+brl(o.total)+'</b><span></span>' : '') +
+          (Math.abs(s.total - s.ateAgora) >= 0.01 ? '<span>'+esc(s.data.slice(0,5))+' (dia todo)</span><b>'+brl(s.total)+'</b><span></span>' : '') +
         '</div>' +
         ((h.top||[]).length ? '<div style="font-weight:700;margin:14px 0 6px">Mais vendidos hoje</div>' + h.top.map(function(p, i){
           return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #F3F4F6;font-size:13px"><span>'+(i+1)+'. '+esc(p.nome)+' <span class="muted">('+fmt(p.q)+')</span></span><b>'+brl(p.v)+'</b></div>';
