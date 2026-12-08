@@ -1336,6 +1336,7 @@ function leRender(){
 }
 function abrirLeItem(item){
   LE.item = item; var a = LE.assoc[item];
+  LE.q = ''; LE.res = null;
   LE.sel = a ? a.cods.slice() : []; LE.pm = a && a.pm ? String(a.pm).replace('.', ',') : ''; LE.nomeSel = a ? a.nome : '';
   document.getElementById('leTit').textContent = item;
   tela('tListaItem'); leItemRender(); leDetalhes();
@@ -1372,16 +1373,15 @@ function leItemRender(){
   var qi = document.getElementById('leQ'), go = function(){
     var t = qi.value.trim(), r = document.getElementById('leRes'); if (t.length < 2) return;
     if (/^[0-9]{4,}$/.test(t.replace(/\s/g, ''))) { leScan(t.replace(/\s/g, ''), null); return; }   // número = código de barras ou código do produto
-    r.innerHTML = '<div class="muted">Buscando…</div>';
-    srv('buscarNome', PIN, t).then(function(l){
-      r.innerHTML = l.length ? l.map(function(p){ return '<button class="resultado" data-add2="'+esc(p.codProduto)+'" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>+ '+esc(p.nome)+'<div class="muted">cód. '+esc(p.codProduto)+'</div></span>'+lePrecoTag(p.codProduto)+'</button>'; }).join('') : '<div class="muted">Nada encontrado.</div>';
-      r.querySelectorAll('[data-add2]').forEach(function(b){ b.onclick = function(){ leAdd(b.dataset.add2); }; });
-      lePrecosBusca(l.map(function(p){ return p.codProduto; }), r);
-    }).catch(function(e){ r.innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
+    r.innerHTML = '<div class="muted">Buscando…</div>'; LE.q = t;
+    srv('buscarNome', PIN, t).then(function(l){ LE.res = l; leResRender(); })
+      .catch(function(e){ r.innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
   };
   document.getElementById('leQb').onclick = go;
   document.getElementById('leScanBtn').onclick = function(){ abrirScan('lista'); };
   qi.onkeydown = function(e){ if (e.key === 'Enter') go(); };
+  if (LE.q) qi.value = LE.q;
+  if (LE.res) leResRender();
   document.getElementById('lePm').oninput = function(){ LE.pm = this.value; };
   document.getElementById('leSalvar').onclick = leSalvar;
   document.getElementById('leFalta').onclick = function(){
@@ -1393,6 +1393,22 @@ function leItemRender(){
     load(true); srv('removerAssoc', PIN, item).then(function(r){ load(false); LE.assoc = r.assoc; abrirLista(true); }).catch(function(e){ load(false); document.getElementById('leMsg').innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
   };
 }
+// resultados da busca ficam abertos: toque marca/desmarca, dá para marcar vários
+function leResRender(){
+  var r = document.getElementById('leRes'), l = LE.res || []; if (!r) return;
+  if (!l.length) { r.innerHTML = '<div class="muted">Nada encontrado.</div>'; return; }
+  var faltam = l.filter(function(p){ return LE.sel.indexOf(String(p.codProduto)) < 0; }).length;
+  r.innerHTML = (faltam > 1 ? '<button class="btn sec" id="leTodos" style="height:42px;font-size:14px;margin:6px 0">+ Marcar todos ('+faltam+')</button>' : '') +
+    l.map(function(p){ var c = String(p.codProduto), tem = LE.sel.indexOf(c) >= 0;
+      return '<button class="resultado" data-tg="'+esc(c)+'" style="display:flex;justify-content:space-between;gap:10px;align-items:center;'+(tem?'background:#F0FDF4':'')+'"><span>'+(tem?'<b style="color:#16A34A">✓</b> ':'+ ')+esc(p.nome)+'<div class="muted">cód. '+esc(c)+'</div></span>'+lePrecoTag(c)+'</button>'; }).join('');
+  r.querySelectorAll('[data-tg]').forEach(function(b){ b.onclick = function(){
+    var c = b.dataset.tg; if (LE.sel.indexOf(c) >= 0) LE.sel = LE.sel.filter(function(x){ return x !== c; }); else LE.sel.push(c);
+    leSelAtualiza();
+  }; });
+  var t = document.getElementById('leTodos'); if (t) t.onclick = function(){ l.forEach(function(p){ var c = String(p.codProduto); if (LE.sel.indexOf(c) < 0) LE.sel.push(c); }); leSelAtualiza(); };
+  lePrecosBusca(l.map(function(p){ return p.codProduto; }), r);
+}
+function leSelAtualiza(){ var y = window.scrollY; leItemRender(); leDetalhes(); window.scrollTo(0, y); var m = document.getElementById('leMsg'); if (m) m.innerHTML = '<div class="sug ok">'+LE.sel.length+' produto(s) marcado(s). Toque em Salvar quando terminar.</div>'; }
 function lePrecoTag(c){
   var d = LE.det[c];
   return '<span data-pr="'+esc(c)+'" style="text-align:right;white-space:nowrap;flex-shrink:0">' + (d ? '<b>'+(d.pv?brl(d.pv):'sem preço')+'</b>' : '<span class="muted">…</span>') + '</span>';
