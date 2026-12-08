@@ -1003,16 +1003,33 @@ function conferirFech(li, ci){
 var BAL = { id: '', info: null, itens: [], passo: 1, ult: {c:'', t:0} };
 var LOJAS_BAL = [['top1','Top Mix 1'],['top2','Top Mix 02'],['rio','Top Disco'],['galpao','Galpão']];
 function abrirBalancos(){
-  tela('tBal');
+  tela('tBal'); document.querySelector('#tBal h1').textContent = 'Balanço';
+  var t = function(id, cor, ico, tit, sub){ return '<button class="tile" onclick="'+id+'"><div class="ico" style="background:'+cor+';font-size:26px">'+ico+'</div><div><b>'+tit+'</b><span class="muted">'+sub+'</span></div></button>'; };
+  document.getElementById('balLista').innerHTML = '<div class="tiles">' +
+    t("balNovo('entrada')", '#059669', '➕', 'Adicionar', 'Chegou mercadoria: soma ao estoque') +
+    t("balNovo('contagem')", '#7C3AED', '🔢', 'Ajustar', 'Contei a prateleira: substitui o estoque') +
+    t("balRecentes()", '#1D4ED8', '📋', 'Em andamento', 'Continuar, gerar arquivo ou fechar') + '</div>';
+}
+function balNovo(tipoIni){
+  tela('tBal'); document.querySelector('#tBal h1').textContent = tipoIni === 'entrada' ? 'Adicionar' : 'Ajustar';
+  balForm(tipoIni);
+}
+function balRecentes(){
+  tela('tBal'); document.querySelector('#tBal h1').textContent = 'Em andamento';
+  balForm(null);
+}
+function balForm(tipoIni){
   var el = document.getElementById('balLista');
   el.innerHTML = '<div class="muted">Carregando…</div>';
   srv('balancoLista', PIN).then(function(l){
-    var h = '<div class="card"><b>Novo balanço</b>' +
+    var h = !tipoIni ? '' : '<div class="card"><b>'+(tipoIni==='entrada'?'Adicionar peças':'Ajustar quantidades')+'</b><div class="muted">'+(tipoIni==='entrada'?'Tudo que você bipar será <b>somado</b> ao estoque do Microvix.':'O total que você contar vai <b>substituir</b> o estoque do Microvix.')+'</div>' +
       '<label style="margin-top:8px">Loja</label><div class="opcoes" id="balLoja">' + LOJAS_BAL.map(function(x, i){ return '<button data-l="'+x[0]+'" class="'+(i===0?'sel':'')+'">'+x[1]+'</button>'; }).join('') + '</div>' +
-      '<label>O que vai fazer?</label><div class="opcoes" id="balTipo"><button data-t="entrada" class="sel">➕ Dar entrada (soma ao estoque)</button><button data-t="contagem">🔢 Contagem (substitui o estoque)</button></div>' +
+      
       '<input class="campo" id="balNome" placeholder="Nome (ex.: Seção cadernos)">' +
       '<button class="btn" id="balCriar" style="background:#7C3AED">Começar</button></div>';
-    if (l.length) h += '<div style="font-weight:700;margin:12px 4px 0">Balanços recentes</div>' + l.map(function(b){
+    if (tipoIni) l = l.filter(function(b){ return b.tipo === tipoIni && b.sit === 'Aberto'; });
+    if (!tipoIni && !l.length) h += '<div class="muted" style="padding:12px">Nenhum balanço ainda.</div>';
+    if (l.length) h += '<div style="font-weight:700;margin:12px 4px 0">'+(tipoIni?'Continuar um aberto':'Balanços recentes')+'</div>' + l.map(function(b){
       var aberto = b.sit === 'Aberto';
       return '<button class="card" data-b="'+esc(b.id)+'" style="text-align:left;width:100%;border:1.5px solid '+(aberto?'#DDD6FE':'#E5E7EB')+';'+(aberto?'':'opacity:.75')+'">' +
         '<div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(b.nome)+'</b><span class="muted" style="white-space:nowrap">'+esc(b.em)+'</span></div>' +
@@ -1020,11 +1037,11 @@ function abrirBalancos(){
     }).join('');
     el.innerHTML = h;
     var marca = function(box){ el.querySelectorAll('#'+box+' button').forEach(function(b){ b.onclick = function(){ el.querySelectorAll('#'+box+' button').forEach(function(x){ x.className=''; }); b.className='sel'; }; }); };
-    marca('balLoja'); marca('balTipo');
+    if (tipoIni) { marca('balLoja');
     document.getElementById('balCriar').onclick = function(){
-      var loja = el.querySelector('#balLoja .sel').dataset.l, tipo = el.querySelector('#balTipo .sel').dataset.t, nome = document.getElementById('balNome').value.trim();
+      var loja = el.querySelector('#balLoja .sel').dataset.l, tipo = tipoIni, nome = document.getElementById('balNome').value.trim();
       load(true); srv('balancoCriar', PIN, loja, nome, tipo).then(function(b){ load(false); abrirBalanco(b.id); }).catch(function(m){ load(false); alert(m); });
-    };
+    }; }
     el.querySelectorAll('[data-b]').forEach(function(b){ b.onclick = function(){ abrirBalanco(b.dataset.b); }; });
   }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
 }
