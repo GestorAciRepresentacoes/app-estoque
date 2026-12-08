@@ -958,7 +958,10 @@ function mostrarFechamento(){
           return '<tr style="border-top:1px solid #F3F4F6"><td style="padding:5px 0">'+f[1]+'</td><td align="right">'+brl(c.sis[f[0]])+'</td><td align="right">'+brl(c.dec[f[0]])+'</td><td align="right">'+difTxt(c.dif[f[0]])+'</td></tr>';
         }).join('') +
         '<tr style="border-top:2px solid #E5E7EB;font-weight:700"><td style="padding:6px 0">Total</td><td align="right">'+brl(c.totS)+'</td><td align="right">'+brl(c.totD)+'</td><td align="right">'+difTxt(c.totDif)+'</td></tr></table>' +
-        (c.sis.crediario ? '<div class="sug c" style="font-size:13px">⚠️ Crediário no sistema: '+brl(c.sis.crediario)+' (fora da conta, conferir)</div>' : '') +
+        (c.fiado && c.fiado.length ? '<div class="sug c" style="font-size:13px"><b>Fiado (crediário): '+brl(c.sis.crediario)+'</b> · fora da conta do caixa' +
+          c.fiado.map(function(f){ var proprio = f.cliente.toLowerCase().indexOf(String(c.quem).toLowerCase()) >= 0;
+            return '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px'+(proprio?';color:#B91C1C;font-weight:700':'')+'"><span>'+esc(f.h)+' · '+esc(f.cliente)+(proprio?' (a própria operadora)':'')+'</span><span style="white-space:nowrap">'+brl(f.v)+'</span></div>'; }).join('') + '</div>'
+          : (c.sis.crediario ? '<div class="sug c" style="font-size:13px">⚠️ Crediário no sistema: '+brl(c.sis.crediario)+' (fora da conta, conferir)</div>' : '')) +
         (c.sis.outros ? '<div class="sug c" style="font-size:13px">Outras formas no sistema: '+brl(c.sis.outros)+'</div>' : '') +
         '<div class="muted" style="font-size:12px;margin-top:6px">Fundo de troco '+brl(c.fundo)+(c.sangria?' · sangria '+brl(c.sangria):'')+(c.vale?' · vale-compra '+brl(c.vale):'')+'</div>' +
         (c.conferido
