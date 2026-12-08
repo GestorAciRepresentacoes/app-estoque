@@ -516,7 +516,7 @@ function mostrarProduto(){
     '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+brl(p.precoVenda)+'</div>'+
     (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : '')+'</div></div>'+
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+fmt(p.total)+'</b></span></div>'+lojas+'</div>';
-  if (modo !== 'quebra' && modo !== 'transferir') html += '<div id="fotoGrande"></div>' + cardGiro() + cardReposicao() + cardCompra();
+  if (modo !== 'quebra' && modo !== 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>' + cardGiro() + cardReposicao() + cardCompra();
   if (modo === 'quebra') html += formQuebra();
   else if (modo === 'transferir') html += formTransferir();
   else html += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="abrirScan(\'consultar\')">Escanear próximo</button>'+(USER.so==='consulta'?'':'<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>')+'</div>';
@@ -1318,6 +1318,10 @@ function pintarFoto(){
   if (FOTO.lista.length) {
     box.style.border = '0'; box.innerHTML = '<img src="data:image/jpeg;base64,'+FOTO.lista[0].mini+'" alt="Foto do produto" style="width:100%;height:100%;object-fit:cover">';
     box.onclick = function(){ fotoGrande(FOTO.lista[0].n); };
+    var gd = document.getElementById('fotoGrade');
+    if (gd) gd.innerHTML = FOTO.lista.length > 1 ? '<div class="muted" style="font-size:12px;margin-bottom:6px">'+FOTO.lista.length+' fotos · toque para ampliar</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">' + FOTO.lista.map(function(f){ return '<button data-fn="'+f.n+'" style="padding:0;border:1.5px solid #E5E7EB;border-radius:10px;background:#fff;overflow:hidden;aspect-ratio:1"><img src="data:image/jpeg;base64,'+f.mini+'" alt="Foto '+f.n+'" style="width:100%;height:100%;object-fit:cover;display:block"></button>'; }).join('') + '</div>' : '';
+    if (gd) gd.style.display = FOTO.lista.length > 1 ? '' : 'none';
+    if (gd) gd.querySelectorAll('[data-fn]').forEach(function(b){ b.onclick = function(){ fotoGrande(+b.dataset.fn); }; });
     tr.style.display = pode ? '' : 'none'; tr.onclick = function(){ document.getElementById('fotoProdInput').click(); };
   } else {
     box.onclick = pode ? function(){ document.getElementById('fotoProdInput').click(); } : null;
