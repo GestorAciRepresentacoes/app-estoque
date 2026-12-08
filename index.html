@@ -1305,8 +1305,8 @@ function leRender(){
     '<input class="campo" id="leBusca" type="search" placeholder="Buscar item da lista" value="'+esc(LE.busca)+'">' +
     (rows.length ? rows.map(function(x){
       var a = LE.assoc[x[0]];
-      return '<button class="card" data-it="'+esc(x[0])+'" style="text-align:left;width:100%;font-size:15px;border:1.5px solid '+(a?'#BBF7D0;background:#F0FDF4':'#E5E7EB')+'">' +
-        '<b>'+esc(x[0])+'</b><div class="muted">'+(a ? '✓ '+esc(a.nome || a.cods.join(', ')) : 'Pendente · em '+x[1]+(x[1]>1?' listas':' lista'))+'</div></button>';
+      return '<button class="card" data-it="'+esc(x[0])+'" style="text-align:left;width:100%;font-size:15px;border:1.5px solid '+(a&&a.falta?'#FECACA;background:#FEF2F2':(a?'#BBF7D0;background:#F0FDF4':'#E5E7EB'))+'">' +
+        '<b>'+esc(x[0])+'</b><div class="muted">'+(a&&a.falta ? '<b style="color:#B91C1C">🚫 Em falta</b>'+(a.cods.length?' · '+esc(a.nome || a.cods.join(', ')):'') : (a ? '✓ '+esc(a.nome || a.cods.join(', ')) : 'Pendente · em '+x[1]+(x[1]>1?' listas':' lista')))+'</div></button>';
     }).join('') : '<div class="card muted">Nada aqui. Troque o filtro.</div>');
   el.querySelectorAll('[data-f]').forEach(function(b){ b.onclick = function(){ LE.filtro = b.dataset.f; leRender(); }; });
   el.querySelectorAll('[data-it]').forEach(function(b){ b.onclick = function(){ abrirLeItem(b.dataset.it); }; });
@@ -1335,7 +1335,8 @@ function leItemRender(){
       '<button data-rm="'+esc(c)+'" style="border:0;background:#FEE2E2;color:#991B1B;border-radius:10px;width:40px;height:40px;font-size:18px;flex-shrink:0" aria-label="Tirar">×</button></div>';
   }).join('') : '<div class="muted" style="padding:8px 0">Nenhum produto ligado ainda. Toque numa sugestão ou busque abaixo.</div>';
   el.innerHTML =
-    (a ? '<div class="sug ok">Ligado por '+esc(a.quem)+' em '+esc(a.quando)+'</div>' : '') +
+    (a && a.falta ? '<div class="sug c" style="background:#FEF2F2;color:#991B1B">🚫 Marcado <b>em falta</b> por '+esc(a.quem)+' em '+esc(a.quando)+'. Na página dos pais aparece "em falta".</div>' : (a && a.cods.length ? '<div class="sug ok">Ligado por '+esc(a.quem)+' em '+esc(a.quando)+'</div>' : '')) +
+    '<button class="btn '+(a && a.falta ? '' : 'sec')+'" id="leFalta" style="height:48px;font-size:15px'+(a && a.falta ? '' : ';color:#B91C1C;border-color:#FECACA')+'">'+(a && a.falta ? '✅ Voltou a ter: tirar "em falta"' : '🚫 Produto em falta')+'</button>' +
     '<div class="card"><b>Produtos ligados</b><div class="muted">Coloque todas as cores/variações que a loja vende para esse item.</div>'+selHtml+'</div>' +
     (sug.length ? '<div class="card"><b>Sugestões do Microvix</b>' + sug.map(function(s){
       var tem = LE.sel.indexOf(s.cod) >= 0;
@@ -1344,7 +1345,7 @@ function leItemRender(){
     '<div class="card"><b>Buscar outro produto</b><button class="btn sec" id="leScanBtn" style="height:48px;margin-top:8px;font-size:15px">📷 Escanear código de barras</button><div class="linha" style="margin-top:8px"><input class="campo" id="leQ" placeholder="Nome ou código de barras"><button class="lupa" id="leQb" aria-label="Buscar">🔍</button></div><div id="leRes"></div></div>' +
     '<div class="card"><label for="lePm">Preço fixo (opcional)</label><input class="campo" id="lePm" inputmode="decimal" placeholder="Deixe vazio para usar o preço do Microvix" value="'+esc(LE.pm||'')+'"></div>' +
     '<button class="btn" id="leSalvar">Salvar</button>' +
-    (a ? '<button class="btn verm" id="leRemover">Desligar este item</button>' : '') +
+    (a && a.cods.length ? '<button class="btn verm" id="leRemover">Desligar este item</button>' : '') +
     '<div id="leMsg"></div>';
   el.querySelectorAll('[data-rm]').forEach(function(b){ b.onclick = function(){ LE.sel = LE.sel.filter(function(c){ return c !== b.dataset.rm; }); leItemRender(); }; });
   el.querySelectorAll('[data-add]').forEach(function(b){ b.onclick = function(){ leAdd(b.dataset.add, b.textContent.slice(2)); }; });
@@ -1363,7 +1364,12 @@ function leItemRender(){
   qi.onkeydown = function(e){ if (e.key === 'Enter') go(); };
   document.getElementById('lePm').oninput = function(){ LE.pm = this.value; };
   document.getElementById('leSalvar').onclick = leSalvar;
-  if (a) document.getElementById('leRemover').onclick = function(){
+  document.getElementById('leFalta').onclick = function(){
+    var marcar = !(a && a.falta);
+    load(true); srv('marcarFalta', PIN, item, marcar).then(function(r){ load(false); LE.assoc = r.assoc; LE.novas = r.novas; leItemRender(); })
+      .catch(function(e){ load(false); document.getElementById('leMsg').innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
+  };
+  if (a && a.cods.length) document.getElementById('leRemover').onclick = function(){
     load(true); srv('removerAssoc', PIN, item).then(function(r){ load(false); LE.assoc = r.assoc; abrirLista(true); }).catch(function(e){ load(false); document.getElementById('leMsg').innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
   };
 }

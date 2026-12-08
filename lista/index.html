@@ -216,7 +216,7 @@ function itemHTML(it, k) {
   let h = `<div class="item${it.on ? '' : ' off'}"><div class="row">
     <button class="chk${it.on ? ' on' : ''}" type="button" data-act="tog" data-k="${k}" aria-label="${it.on ? 'Desmarcar' : 'Marcar'} ${esc(it.p)}" aria-pressed="${it.on}">${it.on ? check : ''}</button>
     <div class="name"><b>${esc(it.p)}</b><small>${esc(it.d)}</small></div>
-    <span class="price${pr === null ? ' tbd' : ''}">${pr === null ? 'a confirmar' : brl(pr * it.n)}${emFalta(it.p) ? '<small class="falta">em falta</small>' : ''}</span></div>`;
+    <span class="price${pr === null ? ' tbd' : ''}">${pr === null ? (emFalta(it.p) ? 'em falta' : 'a confirmar') : brl(pr * it.n)}${pr !== null && emFalta(it.p) ? '<small class="falta">em falta</small>' : ''}</span></div>`;
   if (it.on && !it.cores) h += `<div class="qty"><button class="step" type="button" data-act="menos" data-k="${k}" aria-label="Diminuir">−</button><output>${it.n}</output><button class="step" type="button" data-act="mais" data-k="${k}" aria-label="Aumentar">+</button><span class="pede${dif ? ' dif' : ''}">${dif ? 'A lista pede ' + it.q : 'Igual à lista'}</span></div>`;
   if (it.on && it.cores) {
     h += `<div class="qty"><output>${it.n}</output><span class="pede${dif ? ' dif' : ''}">${dif ? 'A lista pede ' + it.q : 'Igual à lista'} · ajuste por cor</span></div><div class="colors">` +
