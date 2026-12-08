@@ -176,7 +176,8 @@ label{font-size:13px;font-weight:600;color:#374151}
       <button class="lupa" onclick="buscarCampo()">🔍</button>
     </div>
     <div class="linha">
-      <button class="btn sec" style="height:46px;font-size:14px" onclick="iniciarCamera()">📷 Ligar câmera</button>
+      <button class="btn sec" id="btnCam" style="height:46px;font-size:14px" onclick="iniciarCamera()">📷 Ligar câmera</button>
+      <button class="btn sec" id="btnRepetir" style="height:46px;font-size:13px;display:none" onclick="alternarRepetir()">🔁 Repetir quantidade</button>
       <button class="btn sec" style="height:46px;font-size:14px" onclick="document.getElementById('foto').click()">🖼️ Tirar foto</button>
     </div>
     <input type="file" id="foto" accept="image/*" capture="environment" style="display:none">
@@ -440,9 +441,25 @@ function abrirScan(m){
   document.getElementById('busca').value = '';
   document.getElementById('resultados').innerHTML = '';
   document.getElementById('scanErro').innerHTML = '';
+  pintarRepetir();
   tela('tScan');
   iniciarCamera();
 }
+// repetir a mesma divisão de quantidades do produto anterior (transferência)
+var REPETIR = false;
+function ultDivisao(){ try { return JSON.parse(guardado('ultDiv') || 'null'); } catch(e){ return null; } }
+function textoDivisao(d){ return LOJAS_DEST.filter(function(l){ return d[l.aba] > 0; }).map(function(l){ return fmt(d[l.aba])+' '+l.nome.replace('Top Mix ','T').replace('Top Disco','Disco'); }).join(' · '); }
+function pintarRepetir(){
+  var tr = modo === 'transferir', d = ultDivisao(), b = document.getElementById('btnRepetir');
+  document.getElementById('btnCam').style.display = tr ? 'none' : '';
+  b.style.display = tr ? '' : 'none';
+  if (!tr) return;
+  if (!d) { b.disabled = true; b.innerHTML = '🔁 Repetir quantidade'; b.style.background = ''; b.style.color = ''; REPETIR = false; return; }
+  b.disabled = false;
+  b.innerHTML = (REPETIR ? '✓ Repetindo: ' : '🔁 Repetir: ') + esc(textoDivisao(d));
+  b.style.background = REPETIR ? '#1D4ED8' : ''; b.style.color = REPETIR ? '#fff' : '';
+}
+function alternarRepetir(){ REPETIR = !REPETIR; pintarRepetir(); }
 function iniciarCamera(){
   if (lendo) return;
   var el = document.getElementById('leitor');
@@ -592,7 +609,9 @@ var qtds = {top1:0, top2:0, rio:0};
 function nomeLoja(a){ return LOJAS_DEST.filter(function(l){return l.aba===a;})[0].nome; }
 function formTransferir(){
   qtds = {top1:0, top2:0, rio:0};
-  var uq = parseInt(guardado('ultQtd'), 10); if (uq > 0) qtds[lojaSel] = uq;
+  var dv = REPETIR ? ultDivisao() : null;
+  if (dv) LOJAS_DEST.forEach(function(l){ qtds[l.aba] = dv[l.aba] || 0; });
+  else { var uq = parseInt(guardado('ultQtd'), 10); if (uq > 0) qtds[lojaSel] = uq; }
   return '<div class="card" style="display:flex;flex-direction:column;gap:12px">'+
     '<label>Do Galpão para qual loja? (pode lançar em mais de uma)</label><div class="opcoes" id="opLojas">'+
     LOJAS_DEST.map(function(l){ return '<button data-aba="'+l.aba+'" class="'+(l.aba===lojaSel?'sel':'')+'">'+l.nome+'<small id="q_'+l.aba+'">0 un</small></button>'; }).join('')+'</div>'+
@@ -695,6 +714,7 @@ function adicionar(){
   if (!n) return;
   var b = document.getElementById('btnAdd'); b.disabled = true; b.textContent = 'Gravando…';
   if (qtds[lojaSel] > 0) guardar('ultQtd', String(qtds[lojaSel]));
+  guardar('ultDiv', JSON.stringify(envio));
   var nome = produto.nome;
   srv('adicionarVarios', PIN, produto.codBarra, produto.nome, envio).then(function(feitos){
     feitos.forEach(function(r){ r.nome = nomeLoja(r.aba); });
