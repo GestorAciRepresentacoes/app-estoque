@@ -510,7 +510,7 @@ document.addEventListener('keydown', function(e){
 // ---------- consulta ----------
 function consultar(codigo, codProduto){
   load(true);
-  srv('consultar', PIN, codigo, codProduto).then(function(p){
+  srv('consultar', PIN, codigo, codProduto, modo === 'transferir' || modo === 'quebra').then(function(p){
     load(false);
     if (p.naoAchou) { abrirScan(modo); erroScan('Código '+p.codigo+' não encontrado no Microvix.'); return; }
     produto = p; mostrarProduto(); carregarFoto(p.codProduto);
@@ -592,10 +592,11 @@ var qtds = {top1:0, top2:0, rio:0};
 function nomeLoja(a){ return LOJAS_DEST.filter(function(l){return l.aba===a;})[0].nome; }
 function formTransferir(){
   qtds = {top1:0, top2:0, rio:0};
+  var uq = parseInt(guardado('ultQtd'), 10); if (uq > 0) qtds[lojaSel] = uq;
   return '<div class="card" style="display:flex;flex-direction:column;gap:12px">'+
     '<label>Do Galpão para qual loja? (pode lançar em mais de uma)</label><div class="opcoes" id="opLojas">'+
     LOJAS_DEST.map(function(l){ return '<button data-aba="'+l.aba+'" class="'+(l.aba===lojaSel?'sel':'')+'">'+l.nome+'<small id="q_'+l.aba+'">0 un</small></button>'; }).join('')+'</div>'+
-    '<label for="qtd" id="lblQtd">Quantidade para '+nomeLoja(lojaSel)+'</label><div class="stepper"><button onclick="somar(-1)">−</button><input id="qtd" type="number" inputmode="numeric" value="0" min="0" oninput="digitou()"><button onclick="somar(1)">+</button></div>'+
+    '<label for="qtd" id="lblQtd">Quantidade para '+nomeLoja(lojaSel)+'</label><div class="stepper"><button onclick="somar(-1)">−</button><input id="qtd" type="number" inputmode="numeric" value="'+(qtds[lojaSel]||0)+'" min="0" oninput="digitou()"><button onclick="somar(1)">+</button></div>'+
     '<div class="atalhos"><button onclick="somar(6)">+6</button><button onclick="somar(12)">+12</button><button onclick="somar(24)">+24</button></div>'+
     '<button class="btn" id="btnAdd" onclick="adicionar()" disabled>Adicionar na planilha</button><div id="addErro"></div></div>';
 }
@@ -637,6 +638,8 @@ function projetar(){
     el.textContent = partes.length ? 'A caminho: ' + partes.join(' · ') : '';
   });
   var g = document.getElementById('proj_galpao'), gq = produto.lojas[0].qtd;
+  var ae = document.getElementById('addErro');
+  if (ae && modo === 'transferir') ae.innerHTML = (saindo > gq) ? '<div class="erro">⚠️ O Galpão tem só '+fmt(gq)+' no sistema e já vão sair '+fmt(saindo)+'. Confira antes de gravar.</div>' : '';
   if (g) {
     g.textContent = saindo ? 'Disponível: ' + fmt(gq) + ' − ' + fmt(saindo) + ' = ' + fmt(gq - saindo) : '';
     g.style.color = (gq - saindo) < 0 ? '#B91C1C' : '#1D4ED8';
@@ -687,26 +690,31 @@ function registrarQuebra(){
 }
 
 function adicionar(){
-  var itens = LOJAS_DEST.filter(function(l){ return (qtds[l.aba]||0) > 0; });
-  if (!itens.length) return;
+  var envio = {}, n = 0, t = 0;
+  LOJAS_DEST.forEach(function(l){ var q = qtds[l.aba] || 0; if (q > 0) { envio[l.aba] = q; n++; t += q; } });
+  if (!n) return;
   var b = document.getElementById('btnAdd'); b.disabled = true; b.textContent = 'Gravando…';
-  var feitos = [];
-  itens.reduce(function(p, l){
-    return p.then(function(){ return srv('adicionar', PIN, l.aba, produto.codBarra, qtds[l.aba], produto.nome).then(function(r){ r.qtd = qtds[l.aba]; r.nome = l.nome; feitos.push(r); }); });
-  }, Promise.resolve()).then(function(){
+  if (qtds[lojaSel] > 0) guardar('ultQtd', String(qtds[lojaSel]));
+  var nome = produto.nome;
+  srv('adicionarVarios', PIN, produto.codBarra, produto.nome, envio).then(function(feitos){
+    feitos.forEach(function(r){ r.nome = nomeLoja(r.aba); });
     ultimo = feitos;
-    document.getElementById('feitoTxt').innerHTML = esc(produto.nome) + '<br>' + feitos.map(function(r){ return esc(r.qtd+' un → '+r.nome+' (aba '+r.aba+')'); }).join('<br>');
-    document.getElementById('btnDesfazer').style.display = '';
-    document.getElementById('feitoTit').textContent = 'Gravado na planilha';
-    document.getElementById('feitoPendBox').style.display = '';
-    tela('tFeito');
-    carregarPendFeito();
+    abrirScan('transferir');
+    document.getElementById('scanErro').innerHTML = '<div id="okTransf" style="margin-top:8px;background:#F0FDF4;border:1.5px solid #86EFAC;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+      '<div style="font-size:14px"><b style="color:#166534">✓ Gravado</b> · '+esc(nome)+'<div class="muted" style="font-size:13px">'+feitos.map(function(r){ return fmt(r.qtd)+' un → '+esc(r.nome); }).join(' · ')+'</div></div>' +
+      '<button onclick="desfazerRapido()" style="border:0;background:#FEE2E2;color:#B91C1C;border-radius:10px;padding:8px 10px;font-weight:700">Desfazer</button></div>';
   }).catch(function(m){
-    ultimo = feitos;
-    atualizarResumo();
-    var ok = feitos.length ? ' Já gravado: ' + feitos.map(function(r){return r.nome;}).join(', ') + '.' : '';
-    document.getElementById('addErro').innerHTML = '<div class="erro">' + esc(m + ok) + '</div>';
+    b.disabled = false; atualizarResumo();
+    document.getElementById('addErro').innerHTML = '<div class="erro">' + esc(m) + '</div>';
   });
+}
+function desfazerRapido(){
+  if (!ultimo || !ultimo.length) return;
+  var el = document.getElementById('okTransf'); if (el) el.innerHTML = '<div class="muted">Desfazendo…</div>';
+  var lista = ultimo.slice().reverse();
+  lista.reduce(function(p, r){ return p.then(function(){ return srv('desfazer', PIN, r.aba, r.row, r.texto); }); }, Promise.resolve())
+  .then(function(){ ultimo = null; if (el) el.innerHTML = '<div style="color:#B91C1C;font-weight:700">Desfeito. As linhas saíram da planilha.</div>'; })
+  .catch(function(m){ if (el) el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
 }
 function carregarPendFeito(){
   var el = document.getElementById('feitoPend'); el.innerHTML = '<div class="muted" style="padding:12px 0">carregando…</div>';
