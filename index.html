@@ -241,7 +241,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 
 <section id="tRelQ" class="tela">
   <div class="topo">
-    <button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button>
+    <button class="voltar" style="color:#1D4ED8" onclick="abrirQuebras()">‹</button>
     <h1 id="relTit">Fornecedor</h1>
   </div>
   <div class="conteudo" id="relItens"></div>
@@ -274,6 +274,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 </section>
 <section id="tVendas" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Vendas do dia</h1><span class="muted" id="vendHora"></span></div>
+  <div id="vendAbas" class="opcoes" style="display:none;padding:10px 16px 0;margin:0"><button id="abaVend" class="sel" onclick="abrirVendasDia()">Vendas</button><button id="abaFech" onclick="abrirFechamento()">Fechamento de caixa</button></div>
   <div class="conteudo" id="vendCont"></div>
 </section>
 <section id="tSemV" class="tela">
@@ -288,6 +289,11 @@ label{font-size:13px;font-weight:600;color:#374151}
 <section id="tRepoF" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRepo()">‹</button><h1 id="repoTit">Fornecedor</h1></div>
   <div class="conteudo" id="repoItens"></div>
+</section>
+
+<section id="tQuebras" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>📁 Quebras</h1></div>
+  <div class="conteudo" id="qbLista"></div>
 </section>
 <div class="carregando" id="carregando"><div>Consultando…</div></div>
 
@@ -802,8 +808,14 @@ function salvarConf(){
 
 // ---------- vendas do dia ----------
 function pctTxt(a, b){ if (!b) return a ? '<span style="color:#15803D">novo</span>' : '—'; var p = Math.round((a/b - 1) * 100); return '<span style="color:'+(p>=0?'#15803D':'#B91C1C')+';font-weight:700">'+(p>=0?'▲ +':'▼ ')+p+'%</span>'; }
+function podeFech(){ return USER && (USER.dono || USER.nome === 'Amanda'); }
+function abaVendas(qual){
+  document.getElementById('vendAbas').style.display = podeFech() ? 'flex' : 'none';
+  document.getElementById('abaVend').className = qual === 'v' ? 'sel' : '';
+  document.getElementById('abaFech').className = qual === 'f' ? 'sel' : '';
+}
 function abrirVendasDia(){
-  tela('tVendas');
+  tela('tVendas'); abaVendas('v');
   var el = document.getElementById('vendCont');
   el.innerHTML = '<div class="muted">Buscando vendas no Microvix…</div>';
   srv('vendasDia', PIN).then(function(r){
@@ -817,8 +829,8 @@ function abrirVendasDia(){
         '<div class="relGrid" style="grid-template-columns:auto 1fr auto;margin-top:12px">' +
           '<span>Ontem até '+esc(r.hora)+'</span><b>'+brl(o.ateAgora)+'</b><b>'+pctTxt(h.total, o.ateAgora)+'</b>' +
           '<span>'+esc(s.data.slice(0,5))+' até '+esc(r.hora)+'</span><b>'+brl(s.ateAgora)+'</b><b>'+pctTxt(h.total, s.ateAgora)+'</b>' +
-          '<span>Ontem (dia todo)</span><b>'+brl(o.total)+'</b><span></span>' +
-          '<span>'+esc(s.data.slice(0,5))+' (dia todo)</span><b>'+brl(s.total)+'</b><span></span>' +
+          (Math.abs(o.total - o.ateAgora) >= 0.01 ? '<span>Ontem (dia todo)</span><b>'+brl(o.total)+'</b><span></span>' : '') +
+          (Math.abs(s.total - s.ateAgora) >= 0.01 ? '<span>'+esc(s.data.slice(0,5))+' (dia todo)</span><b>'+brl(s.total)+'</b><span></span>' : '') +
         '</div>' +
         ((h.top||[]).length ? '<div style="font-weight:700;margin:14px 0 6px">Mais vendidos hoje</div>' + h.top.map(function(p, i){
           return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #F3F4F6;font-size:13px"><span>'+(i+1)+'. '+esc(p.nome)+' <span class="muted">('+fmt(p.q)+')</span></span><b>'+brl(p.v)+'</b></div>';
@@ -911,35 +923,116 @@ function abrirRepoF(f){
   }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
 }
 
+// ---------- fechamento de caixa (Kaique e Amanda) ----------
+var fechDia = '', fechDados = null;
+function hojeIso(){ var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+function abrirFechamento(dia){
+  tela('tVendas'); abaVendas('f');
+  fechDia = dia || fechDia || hojeIso();
+  document.getElementById('vendHora').textContent = '';
+  var el = document.getElementById('vendCont');
+  el.innerHTML = filtroFech() + '<div class="muted">Buscando fechamentos no Microvix…</div>';
+  srv('fechamentos', PIN, fechDia).then(function(r){ fechDados = r; mostrarFechamento(); })
+    .catch(function(m){ el.innerHTML = filtroFech() + '<div class="erro">'+esc(m)+'</div>'; });
+}
+function filtroFech(){
+  return '<div style="display:flex;gap:8px;align-items:center"><button class="btn sec" style="width:48px;padding:0" onclick="mudaDiaFech(-1)">‹</button>' +
+    '<input type="date" class="campo" style="flex:1;margin:0" value="'+fechDia+'" onchange="abrirFechamento(this.value)">' +
+    '<button class="btn sec" style="width:48px;padding:0" onclick="mudaDiaFech(1)">›</button></div>';
+}
+function mudaDiaFech(n){ var d = new Date(fechDia + 'T12:00:00'); d.setDate(d.getDate() + n); abrirFechamento(d.toISOString().slice(0,10)); }
+var FECH_COR = { ok: ['#F0FDF4','#166534','✓ Bateu'], troca: ['#FEF9C3','#854D0E','Total bateu · forma trocada'], dif: ['#FEF2F2','#991B1B','Diferença'] };
+function difTxt(v){ if (Math.abs(v) <= 1) return '<span style="color:#15803D">✓</span>'; return '<b style="color:'+(v<0?'#B91C1C':'#B45309')+'">'+(v>0?'+':'')+brl(v)+'</b>'; }
+function mostrarFechamento(){
+  var r = fechDados, h = filtroFech();
+  r.lojas.forEach(function(l, li){
+    h += '<div style="font-weight:700;font-size:17px;margin:14px 4px 0">'+esc(l.nome)+'</div>';
+    if (!l.caixas.length) h += '<div class="card muted">Nenhum fechamento feito no PDV neste dia.</div>';
+    l.caixas.forEach(function(c, ci){
+      var cor = FECH_COR[c.sit];
+      h += '<div class="card" style="padding:12px;border:1.5px solid '+(c.conferido?'#BBF7D0':'#E5E7EB')+'">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b style="font-size:16px">'+esc(c.quem)+'</b><div class="muted" style="font-size:12px">vendas de '+esc(c.de)+' até '+esc(c.ate)+' (fechou às '+esc(c.ate)+')</div></div>' +
+        '<span style="background:'+cor[0]+';color:'+cor[1]+';padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap">'+cor[2]+'</span></div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px"><tr style="color:#6B7280"><td></td><td align="right">Sistema</td><td align="right">Declarou</td><td align="right">Diferença</td></tr>' +
+        [['din','Dinheiro'],['cred','Crédito'],['deb','Débito'],['pix','PIX']].map(function(f){
+          return '<tr style="border-top:1px solid #F3F4F6"><td style="padding:5px 0">'+f[1]+'</td><td align="right">'+brl(c.sis[f[0]])+'</td><td align="right">'+brl(c.dec[f[0]])+'</td><td align="right">'+difTxt(c.dif[f[0]])+'</td></tr>';
+        }).join('') +
+        '<tr style="border-top:2px solid #E5E7EB;font-weight:700"><td style="padding:6px 0">Total</td><td align="right">'+brl(c.totS)+'</td><td align="right">'+brl(c.totD)+'</td><td align="right">'+difTxt(c.totDif)+'</td></tr></table>' +
+        (c.fiado && c.fiado.length ? '<div class="sug c" style="font-size:13px"><b>Crediário: '+brl(c.sis.crediario)+'</b> · fora da conta do caixa' +
+          c.fiado.map(function(f){ var proprio = f.cliente.toLowerCase().indexOf(String(c.quem).toLowerCase()) >= 0;
+            return '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px'+(proprio?';color:#B91C1C;font-weight:700':'')+'"><span>'+esc(f.h)+' · '+esc(f.cliente)+(proprio?' (a própria operadora)':'')+'</span><span style="white-space:nowrap">'+brl(f.v)+'</span></div>'; }).join('') + '</div>'
+          : (c.sis.crediario ? '<div class="sug c" style="font-size:13px">⚠️ Crediário no sistema: '+brl(c.sis.crediario)+' (fora da conta, conferir)</div>' : '')) +
+        (c.sis.outros ? '<div class="sug c" style="font-size:13px">Outras formas no sistema: '+brl(c.sis.outros)+'</div>' : '') +
+        '<div class="muted" style="font-size:12px;margin-top:6px">Fundo de troco '+brl(c.fundo)+(c.sangria?' · sangria '+brl(c.sangria):'')+(c.vale?' · vale-compra '+brl(c.vale):'')+'</div>' +
+        (c.conferido
+          ? '<div style="background:#F0FDF4;color:#166534;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px">✓ Conferido por '+esc(c.conferido.por)+' em '+esc(c.conferido.em)+(c.conferido.obs?'<br>“'+esc(c.conferido.obs)+'”':'')+'</div>'
+          : '<input id="obs_'+li+'_'+ci+'" class="campo" placeholder="Observação (ex.: sangria para pagar entrega)" style="margin-top:8px">' +
+            '<button class="btn" style="margin-top:6px;background:#15803D" onclick="conferirFech('+li+','+ci+')">✓ Marcar como conferido</button>') +
+        '</div>';
+    });
+    l.alertas.forEach(function(a){
+      h += '<div class="card" style="border:1.5px solid #FDE68A;background:#FFFBEB;font-size:14px">⚠️ <b>'+esc(a.quem)+'</b>: '+brl(a.valor)+' em vendas '+(a.fechou?'depois do último fechamento':'sem fechamento de caixa')+'.</div>';
+    });
+  });
+  h += '<div class="muted" style="margin:6px 4px">Compara o que cada operadora declarou no fechamento do PDV com as vendas lançadas no usuário dela. Diferença de até R$ 1 conta como OK. Tudo fica salvo na planilha de Quebras, aba “Fechamentos de caixa”.</div>';
+  document.getElementById('vendCont').innerHTML = h;
+}
+function conferirFech(li, ci){
+  var c = fechDados.lojas[li].caixas[ci], obs = (document.getElementById('obs_'+li+'_'+ci).value || '').trim();
+  if (c.sit === 'dif' && !obs && !confirm('Tem diferença de '+brl(c.totDif)+'. Marcar como conferido sem observação?')) return;
+  load(true);
+  srv('conferirFechamento', PIN, c, obs).then(function(r){ load(false); c.conferido = r; mostrarFechamento(); })
+    .catch(function(m){ load(false); alert(m); });
+}
+
 // ---------- relatórios ----------
 var relForn = '', relItens = [];
 function abrirRelatorios(){
   tela('tRel');
   var el = document.getElementById('relLista');
+  var pasta = function(ico, tit, sub, fn, cor){ return '<button class="card" onclick="'+fn+'" style="border:1.5px solid '+cor+';text-align:left;width:100%;font-size:16px;display:flex;gap:14px;align-items:center">' +
+    '<span style="font-size:32px">'+ico+'</span><div style="flex:1"><b>'+tit+'</b><div class="muted" id="'+(fn==='abrirQuebras()'?'pastaQbInfo':'')+'">'+sub+'</div></div><span style="color:#9CA3AF;font-size:22px">›</span></button>'; };
+  el.innerHTML = pasta('📁', 'Quebras', 'Quebras por fornecedor para enviar', 'abrirQuebras()', '#FECACA') +
+    pasta('🔄', 'Reposição por fornecedor', 'Comprou x vendeu, último custo e se vale repor · Top Mix 1, 02 e Galpão', 'abrirRepo()', '#BFDBFE');
+  srv('relatorioFornecedores', PIN).then(function(lista){
+    var n = 0, t = 0; lista.forEach(function(f){ n += f.itens; t += f.total; });
+    var info = document.getElementById('pastaQbInfo');
+    if (info) info.innerHTML = n ? '<b style="color:#B91C1C">'+n+' item(ns) pendente(s) · '+brl(t)+'</b>' : 'Nenhuma quebra pendente 👍';
+  }).catch(function(){});
+}
+var qbPend = [], qbEnv = [];
+function abrirQuebras(){
+  tela('tQuebras');
+  var el = document.getElementById('qbLista');
   el.innerHTML = '<div class="muted">Carregando…</div>';
   srv('relatorioFornecedores', PIN).then(function(lista){
-    var pend = lista.filter(function(f){ return f.itens > 0; }), env = lista.filter(function(f){ return f.enviados > 0; });
-    var h = '<button class="card" onclick="abrirRepo()" style="border:1.5px solid #BFDBFE;background:#EFF6FF;text-align:left;width:100%;font-size:16px;display:flex;gap:12px;align-items:center">' +
-      '<span style="font-size:28px">🔄</span><div><b>Reposição por fornecedor</b><div class="muted">Comprou x vendeu, último custo e se vale repor · Top Mix 1, 02 e Galpão</div></div></button>' +
-      '<div style="font-weight:700;margin:14px 4px 0">Quebras por fornecedor</div>' +
+    qbPend = lista.filter(function(f){ return f.itens > 0; }); qbEnv = lista.filter(function(f){ return f.enviados > 0; });
+    var h = '<input id="qbBusca" class="campo" type="search" placeholder="🔍 Filtrar fornecedor…" oninput="filtrarQuebras()" autocomplete="off">' +
       '<div class="muted" style="margin:0 4px">Toque no fornecedor para ver e enviar as quebras pendentes.</div>';
-    if (!pend.length) h += '<div class="card" style="text-align:center">Nenhuma quebra pendente 👍</div>';
-    pend.forEach(function(f, i){
-      h += '<button class="card" data-p="'+i+'" style="border:1.5px solid #E5E7EB;text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center;font-size:16px">' +
+    if (!qbPend.length) h += '<div class="card" style="text-align:center">Nenhuma quebra pendente 👍</div>';
+    qbPend.forEach(function(f, i){
+      h += '<button class="card" data-p="'+i+'" data-n="'+esc(f.fornecedor.toLowerCase())+'" style="border:1.5px solid #E5E7EB;text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center;font-size:16px">' +
         '<div><b>' + esc(f.fornecedor) + '</b><div class="muted">' + f.itens + (f.itens===1?' item pendente':' itens pendentes') + '</div></div>' +
         '<b style="color:#B91C1C">' + brl(f.total) + '</b></button>';
     });
-    if (env.length) {
-      h += '<div style="font-weight:700;margin:14px 4px 0">Já enviados</div>';
-      env.forEach(function(f, i){
-        h += '<button class="card" data-e="'+i+'" style="border:1.5px solid #BBF7D0;background:#F0FDF4;text-align:left;width:100%;font-size:15px">' +
+    if (qbEnv.length) {
+      h += '<div id="qbEnvTit" style="font-weight:700;margin:14px 4px 0">Já enviados</div>';
+      qbEnv.forEach(function(f, i){
+        h += '<button class="card" data-e="'+i+'" data-n="'+esc(f.fornecedor.toLowerCase())+'" style="border:1.5px solid #BBF7D0;background:#F0FDF4;text-align:left;width:100%;font-size:15px">' +
           '<b>' + esc(f.fornecedor) + '</b><div class="muted">' + f.enviados + ' item(ns) já enviados</div></button>';
       });
     }
+    h += '<div id="qbNada" class="muted" style="display:none;margin:4px">Nenhum fornecedor com esse nome.</div>';
     el.innerHTML = h;
-    el.querySelectorAll('[data-p]').forEach(function(b){ b.onclick = function(){ abrirRelForn(pend[+b.dataset.p].fornecedor, false); }; });
-    el.querySelectorAll('[data-e]').forEach(function(b){ b.onclick = function(){ abrirRelForn(env[+b.dataset.e].fornecedor, true); }; });
+    el.querySelectorAll('[data-p]').forEach(function(b){ b.onclick = function(){ abrirRelForn(qbPend[+b.dataset.p].fornecedor, false); }; });
+    el.querySelectorAll('[data-e]').forEach(function(b){ b.onclick = function(){ abrirRelForn(qbEnv[+b.dataset.e].fornecedor, true); }; });
   }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function filtrarQuebras(){
+  var q = document.getElementById('qbBusca').value.toLowerCase().trim(), vis = 0, visEnv = 0;
+  document.querySelectorAll('#qbLista [data-n]').forEach(function(b){ var ok = !q || b.dataset.n.indexOf(q) >= 0; b.style.display = ok ? '' : 'none'; if (ok) { vis++; if (b.dataset.e !== undefined) visEnv++; } });
+  var t = document.getElementById('qbEnvTit'); if (t) t.style.display = visEnv ? '' : 'none';
+  document.getElementById('qbNada').style.display = vis ? 'none' : '';
 }
 function abrirRelForn(f, enviados){
   relForn = f; tela('tRelQ');
@@ -991,7 +1084,7 @@ function enviarRel(){
     document.getElementById('relItens').innerHTML = '<div class="card" style="text-align:center;padding:28px 16px"><div class="ok">✓</div>' +
       '<h2 style="margin:12px 0 6px">Relatório enviado</h2><div class="muted" style="font-size:15px">' + r.enviados + ' item(ns) · ' + brl(r.total) + '<br>para ' + esc(r.email) + '</div>' +
       '<div class="muted" style="margin-top:8px">Esses itens agora aparecem como enviados e não entram no próximo relatório.</div></div>' +
-      '<button class="btn" onclick="abrirRelatorios()">Voltar aos fornecedores</button>';
+      '<button class="btn" onclick="abrirQuebras()">Voltar aos fornecedores</button>';
   }).catch(function(m){ b.disabled = false; b.textContent = '✉️ Enviar por e-mail'; msg.innerHTML = '<div class="erro">' + esc(m) + '</div>'; });
 }
 
