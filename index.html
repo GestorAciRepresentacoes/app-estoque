@@ -274,6 +274,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 </section>
 <section id="tVendas" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Vendas do dia</h1><span class="muted" id="vendHora"></span></div>
+  <div id="vendAbas" class="opcoes" style="display:none;padding:10px 16px 0;margin:0"><button id="abaVend" class="sel" onclick="abrirVendasDia()">Vendas</button><button id="abaFech" onclick="abrirFechamento()">Fechamento de caixa</button></div>
   <div class="conteudo" id="vendCont"></div>
 </section>
 <section id="tSemV" class="tela">
@@ -807,8 +808,14 @@ function salvarConf(){
 
 // ---------- vendas do dia ----------
 function pctTxt(a, b){ if (!b) return a ? '<span style="color:#15803D">novo</span>' : '—'; var p = Math.round((a/b - 1) * 100); return '<span style="color:'+(p>=0?'#15803D':'#B91C1C')+';font-weight:700">'+(p>=0?'▲ +':'▼ ')+p+'%</span>'; }
+function podeFech(){ return USER && (USER.dono || USER.nome === 'Amanda'); }
+function abaVendas(qual){
+  document.getElementById('vendAbas').style.display = podeFech() ? 'flex' : 'none';
+  document.getElementById('abaVend').className = qual === 'v' ? 'sel' : '';
+  document.getElementById('abaFech').className = qual === 'f' ? 'sel' : '';
+}
 function abrirVendasDia(){
-  tela('tVendas');
+  tela('tVendas'); abaVendas('v');
   var el = document.getElementById('vendCont');
   el.innerHTML = '<div class="muted">Buscando vendas no Microvix…</div>';
   srv('vendasDia', PIN).then(function(r){
@@ -914,6 +921,65 @@ function abrirRepoF(f){
     });
     el.innerHTML = h;
   }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+
+// ---------- fechamento de caixa (Kaique e Amanda) ----------
+var fechDia = '', fechDados = null;
+function hojeIso(){ var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+function abrirFechamento(dia){
+  tela('tVendas'); abaVendas('f');
+  fechDia = dia || fechDia || hojeIso();
+  document.getElementById('vendHora').textContent = '';
+  var el = document.getElementById('vendCont');
+  el.innerHTML = filtroFech() + '<div class="muted">Buscando fechamentos no Microvix…</div>';
+  srv('fechamentos', PIN, fechDia).then(function(r){ fechDados = r; mostrarFechamento(); })
+    .catch(function(m){ el.innerHTML = filtroFech() + '<div class="erro">'+esc(m)+'</div>'; });
+}
+function filtroFech(){
+  return '<div style="display:flex;gap:8px;align-items:center"><button class="btn sec" style="width:48px;padding:0" onclick="mudaDiaFech(-1)">‹</button>' +
+    '<input type="date" class="campo" style="flex:1;margin:0" value="'+fechDia+'" onchange="abrirFechamento(this.value)">' +
+    '<button class="btn sec" style="width:48px;padding:0" onclick="mudaDiaFech(1)">›</button></div>';
+}
+function mudaDiaFech(n){ var d = new Date(fechDia + 'T12:00:00'); d.setDate(d.getDate() + n); abrirFechamento(d.toISOString().slice(0,10)); }
+var FECH_COR = { ok: ['#F0FDF4','#166534','✓ Bateu'], troca: ['#FEF9C3','#854D0E','Total bateu · forma trocada'], dif: ['#FEF2F2','#991B1B','Diferença'] };
+function difTxt(v){ if (Math.abs(v) <= 1) return '<span style="color:#15803D">✓</span>'; return '<b style="color:'+(v<0?'#B91C1C':'#B45309')+'">'+(v>0?'+':'')+brl(v)+'</b>'; }
+function mostrarFechamento(){
+  var r = fechDados, h = filtroFech();
+  r.lojas.forEach(function(l, li){
+    h += '<div style="font-weight:700;font-size:17px;margin:14px 4px 0">'+esc(l.nome)+'</div>';
+    if (!l.caixas.length) h += '<div class="card muted">Nenhum fechamento feito no PDV neste dia.</div>';
+    l.caixas.forEach(function(c, ci){
+      var cor = FECH_COR[c.sit];
+      h += '<div class="card" style="padding:12px;border:1.5px solid '+(c.conferido?'#BBF7D0':'#E5E7EB')+'">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b style="font-size:16px">'+esc(c.quem)+'</b><div class="muted" style="font-size:12px">vendas de '+esc(c.de)+' até '+esc(c.ate)+' (fechou às '+esc(c.ate)+')</div></div>' +
+        '<span style="background:'+cor[0]+';color:'+cor[1]+';padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap">'+cor[2]+'</span></div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px"><tr style="color:#6B7280"><td></td><td align="right">Sistema</td><td align="right">Declarou</td><td align="right">Diferença</td></tr>' +
+        [['din','Dinheiro'],['cred','Crédito'],['deb','Débito'],['pix','PIX']].map(function(f){
+          return '<tr style="border-top:1px solid #F3F4F6"><td style="padding:5px 0">'+f[1]+'</td><td align="right">'+brl(c.sis[f[0]])+'</td><td align="right">'+brl(c.dec[f[0]])+'</td><td align="right">'+difTxt(c.dif[f[0]])+'</td></tr>';
+        }).join('') +
+        '<tr style="border-top:2px solid #E5E7EB;font-weight:700"><td style="padding:6px 0">Total</td><td align="right">'+brl(c.totS)+'</td><td align="right">'+brl(c.totD)+'</td><td align="right">'+difTxt(c.totDif)+'</td></tr></table>' +
+        (c.sis.crediario ? '<div class="sug c" style="font-size:13px">⚠️ Crediário no sistema: '+brl(c.sis.crediario)+' (fora da conta, conferir)</div>' : '') +
+        (c.sis.outros ? '<div class="sug c" style="font-size:13px">Outras formas no sistema: '+brl(c.sis.outros)+'</div>' : '') +
+        '<div class="muted" style="font-size:12px;margin-top:6px">Fundo de troco '+brl(c.fundo)+(c.sangria?' · sangria '+brl(c.sangria):'')+(c.vale?' · vale-compra '+brl(c.vale):'')+'</div>' +
+        (c.conferido
+          ? '<div style="background:#F0FDF4;color:#166534;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px">✓ Conferido por '+esc(c.conferido.por)+' em '+esc(c.conferido.em)+(c.conferido.obs?'<br>“'+esc(c.conferido.obs)+'”':'')+'</div>'
+          : '<input id="obs_'+li+'_'+ci+'" class="campo" placeholder="Observação (ex.: sangria para pagar entrega)" style="margin-top:8px">' +
+            '<button class="btn" style="margin-top:6px;background:#15803D" onclick="conferirFech('+li+','+ci+')">✓ Marcar como conferido</button>') +
+        '</div>';
+    });
+    l.alertas.forEach(function(a){
+      h += '<div class="card" style="border:1.5px solid #FDE68A;background:#FFFBEB;font-size:14px">⚠️ <b>'+esc(a.quem)+'</b>: '+brl(a.valor)+' em vendas '+(a.fechou?'depois do último fechamento':'sem fechamento de caixa')+'.</div>';
+    });
+  });
+  h += '<div class="muted" style="margin:6px 4px">Compara o que cada operadora declarou no fechamento do PDV com as vendas lançadas no usuário dela. Diferença de até R$ 1 conta como OK. Tudo fica salvo na planilha de Quebras, aba “Fechamentos de caixa”.</div>';
+  document.getElementById('vendCont').innerHTML = h;
+}
+function conferirFech(li, ci){
+  var c = fechDados.lojas[li].caixas[ci], obs = (document.getElementById('obs_'+li+'_'+ci).value || '').trim();
+  if (c.sit === 'dif' && !obs && !confirm('Tem diferença de '+brl(c.totDif)+'. Marcar como conferido sem observação?')) return;
+  load(true);
+  srv('conferirFechamento', PIN, c, obs).then(function(r){ load(false); c.conferido = r; mostrarFechamento(); })
+    .catch(function(m){ load(false); alert(m); });
 }
 
 // ---------- relatórios ----------
