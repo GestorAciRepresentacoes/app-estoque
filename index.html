@@ -531,7 +531,7 @@ function consultar(codigo, codProduto){
   srv('consultar', PIN, codigo, codProduto, modo === 'transferir' || modo === 'quebra').then(function(p){
     load(false);
     if (p.naoAchou) { abrirScan(modo); erroScan('Código '+p.codigo+' não encontrado no Microvix.'); return; }
-    produto = p; mostrarProduto(); carregarFoto(p.codProduto);
+    produto = p; mostrarProduto(); if (modo !== 'transferir') carregarFoto(p.codProduto);
   }).catch(function(m){ abrirScan(modo); erroScan(m); });
 }
 function mostrarProduto(){
