@@ -538,16 +538,17 @@ function mostrarProduto(){
   var p = produto;
   document.getElementById('horaCons').textContent = 'às ' + p.hora;
   var lojas = p.lojas.map(function(l){
+    if (l.qtd === null) return '<div class="loja'+(l.id==='galpao'?' galpao':'')+'"><div><b style="font-size:15px">'+esc(l.nome)+'</b><div id="proj_'+l.id+'" style="font-size:12px;font-weight:600;color:#1D4ED8"></div></div><span class="q muted">—</span></div>';
     var tag = l.id==='galpao' ? '' : (l.qtd<=0 ? '<span class="tag z">Zerado</span>' : (l.qtd<=5 ? '<span class="tag b">Baixo</span>' : ''));
     return '<div class="loja'+(l.id==='galpao'?' galpao':'')+'"><div><b style="font-size:15px">'+esc(l.nome)+'</b>'+tag+(l.sub?'<div class="muted" style="font-size:12px">'+esc(l.sub)+'</div>':'')+'<div id="proj_'+l.id+'" style="font-size:12px;font-weight:600;color:#1D4ED8"></div></div><span class="q"'+(l.qtd<0?' style="color:#B91C1C"':'')+'>'+fmt(l.qtd)+'</span></div>';
   }).join('');
-  var html =
+  var html = (p.offline ? '<div class="sug c" style="background:#FFFBEB;color:#92400E;border:1.5px solid #FDE68A">⚠️ <b>Linx fora do ar.</b> Nome do catálogo guardado; estoque e preço indisponíveis agora.'+(modo==='transferir'?' A transferência grava normal na planilha.':'')+'</div>' : '') +
     '<div class="card" style="display:flex;gap:14px"><div style="display:flex;flex-direction:column;gap:4px;align-items:center;flex-shrink:0"><button id="fotoBox" class="foto" style="padding:0;border:1.5px dashed #D1D5DB;background:#fff;color:#6B7280;font-size:11px;font-weight:600;flex-direction:column;gap:4px;overflow:hidden">'+(USER.so==='consulta'?'Sem foto':'📷<span>Adicionar foto</span>')+'</button><button id="fotoTroca" style="display:none;border:0;background:none;color:#1D4ED8;font-size:12px;font-weight:600;padding:2px">Trocar foto</button></div>'+
     '<div style="min-width:0"><div style="font-weight:700;font-size:16px;line-height:1.3">'+esc(p.nome)+'</div>'+
     '<div class="muted">'+esc(p.ref)+(p.ref?' · ':'')+esc(p.codBarra)+'</div>'+
-    '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+brl(p.precoVenda)+'</div>'+
+    '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+(p.offline?'—':brl(p.precoVenda))+'</div>'+
     (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : '')+'</div></div>'+
-    '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+fmt(p.total)+'</b></span></div>'+lojas+'</div>';
+    '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+(p.total===null?'—':fmt(p.total))+'</b></span></div>'+lojas+'</div>';
   if (modo !== 'quebra' && modo !== 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>' + cardGiro() + cardReposicao() + cardCompra();
   if (modo === 'quebra') html += formQuebra();
   else if (modo === 'transferir') html += formTransferir();
@@ -657,6 +658,7 @@ function projetar(){
     if (agora) partes.push('+'+fmt(agora)+' agora');
     el.textContent = partes.length ? 'A caminho: ' + partes.join(' · ') : '';
   });
+  if (produto.offline) return;
   var g = document.getElementById('proj_galpao'), gq = produto.lojas[0].qtd;
   var ae = document.getElementById('addErro');
   if (ae && modo === 'transferir') ae.innerHTML = (saindo > gq) ? '<div class="erro">⚠️ O Galpão tem só '+fmt(gq)+' no sistema e já vão sair '+fmt(saindo)+'. Confira antes de gravar.</div>' : '';
