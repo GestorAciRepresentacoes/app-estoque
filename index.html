@@ -681,14 +681,21 @@ function formQuebra(){
     '<label for="obsQ">Observação (opcional)</label><textarea id="obsQ" rows="2" class="campo" style="height:auto;padding:10px 14px" placeholder="Ex.: caixa caiu no recebimento"></textarea>'+
     '<button class="btn" id="btnQ" style="background:#DC2626" onclick="registrarQuebra()" disabled>Escolha o motivo</button><div id="qErro"></div></div>';
 }
-function ligarQuebra(){
-  srv('infoCompra', PIN, produto.codProduto).then(function(c){
+function buscarNotaQuebra(antiga){
+  var el = document.getElementById('qCompra'); if (!el) return;
+  if (antiga) el.innerHTML = '<span class="muted">Procurando em todo o histórico do Microvix…</span>';
+  srv('infoCompra', PIN, produto.codProduto, !!antiga).then(function(c){
     var el = document.getElementById('qCompra'); if (!el) return;
-    if (!c) { el.innerHTML = '<span class="muted">Nenhuma nota de compra encontrada nos últimos 6 meses. O custo vem do cadastro.</span>'; return; }
-    el.innerHTML = '<b>Última nota de compra</b><br>' + esc(c.fornecedor) + '<br>NF ' + esc(c.nf) + ' · ' + esc(c.data) + ' · ' + fmt(c.qtd) + ' un' +
+    if (!c) { el.innerHTML = antiga ? '<span class="muted">Nenhuma nota de compra no histórico do Microvix. O custo vem do cadastro.</span>'
+      : '<span class="muted">Nenhuma nota de compra nos últimos 6 meses.</span><button class="btn sec" style="height:42px;font-size:14px;margin-top:8px" onclick="buscarNotaQuebra(true)">🔎 Buscar em todo o histórico</button>'; return; }
+    quebra.antiga = !!c.antiga;
+    el.innerHTML = '<b>Última nota de compra</b>' + (c.antiga ? ' <span class="muted">(mais de 6 meses)</span>' : '') + '<br>' + esc(c.fornecedor) + '<br>NF ' + esc(c.nf) + ' · ' + esc(c.data) + ' · ' + fmt(c.qtd) + ' un' +
       (c.custoNf ? '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#DCFCE7;color:#14532D"><b>Custo NF c/ impostos: ' + brl(c.custoNf) + '</b><br><span style="font-size:12px">preço ' + brl(c.precoNf) + ' + IPI ' + brl(c.ipiU) + ' + ST ' + brl(c.stU) + ' (sem frete)</span></div>' : '') +
       (c.custo !== undefined ? '<div class="muted" style="margin-top:6px">Custo total do cadastro (sem frete): ' + brl(c.custo) + '</div>' : '');
   }).catch(function(){ var el = document.getElementById('qCompra'); if (el) el.innerHTML = '<span class="muted">Não consegui buscar a nota agora.</span>'; });
+}
+function ligarQuebra(){
+  quebra.antiga = false; buscarNotaQuebra(false);
   document.querySelectorAll('#qLojas button').forEach(function(b){ b.onclick=function(){ quebra.loja=b.dataset.id; guardar('lojaQuebra',quebra.loja); document.querySelectorAll('#qLojas button').forEach(function(x){x.classList.toggle('sel',x===b);}); }; });
   document.querySelectorAll('#qMotivos button').forEach(function(b){ b.onclick=function(){ quebra.motivo=b.dataset.m; document.querySelectorAll('#qMotivos button').forEach(function(x){x.classList.toggle('sel',x===b);}); var bt=document.getElementById('btnQ'); bt.disabled=false; bt.textContent='Registrar quebra'; }; });
 }
@@ -697,7 +704,7 @@ function registrarQuebra(){
   if (!quebra.motivo) return;
   var b = document.getElementById('btnQ'); b.disabled = true; b.textContent = 'Registrando…';
   var loja = LOJAS_Q.filter(function(l){return l.id===quebra.loja;})[0].nome;
-  srv('registrarQuebra', PIN, produto.codBarra, produto.codProduto, produto.nome, quebra.loja, quebra.qtd, quebra.motivo, document.getElementById('obsQ').value).then(function(r){
+  srv('registrarQuebra', PIN, produto.codBarra, produto.codProduto, produto.nome, quebra.loja, quebra.qtd, quebra.motivo, document.getElementById('obsQ').value, !!quebra.antiga).then(function(r){
     ultimo = { quebra: true, row: r.row, codBarra: r.codBarra };
     document.getElementById('feitoTit').textContent = 'Quebra registrada';
     document.getElementById('feitoTxt').innerHTML = esc(quebra.qtd + ' un · ' + produto.nome) + '<br>' + esc(loja + ' · ' + quebra.motivo) +
