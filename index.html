@@ -421,8 +421,8 @@ function irPainel(){
   ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
   if (USER.nome === 'Top 1' || USER.nome === 'top2') document.getElementById('tileSemV').style.display = '';
   var ca = document.getElementById('cardAdmin');
-  ca.style.display = USER.dono ? 'flex' : 'none';
-  if (USER.dono) srv('bloqueios', PIN).then(function(b){
+  ca.style.display = (USER.dono || USER.libera) ? 'flex' : 'none';
+  if (USER.dono || USER.libera) srv('bloqueios', PIN).then(function(b){
     var n = b.lista.length + b.pendentes.length;
     document.getElementById('adminQtd').textContent = n + (b.travado ? ' + trava' : '');
     document.getElementById('adminTxt').textContent = n || b.travado ? 'Tem acesso esperando você' : b.aprovados.length + ' celular(es) aprovado(s) · ' + b.errosHoje + ' erro(s) de PIN hoje';
