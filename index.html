@@ -611,7 +611,7 @@ function formTransferir(){
   qtds = {top1:0, top2:0, rio:0};
   var dv = REPETIR ? ultDivisao() : null;
   if (dv) LOJAS_DEST.forEach(function(l){ qtds[l.aba] = dv[l.aba] || 0; });
-  else { var uq = parseInt(guardado('ultQtd'), 10); if (uq > 0) qtds[lojaSel] = uq; }
+
   return '<div class="card" style="display:flex;flex-direction:column;gap:12px">'+
     '<label>Do Galpão para qual loja? (pode lançar em mais de uma)</label><div class="opcoes" id="opLojas">'+
     LOJAS_DEST.map(function(l){ return '<button data-aba="'+l.aba+'" class="'+(l.aba===lojaSel?'sel':'')+'">'+l.nome+'<small id="q_'+l.aba+'">0 un</small></button>'; }).join('')+'</div>'+
