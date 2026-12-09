@@ -1128,6 +1128,7 @@ function mostrarBalanco(msg){
       (ent ? '<div class="muted" style="font-size:12px;margin-top:4px">Estoque no sistema quando bipou: '+fmt(x.est)+' → vai ficar ~'+fmt(x.est + x.qtd)+'</div>' : '<div class="muted" style="font-size:12px;margin-top:4px">Sistema quando bipou: '+fmt(x.est)+' · diferença '+(x.qtd - x.est > 0 ? '+' : '')+fmt(x.qtd - x.est)+'</div>') +
       (aberto ? '<button onclick="balTira('+i+')" style="border:0;background:none;color:#B91C1C;font-size:13px;margin-top:6px;padding:0">Tirar do balanço</button>' : '') + '</div>';
   });
+  if (BAL.itens.length) h += '<div class="card"><b>📄 Relatório em PDF</b><div class="muted">Lista com foto, nome, código, quantidade contada e preço de venda, para mandar à equipe. Não mexe no Microvix.</div><button class="btn" style="margin-top:8px;background:#7C3AED" onclick="balPdf()">📄 Gerar PDF</button><div id="balPdfMsg"></div></div>';
   if (USER.admin && BAL.itens.length) h += '<div class="card"><b>Gerar arquivo para o Microvix</b><div class="muted">Confere o estoque de agora no Microvix e monta o TXT (código de barras;quantidade). Na importação, escolha <b>não zerar</b> os itens fora da lista.</div>' +
     '<button class="btn" style="margin-top:8px" onclick="balArquivo(false)">⬇️ Gerar e baixar TXT</button><button class="btn sec" onclick="balArquivo(true)">✉️ Gerar e mandar para o meu e-mail</button>' +
     (aberto ? '<button class="btn sec" onclick="balFechar(false)">✓ Já importei: fechar balanço</button>' : '<button class="btn sec" onclick="balFechar(true)">Reabrir balanço</button>') + '</div><div id="balArq"></div>';
@@ -1147,9 +1148,30 @@ function balLido(cb){
   var msg = document.getElementById('scanErro'); msg.innerHTML = '<div class="muted" style="margin-top:8px">Somando '+BAL.passo+'…</div>';
   balEnvia(cb, BAL.passo, false, function(r){
     msg.innerHTML = '<div class="card" style="margin-top:8px;border:2px solid #A78BFA"><b>'+esc(r.nome)+'</b><div style="font-size:22px;font-weight:700;margin-top:4px">'+(r.tipo==='entrada'?'+':'')+fmt(r.qtd)+'</div>' +
-      '<div class="muted">'+(r.tipo==='entrada' ? 'Sistema: '+fmt(r.est)+' → vai ficar ~'+fmt(r.est + r.qtd) : 'Sistema: '+fmt(r.est))+'</div></div>' +
+      '<div class="muted">'+(r.tipo==='entrada' ? 'Sistema: '+fmt(r.est)+' → vai ficar ~'+fmt(r.est + r.qtd) : 'Sistema: '+fmt(r.est))+'</div>' +
+      (r.foto ? '<div style="color:#15803D;font-size:13px;margin-top:6px">✓ Tem foto</div>' : '<button class="btn sec" id="balFotoBtn" style="height:44px;font-size:14px;margin-top:8px;color:#B45309;border-color:#FDE68A" onclick="balFoto(\''+esc(r.cod)+'\')">📷 Sem foto: tirar agora</button>') + '</div>' +
       '<button class="btn sec" style="margin-top:8px" onclick="pararCamera();abrirBalanco(BAL.id)">Ver lista do balanço</button>';
   }).catch(function(m){ if (navigator.vibrate) navigator.vibrate([80,60,80]); msg.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function balFoto(cod){
+  if (typeof FOTO === 'undefined') return;
+  FOTO.cod = cod; FOTO.lista = [];
+  FOTO.depois = function(){ var b = document.getElementById('balFotoBtn'); if (b) b.outerHTML = '<div style="color:#15803D;font-size:13px;margin-top:6px">✓ Foto salva</div>'; if (modo === 'bal') iniciarCamera(); };
+  pararCamera();
+  document.getElementById('fotoProdInput').click();
+}
+function balPdf(){
+  var box = document.getElementById('balPdfMsg'); box.innerHTML = '<div class="muted" style="margin-top:8px">Montando o PDF com as fotos… pode levar alguns segundos.</div>';
+  srv('balancoPdf', PIN, BAL.id).then(function(r){
+    var bin = atob(r.b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var blob = new Blob([arr], { type: 'application/pdf' }), url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = r.nome; document.body.appendChild(a); a.click(); a.remove();
+    var pode = false; try { pode = !!(navigator.canShare && navigator.canShare({ files: [new File([blob], r.nome, { type: 'application/pdf' })] })); } catch (e) {}
+    box.innerHTML = '<div class="sug ok" style="margin-top:8px">⬇️ '+esc(r.nome)+' baixado.'+(r.url ? ' Também ficou salvo no Drive.' : '')+'</div>' +
+      (pode ? '<button class="btn" id="balShare" style="background:#16A34A">📤 Mandar no WhatsApp</button>' : '');
+    var sb = document.getElementById('balShare');
+    if (sb) sb.onclick = function(){ navigator.share({ files: [new File([blob], r.nome, { type: 'application/pdf' })], title: r.nome }).catch(function(){}); };
+  }).catch(function(m){ box.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
 }
 function balMuda(i, n){ var x = BAL.itens[i]; balEnvia(x.cb || x.cod, n, false, function(){ mostrarBalanco(); }).catch(function(m){ alert(m); }); }
 function balDefine(i, v){ var x = BAL.itens[i]; balEnvia(x.cb || x.cod, parseInt(v, 10) || 0, true, function(){ mostrarBalanco(); }).catch(function(m){ alert(m); }); }
@@ -1556,7 +1578,7 @@ document.getElementById('fotoProdInput').addEventListener('change', function(e){
   var cod = FOTO.cod; load(true);
   Promise.all([reduzirImg(f, 1200, 0.8), reduzirImg(f, 320, 0.72)]).then(function(r){
     return srv('salvarFotoProduto', PIN, cod, r[0], r[1]);
-  }).then(function(l){ load(false); if (FOTO.cod === cod) { FOTO.lista = l || []; pintarFoto(); } })
+  }).then(function(l){ load(false); if (FOTO.cod === cod) { FOTO.lista = l || []; pintarFoto(); if (FOTO.depois) { var d = FOTO.depois; FOTO.depois = null; d(); } } })
     .catch(function(m){ load(false); var el = document.getElementById('fotoGrande'); if (el) el.innerHTML = '<div class="erro">'+esc(typeof m === 'string' ? m : 'Não foi possível salvar a foto.')+'</div>'; });
 });
 </script>
