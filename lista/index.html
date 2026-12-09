@@ -50,6 +50,10 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 .school{display:flex;gap:12px;align-items:center;margin-bottom:14px}
 .school b{font-size:20px;font-weight:900}
 .school span{color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;margin-bottom:4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;font-size:15px;font-weight:800;min-height:44px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .series{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .serie{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:14px;text-align:left;min-height:76px;display:flex;flex-direction:column;justify-content:space-between}
 .serie b{font-size:17px;font-weight:800;line-height:1.2}
@@ -69,7 +73,8 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 .env .er{color:#c0392b;font-weight:700}
 </style>
 <main class="wrap home" id="home">
-  <div class="school"><b>Colégio Força Máxima</b><span>listas 2026</span></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Escolas"></div>
+  <div class="school"><b id="escNome"></b><span id="escAno"></span></div>
   <div class="series" id="series"></div>
   <div class="howto"><b>Como funciona</b>
     <ol><li>Escolha a série do seu filho.</li><li>Desmarque o que já tem em casa e ajuste as quantidades.</li><li>Escolha as cores e capas dos cadernos.</li><li>Envie o pedido pelo WhatsApp. A loja confirma e separa.</li></ol>
@@ -191,8 +196,15 @@ function carregarPrecos() {
     .catch(() => {});
 }
 
+let ESCOLA = null;
+function escolas() { const v = []; for (const l of D.listas) if (!v.includes(l.escola)) v.push(l.escola); return v.sort((a, b) => a.localeCompare(b, 'pt')); }
 function seriesHome() {
-  $('#series').innerHTML = D.listas.map((l, i) =>
+  const E = escolas(); if (!E.includes(ESCOLA)) ESCOLA = E[0];
+  $('#tabs').style.display = E.length > 1 ? 'flex' : 'none';
+  $('#tabs').innerHTML = E.map((e) => `<button class="tab" type="button" role="tab" aria-selected="${e === ESCOLA}" data-e="${esc(e)}">${esc(e)}</button>`).join('');
+  const anos = [...new Set(D.listas.filter((l) => l.escola === ESCOLA).map((l) => l.ano))];
+  $('#escNome').textContent = ESCOLA; $('#escAno').textContent = 'listas ' + anos.join(', ');
+  $('#series').innerHTML = D.listas.map((l, i) => l.escola !== ESCOLA ? '' :
     `<button class="serie" type="button" data-i="${i}"><b>${esc(l.serie)}</b><span>${l.itens.filter((x) => !FORA.includes(x.c)).length} itens</span></button>`).join('');
 }
 
@@ -200,7 +212,7 @@ function open(i) {
   cur = i; const L = D.listas[i];
   S = { itens: L.itens.map((x) => ({ ...x, on: !FORA.includes(x.c), n: x.q, cores: null })), extras: [], pick: { tipo: null, grp: null, cap: 0, open: false } };
   for (const it of S.itens) if (it.p === SOFTP && /cores?/i.test(it.d)) { const c = {}; CORES.forEach((k, j) => c[k] = Math.floor(it.q / 4) + (j < it.q % 4 ? 1 : 0)); it.cores = c; }
-  $('#title').textContent = L.serie; $('#sub').textContent = 'Colégio Força Máxima · lista ' + L.ano;
+  $('#title').textContent = L.serie; $('#sub').textContent = L.escola + ' · lista ' + L.ano; ESCOLA = L.escola;
   $('#home').style.display = 'none'; $('#list').style.display = 'block'; $('#bar').style.display = 'block'; $('#back').style.display = 'inline-block';
   render(); window.scrollTo(0, 0);
 }
@@ -277,11 +289,12 @@ function totals() {
   $('#count').textContent = n + ' itens' + (tbd ? ' · ' + tbd + ' com preço a confirmar' : '');
   $('#total').textContent = tbd && !t ? 'Orçamento' : brl(Math.round(t * 100) / 100);
   const L = D.listas[cur];
-  const msg = `Olá! Quero o orçamento da lista do Colégio Força Máxima, ${L.serie}:\n\n` + linhas().map((l) => '• ' + l).join('\n') + '\n\nAguardo a confirmação dos valores.';
+  const msg = `Olá! Quero o orçamento da lista do ${L.escola}, ${L.serie}:\n\n` + linhas().map((l) => '• ' + l).join('\n') + '\n\nAguardo a confirmação dos valores.';
   $('#wa').href = 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent(msg);
   $('#wa').dataset.msg = msg;
 }
 
+$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (b) { ESCOLA = b.dataset.e; seriesHome(); } });
 $('#series').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) { location.hash = 'serie-' + b.dataset.i; } });
 $('#back').addEventListener('click', home);
 $('#list').addEventListener('click', (e) => {
@@ -339,7 +352,7 @@ $('#envform').addEventListener('submit', async (e) => {
   btn.disabled = false;
 });
 function route() {
-  const m = /^#serie-(\d+)$/.exec(location.hash); if (m && D && D.listas[+m[1]]) open(+m[1]); else if (D) home();
+  const m = /^#serie-(\d+)$/.exec(location.hash); if (m && D && D.listas[+m[1]]) open(+m[1]); else if (D) { home(); seriesHome(); }
 }
 window.addEventListener('hashchange', route);
 
