@@ -671,7 +671,7 @@ function projetar(){
 // ---------- quebra ----------
 var MOTIVOS = ['Quebrado', 'Defeito de fábrica', 'Vencido', 'Molhado/Danificado', 'Outro'];
 var LOJAS_Q = [{id:'galpao',nome:'Galpão'},{id:'top1',nome:'Top Mix 1'},{id:'top2',nome:'Top Mix 02'},{id:'rio',nome:'Top Disco'}];
-var quebra = { loja: guardado('lojaQuebra') || 'galpao', motivo: '', qtd: 1 };
+var quebra = { loja: guardado('lojaQuebra') || 'galpao', motivo: '', qtd: 1, fotos: [] };
 function formQuebra(){
   quebra.qtd = 1; quebra.motivo = '';
   return '<div class="card" id="qCompra" style="font-size:14px;line-height:1.5"><span class="muted">Buscando a última nota de compra…</span></div>'+
@@ -679,6 +679,9 @@ function formQuebra(){
     '<label>Em qual loja aconteceu?</label><div class="opcoes" id="qLojas" style="grid-template-columns:repeat(2,1fr)">'+
     LOJAS_Q.map(function(l){ return '<button data-id="'+l.id+'" class="'+(l.id===quebra.loja?'sel':'')+'">'+l.nome+'</button>'; }).join('')+'</div>'+
     '<label for="qtdQ">Quantidade</label><div class="stepper"><button onclick="somarQ(-1)">−</button><input id="qtdQ" type="number" inputmode="numeric" value="1" min="1" oninput="quebra.qtd=Math.max(1,parseInt(this.value,10)||1)"><button onclick="somarQ(1)">+</button></div>'+
+    '<label>Fotos da avaria <span class="muted" style="font-weight:400">(obrigatória se "Quebrado", até 3)</span></label><div id="qFotos" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"></div>'+
+    '<button class="btn sec" id="qFotoBtn" style="height:48px;font-size:15px" onclick="document.getElementById(\'qFotoInput\').click()">📷 Tirar foto da avaria</button>'+
+    '<input type="file" id="qFotoInput" accept="image/*" capture="environment" style="display:none" onchange="fotoQuebraAdd(this)">'+
     '<label>Motivo</label><div class="opcoes" id="qMotivos" style="grid-template-columns:repeat(2,1fr)">'+
     MOTIVOS.map(function(m){ return '<button data-m="'+m+'" style="height:50px">'+m+'</button>'; }).join('')+'</div>'+
     '<label for="obsQ">Observação (opcional)</label><textarea id="obsQ" rows="2" class="campo" style="height:auto;padding:10px 14px" placeholder="Ex.: caixa caiu no recebimento"></textarea>'+
@@ -697,17 +700,34 @@ function buscarNotaQuebra(antiga){
       (c.custo !== undefined ? '<div class="muted" style="margin-top:6px">Custo total do cadastro (sem frete): ' + brl(c.custo) + '</div>' : '');
   }).catch(function(){ var el = document.getElementById('qCompra'); if (el) el.innerHTML = '<span class="muted">Não consegui buscar a nota agora.</span>'; });
 }
+function pintarFotosQ(){
+  var el = document.getElementById('qFotos'), b = document.getElementById('qFotoBtn'); if (!el) return;
+  el.innerHTML = quebra.fotos.map(function(f, i){ return '<div style="position:relative"><img src="data:image/jpeg;base64,'+f+'" alt="Foto '+(i+1)+'" style="width:84px;height:84px;object-fit:cover;border-radius:10px;display:block"><button onclick="quebra.fotos.splice('+i+',1);pintarFotosQ()" aria-label="Tirar foto" style="position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#B91C1C;color:#fff;font-weight:700">×</button></div>'; }).join('');
+  b.style.display = quebra.fotos.length >= 3 ? 'none' : '';
+  b.textContent = quebra.fotos.length ? '📷 Tirar mais uma foto' : '📷 Tirar foto da avaria';
+}
+function fotoQuebraAdd(inp){
+  var f = inp.files[0]; inp.value = ''; if (!f) return;
+  reduzirImg(f, 1200, 0.75).then(function(b64){ quebra.fotos.push(b64); pintarFotosQ(); }).catch(function(m){ alert(m); });
+}
 function ligarQuebra(){
-  quebra.antiga = false; buscarNotaQuebra(false);
+  quebra.antiga = false; quebra.fotos = []; pintarFotosQ(); buscarNotaQuebra(false);
   document.querySelectorAll('#qLojas button').forEach(function(b){ b.onclick=function(){ quebra.loja=b.dataset.id; guardar('lojaQuebra',quebra.loja); document.querySelectorAll('#qLojas button').forEach(function(x){x.classList.toggle('sel',x===b);}); }; });
   document.querySelectorAll('#qMotivos button').forEach(function(b){ b.onclick=function(){ quebra.motivo=b.dataset.m; document.querySelectorAll('#qMotivos button').forEach(function(x){x.classList.toggle('sel',x===b);}); var bt=document.getElementById('btnQ'); bt.disabled=false; bt.textContent='Registrar quebra'; }; });
 }
 function somarQ(n){ quebra.qtd = Math.max(1, (quebra.qtd||1) + n); document.getElementById('qtdQ').value = quebra.qtd; }
+function verFotosQ(btn, ids){
+  var box = btn.nextElementSibling; btn.style.display = 'none'; box.innerHTML = '<div class="muted">Abrindo fotos…</div>';
+  Promise.all(ids.split(',').map(function(id){ return srv('fotoQuebra', PIN, id); })).then(function(l){
+    box.innerHTML = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + l.map(function(b){ return '<img src="data:image/jpeg;base64,'+b+'" alt="Foto da avaria" style="width:100%;max-width:300px;border-radius:10px">'; }).join('') + '</div>';
+  }).catch(function(m){ box.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
 function registrarQuebra(){
   if (!quebra.motivo) return;
+  if (quebra.motivo === 'Quebrado' && !quebra.fotos.length) { document.getElementById('qErro').innerHTML = '<div class="erro">Tire pelo menos 1 foto da avaria antes de registrar.</div>'; return; }
   var b = document.getElementById('btnQ'); b.disabled = true; b.textContent = 'Registrando…';
   var loja = LOJAS_Q.filter(function(l){return l.id===quebra.loja;})[0].nome;
-  srv('registrarQuebra', PIN, produto.codBarra, produto.codProduto, produto.nome, quebra.loja, quebra.qtd, quebra.motivo, document.getElementById('obsQ').value, !!quebra.antiga).then(function(r){
+  srv('registrarQuebra', PIN, produto.codBarra, produto.codProduto, produto.nome, quebra.loja, quebra.qtd, quebra.motivo, document.getElementById('obsQ').value, !!quebra.antiga, quebra.fotos).then(function(r){
     ultimo = { quebra: true, row: r.row, codBarra: r.codBarra };
     document.getElementById('feitoTit').textContent = 'Quebra registrada';
     document.getElementById('feitoTxt').innerHTML = esc(quebra.qtd + ' un · ' + produto.nome) + '<br>' + esc(loja + ' · ' + quebra.motivo) +
@@ -1224,6 +1244,7 @@ function abrirRelForn(f, enviados){
           '<span>Motivo</span><b>' + esc(l.motivo) + '</b>' +
         '</div>' +
         (l.obs ? '<div class="muted" style="margin-top:6px">Obs.: ' + esc(l.obs) + '</div>' : '') +
+        (l.fotos && l.fotos.length ? '<button type="button" class="btn sec" style="height:40px;font-size:14px;margin-top:8px" onclick="event.preventDefault();verFotosQ(this,\''+l.fotos.join(',')+'\')">📷 Ver '+l.fotos.length+' foto(s)</button><div></div>' : '') +
         (l.status ? '<div style="color:#15803D;font-size:12px;font-weight:600;margin-top:4px">✓ ' + esc(l.status) + '</div>' : '') + '</div></label>';
     });
     if (!enviados && itens.length) {
