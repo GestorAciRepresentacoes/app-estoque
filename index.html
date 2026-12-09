@@ -331,6 +331,7 @@ function srv(fn){
     .then(function(r){ return r.json(); }, function(){ throw 'Sem conexão. Verifique a internet e tente de novo.'; })
     .then(function(j){
       if (j.ok) return j.data;
+      if (/inválida do Microvix|unavailable|Microvix não respondeu|Bad Gateway|timed out/i.test(String(j.erro || ''))) throw '⚠️ O Microvix (Linx) está fora do ar agora. Não é problema no app. Tente de novo em alguns minutos.';
       if (j.erro === 'BLOQUEADO') { mostrarBloqueado('Este celular errou o PIN 3 vezes.<br>Fale com o Kaique para liberar.'); }
       if (j.erro === 'AGUARDANDO') { mostrarAguardando(); }
       if (j.erro === 'TRAVADO') { mostrarBloqueado('Muitas tentativas de PIN erradas hoje.<br>Novos acessos estão travados até o Kaique liberar.'); }
