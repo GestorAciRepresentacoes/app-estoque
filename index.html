@@ -495,7 +495,11 @@ function bip(){
   try { var c = new (window.AudioContext||window.webkitAudioContext)(); var o=c.createOscillator(), g=c.createGain(); o.frequency.value=1500; o.connect(g); g.connect(c.destination); g.gain.value=0.2; o.start(); setTimeout(function(){o.stop(); c.close();},120); } catch(e){}
   if (navigator.vibrate) navigator.vibrate(80);
 }
-function lido(txt){ if (modo === 'bal') { balLido(String(txt).trim()); return; } if (modo === 'conf') { confLido(String(txt).trim()); return; } if (modo === 'lista') { bip(); pararCamera(); leScan(String(txt).trim(), null); return; } bip(); pararCamera(); consultar(String(txt).trim(), null); }
+var ULT_LIDO = { c: '', t: 0 };
+function lido(txt){ txt = String(txt).trim(); var ag = Date.now();
+  if (modo !== 'bal' && txt === ULT_LIDO.c && ag - ULT_LIDO.t < 2500) return;   // a câmera lê o mesmo código várias vezes seguidas
+  ULT_LIDO = { c: txt, t: ag };
+  if (modo === 'bal') { balLido(String(txt).trim()); return; } if (modo === 'conf') { confLido(String(txt).trim()); return; } if (modo === 'lista') { bip(); pararCamera(); leScan(String(txt).trim(), null); return; } bip(); pararCamera(); consultar(String(txt).trim(), null); }
 
 document.getElementById('busca').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); buscarCampo(); } });
 function buscarCampo(){
@@ -526,14 +530,17 @@ document.addEventListener('keydown', function(e){
 });
 
 // ---------- consulta ----------
+var CONS_SEQ = 0;
 function consultar(codigo, codProduto){
+  var meu = ++CONS_SEQ;   // só a última consulta pode mostrar resultado
   load(true);
   srv('consultar', PIN, codigo, codProduto, modo === 'transferir' || modo === 'quebra').then(function(p){
+    if (meu !== CONS_SEQ) return;
     load(false);
     if (p.naoAchou) { abrirScan(modo); erroScan('Código '+p.codigo+' não encontrado no Microvix.'); return; }
     if (modo === 'transferir' && typeof FOTO !== 'undefined') { FOTO.cod = null; FOTO.lista = []; }
     produto = p; mostrarProduto(); if (modo !== 'transferir') carregarFoto(p.codProduto);
-  }).catch(function(m){ abrirScan(modo); erroScan(m); });
+  }).catch(function(m){ if (meu !== CONS_SEQ) return; abrirScan(modo); erroScan(m); });
 }
 function mostrarProduto(){
   var p = produto;
