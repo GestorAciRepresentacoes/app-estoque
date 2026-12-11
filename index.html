@@ -538,8 +538,7 @@ function consultar(codigo, codProduto){
     if (meu !== CONS_SEQ) return;
     load(false);
     if (p.naoAchou) { abrirScan(modo); erroScan('Código '+p.codigo+' não encontrado no Microvix.'); return; }
-    if (modo === 'transferir' && typeof FOTO !== 'undefined') { FOTO.cod = null; FOTO.lista = []; }
-    produto = p; mostrarProduto(); if (modo !== 'transferir') carregarFoto(p.codProduto);
+    produto = p; mostrarProduto(); carregarFoto(p.codProduto);   // a foto carrega depois, sem atrasar a tela
   }).catch(function(m){ if (meu !== CONS_SEQ) return; abrirScan(modo); erroScan(m); });
 }
 function mostrarProduto(){
