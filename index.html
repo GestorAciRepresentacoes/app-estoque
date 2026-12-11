@@ -553,8 +553,8 @@ function mostrarProduto(){
     '<div class="card" style="display:flex;gap:14px"><div style="display:flex;flex-direction:column;gap:4px;align-items:center;flex-shrink:0"><button id="fotoBox" class="foto" style="padding:0;border:1.5px dashed #D1D5DB;background:#fff;color:#6B7280;font-size:11px;font-weight:600;flex-direction:column;gap:4px;overflow:hidden">'+(USER.so==='consulta'?'Sem foto':'📷<span>Adicionar foto</span>')+'</button><button id="fotoTroca" style="display:none;border:0;background:none;color:#1D4ED8;font-size:12px;font-weight:600;padding:2px">Trocar foto</button></div>'+
     '<div style="min-width:0"><div style="font-weight:700;font-size:16px;line-height:1.3">'+esc(p.nome)+'</div>'+
     '<div class="muted">'+esc(p.ref)+(p.ref?' · ':'')+esc(p.codBarra)+'</div>'+
-    '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+(p.offline?'—':brl(p.precoVenda))+'</div>'+
-    (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : '')+'</div></div>'+
+    (modo === 'transferir' ? '' : '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+(p.offline?'—':brl(p.precoVenda))+'</div>'+
+    (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : ''))+'</div></div>'+
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+(p.total===null?'—':fmt(p.total))+'</b></span></div>'+lojas+'</div>';
   if (modo !== 'quebra' && modo !== 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>' + cardGiro() + cardReposicao() + cardCompra();
   if (modo === 'quebra') html += formQuebra();
