@@ -557,6 +557,7 @@ function mostrarProduto(){
     (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : ''))+'</div></div>'+
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+(p.total===null?'—':fmt(p.total))+'</b></span></div>'+lojas+'</div>';
   if (modo !== 'quebra' && modo !== 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>' + cardGiro() + cardReposicao() + cardCompra();
+  if (modo === 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>';
   if (modo === 'quebra') html += formQuebra();
   else if (modo === 'transferir') html += formTransferir();
   else html += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="abrirScan(\'consultar\')">Escanear próximo</button>'+(USER.so==='consulta'?'':'<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>')+'</div>';
