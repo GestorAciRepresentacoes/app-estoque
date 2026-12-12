@@ -495,9 +495,14 @@ function bip(){
   try { var c = new (window.AudioContext||window.webkitAudioContext)(); var o=c.createOscillator(), g=c.createGain(); o.frequency.value=1500; o.connect(g); g.connect(c.destination); g.gain.value=0.2; o.start(); setTimeout(function(){o.stop(); c.close();},120); } catch(e){}
   if (navigator.vibrate) navigator.vibrate(80);
 }
-var ULT_LIDO = { c: '', t: 0 };
+var ULT_LIDO = { c: '', t: 0 }, ULT_PROD = { c: '', t: 0, ok: false };
 function lido(txt){ txt = String(txt).trim(); var ag = Date.now();
   if (modo !== 'bal' && txt === ULT_LIDO.c && ag - ULT_LIDO.t < 2500) return;   // a câmera lê o mesmo código várias vezes seguidas
+  if (modo === 'transferir' && ULT_PROD.c && txt === ULT_PROD.c && ag - ULT_PROD.t < 60000 && !ULT_PROD.ok) {   // produto que acabou de ser lançado ainda na frente da câmera
+    var se = document.getElementById('scanErro');
+    if (se && !document.getElementById('mesmoProd')) se.insertAdjacentHTML('afterbegin', '<div id="mesmoProd" class="sug c" style="margin-top:8px;background:#FFFBEB;color:#92400E;border:1.5px solid #FDE68A">Esse é o <b>mesmo produto</b> que você acabou de lançar. Aponte para o próximo.<button class="btn sec" style="height:40px;font-size:14px;margin-top:6px" onclick="ULT_PROD.ok=true;ULT_LIDO.c=\x27\x27;this.parentNode.remove();lido(ULT_PROD.c)">É ele mesmo: abrir de novo</button></div>');
+    return;
+  }
   ULT_LIDO = { c: txt, t: ag };
   if (modo === 'bal') { balLido(String(txt).trim()); return; } if (modo === 'conf') { confLido(String(txt).trim()); return; } if (modo === 'lista') { bip(); pararCamera(); leScan(String(txt).trim(), null); return; } bip(); pararCamera(); consultar(String(txt).trim(), null); }
 
@@ -750,6 +755,9 @@ function adicionar(){
   var envio = {}, n = 0, t = 0;
   LOJAS_DEST.forEach(function(l){ var q = qtds[l.aba] || 0; if (q > 0) { envio[l.aba] = q; n++; t += q; } });
   if (!n) return;
+  try { var h = JSON.parse(guardado('ultLanc') || '{}')[produto.codBarra];
+    if (h && Date.now() - h.t < 600000) { var min = Math.max(1, Math.round((Date.now() - h.t) / 60000));
+      if (!confirm('Você já lançou este produto há ' + min + ' min (' + h.q + ').\n\nLançar de novo?')) return; } } catch (e) {}
   var b = document.getElementById('btnAdd'); b.disabled = true; b.textContent = 'Gravando…';
   if (qtds[lojaSel] > 0) guardar('ultQtd', String(qtds[lojaSel]));
   guardar('ultDiv', JSON.stringify(envio));
@@ -757,6 +765,8 @@ function adicionar(){
   srv('adicionarVarios', PIN, produto.codBarra, produto.nome, envio).then(function(feitos){
     feitos.forEach(function(r){ r.nome = nomeLoja(r.aba); });
     ultimo = feitos;
+    ULT_PROD = { c: String(produto.codBarra), t: Date.now(), ok: false };
+    try { var hist = JSON.parse(guardado('ultLanc') || '{}'); hist[produto.codBarra] = { t: Date.now(), q: textoDivisao(envio) }; guardar('ultLanc', JSON.stringify(hist)); } catch (e) {}
     abrirScan('transferir');
     document.getElementById('scanErro').innerHTML = '<div id="okTransf" style="margin-top:8px;background:#F0FDF4;border:1.5px solid #86EFAC;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
       '<div style="font-size:14px"><b style="color:#166534">✓ Gravado</b> · '+esc(nome)+'<div class="muted" style="font-size:13px">'+feitos.map(function(r){ return fmt(r.qtd)+' un → '+esc(r.nome); }).join(' · ')+'</div></div>' +
