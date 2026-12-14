@@ -287,6 +287,15 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="conteudo" id="semvCont"></div>
 </section>
 
+<section id="tVP" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>Vendas por produto</h1></div>
+  <div class="conteudo">
+    <div class="card" style="display:flex;gap:8px;align-items:center"><input type="date" id="vpDia" class="campo" style="margin:0;flex:1"><button class="btn" style="width:auto;margin:0;padding:0 16px" onclick="carregarVP()">Ver</button></div>
+    <div class="opcoes" id="vpLoja"><button data-l="" class="sel">As duas</button><button data-l="top1">Top Mix 1</button><button data-l="top2">Top Mix 02</button></div>
+    <input class="campo" id="vpFiltro" placeholder="Filtrar por nome ou código" oninput="mostrarVP()">
+    <div id="vpRes"></div>
+  </div>
+</section>
 <section id="tRepo" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>Reposição por fornecedor</h1></div>
   <div class="conteudo" id="repoLista"></div>
@@ -1211,6 +1220,39 @@ function balFechar(reabrir){
   srv('balancoFechar', PIN, BAL.id, !!reabrir).then(function(info){ BAL.info = info; mostrarBalanco(); }).catch(function(m){ alert(m); });
 }
 
+// ---------- vendas por produto ----------
+var VP = { dados: null, loja: '' };
+function abrirVP(){
+  tela('tVP');
+  var d = document.getElementById('vpDia'); if (!d.value) { var h = new Date(); h.setMinutes(h.getMinutes() - h.getTimezoneOffset()); d.value = h.toISOString().slice(0, 10); }
+  document.querySelectorAll('#vpLoja button').forEach(function(b){ b.onclick = function(){ document.querySelectorAll('#vpLoja button').forEach(function(x){ x.className = ''; }); b.className = 'sel'; VP.loja = b.dataset.l; mostrarVP(); }; });
+  carregarVP();
+}
+function carregarVP(){
+  var el = document.getElementById('vpRes'); el.innerHTML = '<div class="muted" style="padding:12px">Buscando as vendas no Microvix…</div>';
+  srv('vendasProdutos', PIN, document.getElementById('vpDia').value).then(function(r){ VP.dados = r; mostrarVP(); })
+    .catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function mostrarVP(){
+  var r = VP.dados, el = document.getElementById('vpRes'); if (!r) return;
+  var f = document.getElementById('vpFiltro').value.trim().toLowerCase(), L = VP.loja;
+  var lista = r.itens.filter(function(x){ return (!L || x[L] > 0) && (!f || x.nome.toLowerCase().indexOf(f) >= 0 || String(x.cb).indexOf(f) >= 0 || String(x.cod).indexOf(f) >= 0); });
+  if (L) lista = lista.slice().sort(function(a, b){ return b[L] - a[L]; });
+  var t1 = r.tot.top1, t2 = r.tot.top2;
+  var h = '<div class="card" style="display:flex;gap:8px;text-align:center">' +
+    '<div style="flex:1"><div class="muted" style="font-size:12px">Top Mix 1</div><b>'+fmt(t1.q)+' peças</b><div class="muted">'+brl(t1.v)+'</div></div>' +
+    '<div style="flex:1"><div class="muted" style="font-size:12px">Top Mix 02</div><b>'+fmt(t2.q)+' peças</b><div class="muted">'+brl(t2.v)+'</div></div>' +
+    '<div style="flex:1"><div class="muted" style="font-size:12px">Produtos</div><b>'+r.itens.length+'</b><div class="muted">'+esc(r.dia)+' · '+esc(r.hora)+'</div></div></div>';
+  if (!lista.length) h += '<div class="muted" style="padding:12px">Nenhuma venda encontrada.</div>';
+  h += lista.map(function(x){
+    var q = L ? x[L] : x.q, v = L ? (L === 'top1' ? x.v1 : x.v2) : x.v;
+    return '<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><b style="font-size:14px">'+esc(x.nome)+'</b>' +
+      '<div class="muted" style="font-size:12px">'+esc(x.cb || x.cod)+(L ? '' : ' · T1 '+fmt(x.top1)+' · T02 '+fmt(x.top2))+'</div></div>' +
+      '<div style="text-align:right;white-space:nowrap"><b style="font-size:18px">'+fmt(q)+'</b><div class="muted" style="font-size:12px">'+brl(v)+'</div></div></div>';
+  }).join('');
+  el.innerHTML = h;
+}
+
 // ---------- relatórios ----------
 var relForn = '', relItens = [];
 function abrirRelatorios(){
@@ -1219,7 +1261,8 @@ function abrirRelatorios(){
   var pasta = function(ico, tit, sub, fn, cor){ return '<button class="card" onclick="'+fn+'" style="border:1.5px solid '+cor+';text-align:left;width:100%;font-size:16px;display:flex;gap:14px;align-items:center">' +
     '<span style="font-size:32px">'+ico+'</span><div style="flex:1"><b>'+tit+'</b><div class="muted" id="'+(fn==='abrirQuebras()'?'pastaQbInfo':'')+'">'+sub+'</div></div><span style="color:#9CA3AF;font-size:22px">›</span></button>'; };
   el.innerHTML = pasta('📁', 'Quebras', 'Quebras por fornecedor para enviar', 'abrirQuebras()', '#FECACA') +
-    pasta('🔄', 'Reposição por fornecedor', 'Comprou x vendeu, último custo e se vale repor · Top Mix 1, 02 e Galpão', 'abrirRepo()', '#BFDBFE');
+    pasta('🔄', 'Reposição por fornecedor', 'Comprou x vendeu, último custo e se vale repor · Top Mix 1, 02 e Galpão', 'abrirRepo()', '#BFDBFE') +
+    pasta('📊', 'Vendas por produto', 'Tudo o que vendeu no dia · Top Mix 1 e Top Mix 02', 'abrirVP()', '#BBF7D0');
   srv('relatorioFornecedores', PIN).then(function(lista){
     var n = 0, t = 0; lista.forEach(function(f){ n += f.itens; t += f.total; });
     var info = document.getElementById('pastaQbInfo');
