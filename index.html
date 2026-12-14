@@ -84,6 +84,8 @@ label{font-size:13px;font-weight:600;color:#374151}
 #tBloqueado{background:#0B0F14;color:#fff;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center}
 .relGrid{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 10px;margin-top:8px;font-size:13px;align-items:baseline}.relGrid span{color:#6B7280}.relGrid b{color:#111827;font-weight:600;overflow-wrap:anywhere}
 .sug{padding:10px 12px;border-radius:10px;margin-top:6px;font-size:14px}.sug.t{background:#EFF6FF;color:#1E3A8A}.sug.c{background:#FEF3C7;color:#78350F}.sug.ok{background:#F0FDF4;color:#166534}
+.stepper.mini{gap:6px}.stepper.mini button{width:38px;height:40px;font-size:20px;border-radius:10px}.stepper.mini input{height:40px;font-size:18px;border-radius:10px}
+.chip{border:1.5px solid #E5E7EB;background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;white-space:nowrap;color:#111827}.chip.on{background:#111827;color:#fff;border-color:#111827}
 </style>
 </head>
 <body>
@@ -124,6 +126,10 @@ label{font-size:13px;font-weight:600;color:#374151}
       <button class="tile" id="tileBal" onclick="abrirBalancos()">
         <div class="ico" style="background:#7C3AED"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h12"/><path d="M19 15v6M16 18h6"/></svg></div>
         <div><b>Balanço</b><span class="muted">Conta ou dá entrada de peças e gera o arquivo do Microvix</span></div>
+      </button>
+      <button class="tile" id="tileVit" onclick="abrirVitrine()">
+        <div class="ico" style="background:#16A34A;font-size:26px">🆕</div>
+        <div><b>Chegou no Galpão</b><span class="muted">Veja o que chegou e peça para a sua loja</span></div>
       </button>
       <button class="tile" id="tileConf" onclick="abrirConferencia()">
         <div class="ico" style="background:#0D9488"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="M9 13l2 2 4-4"/></svg></div>
@@ -287,6 +293,11 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="conteudo" id="semvCont"></div>
 </section>
 
+<section id="tVit" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Chegou no Galpão</h1></div>
+  <div class="conteudo" id="vitConteudo" style="padding-bottom:110px"></div>
+  <div id="vitBarra" style="display:none;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E5E7EB;padding:12px 16px;z-index:20;max-width:600px;margin:0 auto"></div>
+</section>
 <section id="tVP" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>Vendas por produto</h1></div>
   <div class="conteudo">
@@ -423,7 +434,7 @@ function irPainel(){
   tela('tPainel');
   mostrarOfertaBio();
   var soConsulta = USER.so === 'consulta';
-  ['tileTransf', 'tileQuebra', 'cardPend', 'tileLista', 'tileBal'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
+  ['tileTransf', 'tileQuebra', 'cardPend', 'tileLista', 'tileBal', 'tileVit'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
   if (USER.nome === 'Galpão') document.getElementById('tileLista').style.display = 'none';
   document.getElementById('linkQuebra').style.display = 'none';
   document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
@@ -857,17 +868,27 @@ function mostrarConfNota(){
     '<div style="flex:1;text-align:center;background:#F9FAFB;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Na nota</div><b style="font-size:20px">'+fmt(esp)+'</b></div>' +
     '<div style="flex:1;text-align:center;background:#EFF6FF;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Contado</div><b style="font-size:20px;color:#1D4ED8">'+fmt(cont)+'</b></div>' +
     '<div style="flex:1;text-align:center;background:#F0FDF4;border-radius:10px;padding:8px"><div class="muted" style="font-size:12px">Itens certos</div><b style="font-size:20px;color:#15803D">'+ok+'/'+todos.length+'</b></div></div>' +
-    '<button class="btn" style="margin-top:12px;height:56px;font-size:17px;background:#0D9488" onclick="abrirScan(\'conf\')">📷 Escanear peças</button></div>';
+    '<button class="btn" style="margin-top:12px;height:56px;font-size:17px;background:#0D9488" onclick="abrirScan(\'conf\')">📷 Escanear peças</button>' +
+    (function(){ var sf = confItens.filter(function(x){ return !x.foto; }).length; return sf ? '<div class="muted" style="margin-top:8px;color:#B45309">📷 '+sf+' produto(s) desta nota sem foto. Toque em "tirar foto" na lista.</div>' : '<div class="muted" style="margin-top:8px;color:#15803D">✓ Todos os produtos da nota têm foto</div>'; })() + '</div>';
   todos.forEach(function(x, i){
     var d = x.contado - x.esperado, cor = d === 0 ? '#15803D' : (x.contado === 0 ? '#6B7280' : (d < 0 ? '#B91C1C' : '#B45309'));
     var sit = d === 0 ? '✓ OK' : (x.contado === 0 ? 'Não conferido' : (d < 0 ? 'Faltam ' + (-d) : 'Sobram ' + d));
     h += '<div class="card" style="padding:12px;'+(x.extra?'border:1.5px solid #FDE68A;':'')+'"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">'+esc(x.nome)+'</b><span style="color:'+cor+';font-weight:700;font-size:13px;white-space:nowrap">'+sit+'</span></div>' +
-      (x.extra ? '<div style="color:#B45309;font-size:12px">Não está nesta nota</div>' : '') +
+      (x.extra ? '<div style="color:#B45309;font-size:12px">Não está nesta nota</div>' : (x.foto ? '' : '<button onclick="confFoto(\''+esc(x.cod)+'\')" style="border:0;background:none;color:#B45309;font-size:13px;padding:4px 0">📷 Sem foto: tirar foto</button>')) +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="muted">Nota: <b style="color:#111827">'+fmt(x.esperado)+'</b></span>' +
       '<div class="stepper" style="width:150px"><button onclick="confSomar('+i+',-1)">−</button><input type="number" inputmode="numeric" value="'+x.contado+'" onchange="confDigitou('+i+',this.value)"><button onclick="confSomar('+i+',1)">+</button></div></div></div>';
   });
   h += '<button class="btn" style="height:56px;font-size:17px" onclick="salvarConf()">Concluir conferência</button><div id="confMsg"></div>';
   document.getElementById('confItens').innerHTML = h;
+}
+function confFoto(cod){
+  if (typeof FOTO === 'undefined') return;
+  FOTO.cod = cod; FOTO.lista = [];
+  FOTO.depois = function(){ confItens.forEach(function(x){ if (x.cod === cod) x.foto = true; });
+    var b = document.getElementById('confFotoBtn'); if (b) b.outerHTML = '<div style="color:#15803D;font-size:13px;margin-top:6px">✓ Foto salva</div>';
+    if (document.getElementById('tScan').classList.contains('on')) iniciarCamera(); else mostrarConfNota(); };
+  if (document.getElementById('tScan').classList.contains('on')) pararCamera();
+  document.getElementById('fotoProdInput').click();
 }
 function confItem(i){ return i < confItens.length ? confItens[i] : confExtras[i - confItens.length]; }
 function confSomar(i, n){ var x = confItem(i); x.contado = Math.max(0, x.contado + n); mostrarConfNota(); }
@@ -883,7 +904,8 @@ function confLido(cb){
   x.contado++;
   var d = x.contado - x.esperado;
   msg.innerHTML = '<div class="card" style="margin-top:8px;border:2px solid '+(x.extra?'#F59E0B':(d>0?'#F59E0B':'#10B981'))+'"><b>'+esc(x.nome)+'</b><div style="font-size:22px;font-weight:700;margin-top:4px">'+x.contado+' de '+x.esperado+'</div>' +
-    (x.extra ? '<div style="color:#B45309">⚠️ Este produto não está na nota</div>' : (d > 0 ? '<div style="color:#B45309">⚠️ Já passou da quantidade da nota</div>' : '')) + '</div>' +
+    (x.extra ? '<div style="color:#B45309">⚠️ Este produto não está na nota</div>' : (d > 0 ? '<div style="color:#B45309">⚠️ Já passou da quantidade da nota</div>' : '')) +
+    (x.extra ? '' : (x.foto ? '<div style="color:#15803D;font-size:13px;margin-top:6px">✓ Tem foto</div>' : '<button class="btn sec" id="confFotoBtn" style="height:44px;font-size:14px;margin-top:8px;color:#B45309;border-color:#FDE68A" onclick="confFoto(\''+esc(x.cod)+'\')">📷 Sem foto: tirar agora</button>')) + '</div>' +
     '<button class="btn sec" style="margin-top:8px" onclick="pararCamera();mostrarConfNota()">Ver lista da nota</button>';
 }
 function sairConfNota(){
@@ -1218,6 +1240,102 @@ function balArquivo(enviar){
 function balFechar(reabrir){
   if (!reabrir && !confirm('Confirma que o arquivo já foi importado no Microvix?')) return;
   srv('balancoFechar', PIN, BAL.id, !!reabrir).then(function(info){ BAL.info = info; mostrarBalanco(); }).catch(function(m){ alert(m); });
+}
+
+// ---------- vitrine "Chegou no Galpão" ----------
+var VIT = { dados: null, forn: '', aba: 'escolher', loja: '', qtd: {}, fotos: {}, pedidos: [] };
+var VIT_LOJAS = [['top1','Top Mix 1'],['top2','Top Mix 02'],['rio','Top Disco']];
+function vitLojaFixa(){ return USER.nome === 'Top 1' ? 'top1' : (USER.nome === 'Luciana' || USER.nome === 'top2') ? 'top2' : ''; }
+function vitPodeSeparar(){ return USER.admin || USER.nome === 'Galpão'; }
+function abrirVitrine(){
+  tela('tVit'); VIT.loja = vitLojaFixa() || VIT.loja || guardado('vitLoja') || ''; VIT.qtd = {};
+  document.getElementById('vitConteudo').innerHTML = '<div class="muted" style="padding:16px">Carregando o que chegou…</div>';
+  document.getElementById('vitBarra').style.display = 'none';
+  srv('vitrine', PIN, 15).then(function(r){ VIT.dados = r; vitRender(); }).catch(function(m){ document.getElementById('vitConteudo').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+  if (vitPodeSeparar()) srv('vitrinePedidos', PIN).then(function(l){ VIT.pedidos = l; if (VIT.dados) vitRender(); }).catch(function(){});
+}
+function vitRender(){
+  var el = document.getElementById('vitConteudo'), r = VIT.dados, h = '';
+  if (vitPodeSeparar()) h += '<div class="opcoes" id="vitAbas"><button data-a="escolher" class="'+(VIT.aba==='escolher'?'sel':'')+'">Escolher</button><button data-a="pedidos" class="'+(VIT.aba==='pedidos'?'sel':'')+'">Pedidos das lojas'+(VIT.pedidos.length?' ('+VIT.pedidos.length+')':'')+'</button></div>';
+  if (VIT.aba === 'pedidos') { el.innerHTML = h + vitPedidosHtml(); vitLigar(); document.getElementById('vitBarra').style.display = 'none'; return; }
+  if (!vitLojaFixa()) h += '<label>Pedir para qual loja?</label><div class="opcoes" id="vitLoja">' + VIT_LOJAS.map(function(l){ return '<button data-l="'+l[0]+'" class="'+(VIT.loja===l[0]?'sel':'')+'">'+l[1]+'</button>'; }).join('') + '</div>';
+  var forns = []; r.notas.forEach(function(n){ if (forns.indexOf(n.forn) < 0) forns.push(n.forn); });
+  h += '<div style="display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px" id="vitForn"><button data-f="" class="chip'+(VIT.forn===''?' on':'')+'">Todos</button>' + forns.map(function(f){ return '<button data-f="'+esc(f)+'" class="chip'+(VIT.forn===f?' on':'')+'">'+esc(f)+'</button>'; }).join('') + '</div>';
+  var notas = r.notas.filter(function(n){ return !VIT.forn || n.forn === VIT.forn; });
+  if (!notas.length) h += '<div class="muted" style="padding:16px">Nenhuma nota nos últimos '+r.dias+' dias.</div>';
+  notas.forEach(function(n){
+    h += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 8px;gap:8px"><b style="font-size:15px">'+esc(n.forn)+' · NF '+esc(n.nf)+'</b><span class="muted" style="white-space:nowrap">chegou '+esc(n.data)+'</span></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + n.itens.map(vitCard).join('') + '</div>';
+  });
+  el.innerHTML = h; vitLigar(); vitBarra(); vitCarregarFotos(notas);
+}
+function vitCard(it){
+  var q = VIT.qtd[it.cod] || 0, disp = Math.max(0, it.gal - it.caminho), outros = [];
+  Object.keys(it.ped || {}).forEach(function(l){ var nm = (VIT_LOJAS.filter(function(x){ return x[0] === l; })[0] || [l, l])[1].replace('Top Mix ', 'T').replace('Top Disco', 'Disco'); outros.push(nm + ' ' + it.ped[l]); });
+  var foto = VIT.fotos[it.cod] ? '<img src="data:image/jpeg;base64,'+VIT.fotos[it.cod]+'" alt="" style="max-width:100%;max-height:120px;object-fit:contain">' : (it.foto ? '<span class="muted">…</span>' : '<span class="muted" style="font-size:12px">📷<br>Sem foto ainda</span>');
+  return '<div class="card" style="margin:0;min-width:0;overflow:hidden;padding:10px;border:2px solid '+(q?'#16A34A;background:#F0FDF4':'transparent')+';'+(it.gal<=0?'opacity:.55':'')+'">' +
+    '<div id="vf_'+esc(it.cod)+'" style="height:120px;display:flex;align-items:center;justify-content:center;text-align:center;background:#F9FAFB;border-radius:10px">'+foto+'</div>' +
+    '<div class="muted" style="font-size:11px;margin-top:6px">'+esc(it.cb)+'</div><b style="font-size:14px;line-height:1.2;display:block;min-height:34px">'+esc(it.nome)+'</b>' +
+    (it.pv ? '<div style="font-size:17px;font-weight:800;color:#1D4ED8;margin-top:2px">'+brl(it.pv)+'</div>' : '') +
+    '<div style="font-size:12px">Galpão: <b>'+fmt(it.gal)+' un</b>'+(it.caminho?' <span class="muted">(livre '+fmt(disp)+')</span>':'')+'</div>' +
+    (outros.length ? '<div style="font-size:11px;color:#B45309">Já pediram: '+esc(outros.join(' · '))+'</div>' : '') +
+    (it.gal > 0 ? '<div class="stepper mini" style="margin-top:8px"><button onclick="vitMuda(\''+esc(it.cod)+'\',-1)">−</button><input type="number" inputmode="numeric" value="'+q+'" onchange="vitDefine(\''+esc(it.cod)+'\',this.value)"><button onclick="vitMuda(\''+esc(it.cod)+'\',1)">+</button></div>' : '<div class="muted" style="font-size:12px;margin-top:8px">Sem estoque no Galpão</div>') + '</div>';
+}
+function vitAchar(cod){ var x = null; VIT.dados.notas.forEach(function(n){ n.itens.forEach(function(it){ if (it.cod === cod && !x) x = it; }); }); return x; }
+function vitMuda(cod, n){ vitDefine(cod, (VIT.qtd[cod] || 0) + n); }
+function vitDefine(cod, v){ var it = vitAchar(cod); v = Math.max(0, Math.min(parseInt(v, 10) || 0, it ? it.gal : 0)); if (v) VIT.qtd[cod] = v; else delete VIT.qtd[cod]; var y = window.scrollY; vitRender(); window.scrollTo(0, y); }
+function vitBarra(){
+  var b = document.getElementById('vitBarra'), cods = Object.keys(VIT.qtd);
+  if (!cods.length) { b.style.display = 'none'; return; }
+  var un = cods.reduce(function(s, c){ return s + VIT.qtd[c]; }, 0), nomeLoja = (VIT_LOJAS.filter(function(x){ return x[0] === VIT.loja; })[0] || ['', 'escolha a loja'])[1];
+  b.style.display = 'flex'; b.style.alignItems = 'center'; b.style.gap = '10px';
+  b.innerHTML = '<div style="flex:1;font-size:14px"><b>'+esc(nomeLoja)+'</b><div class="muted">'+cods.length+' produto(s) · '+fmt(un)+' peça(s)</div></div><button class="btn" id="vitEnviar" style="width:auto;margin:0;padding:0 18px;background:#16A34A">Enviar ao Galpão</button>';
+  document.getElementById('vitEnviar').onclick = vitEnviar;
+}
+function vitEnviar(){
+  if (!VIT.loja) { alert('Escolha para qual loja é o pedido.'); return; }
+  var itens = Object.keys(VIT.qtd).map(function(c){ var it = vitAchar(c); return { cod: c, cb: it.cb, nome: it.nome, q: VIT.qtd[c] }; });
+  load(true);
+  srv('vitrinePedir', PIN, VIT.loja, itens).then(function(r){ load(false); VIT.qtd = {}; alert('Pedido enviado ao Galpão: ' + r.itens + ' produto(s), ' + r.pecas + ' peça(s).'); abrirVitrine(); })
+    .catch(function(m){ load(false); alert(m); });
+}
+function vitPedidosHtml(){
+  var l = VIT.pedidos; if (!l.length) return '<div class="muted" style="padding:16px">Nenhum pedido aberto das lojas. 👍</div>';
+  var por = {}; l.forEach(function(p){ (por[p.loja] = por[p.loja] || []).push(p); });
+  return Object.keys(por).map(function(loja){
+    var nm = (VIT_LOJAS.filter(function(x){ return x[0] === loja; })[0] || [loja, loja])[1];
+    return '<div class="card"><b style="font-size:16px">'+esc(nm)+'</b> <span class="muted">· '+por[loja].length+' produto(s)</span>' + por[loja].map(function(p){
+      return '<div style="display:flex;align-items:center;gap:8px;border-top:1px solid #F3F4F6;padding:8px 0"><input type="checkbox" class="vpSel" data-r="'+p.row+'" checked style="width:22px;height:22px">' +
+        '<div style="flex:1;min-width:0"><b style="font-size:13px">'+esc(p.nome)+'</b><div class="muted" style="font-size:11px">'+esc(p.cb)+' · '+esc(p.quem)+' '+esc(p.quando)+'</div></div>' +
+        '<input type="number" inputmode="numeric" class="vpQ" data-r="'+p.row+'" value="'+p.q+'" style="width:58px;height:38px;text-align:center;border:1.5px solid #D1D5DB;border-radius:8px;font-size:16px">' +
+        '<button onclick="vitCancelar('+p.row+')" aria-label="Cancelar pedido" style="border:0;background:none;color:#B91C1C;font-size:20px;padding:4px">×</button></div>'; }).join('') + '</div>';
+  }).join('') + '<button class="btn" style="background:#16A34A" onclick="vitSeparar()">✓ Separar marcados (vai para a planilha)</button>';
+}
+function vitSeparar(){
+  var rows = [], qs = [];
+  document.querySelectorAll('.vpSel').forEach(function(c){ if (c.checked) { rows.push(+c.dataset.r); qs.push(+(document.querySelector('.vpQ[data-r="'+c.dataset.r+'"]').value) || 0); } });
+  if (!rows.length) return;
+  if (!confirm('Lançar ' + rows.length + ' item(ns) na planilha de transferência?')) return;
+  load(true);
+  srv('vitrineSeparar', PIN, rows, qs).then(function(f){ load(false); alert(f.length + ' item(ns) lançados na planilha.'); VIT.aba = 'pedidos'; abrirVitrine(); })
+    .catch(function(m){ load(false); alert(m); });
+}
+function vitCancelar(row){
+  if (!confirm('Cancelar este pedido?')) return;
+  srv('vitrineCancelar', PIN, row).then(function(){ VIT.pedidos = VIT.pedidos.filter(function(p){ return p.row !== row; }); vitRender(); }).catch(function(m){ alert(m); });
+}
+function vitLigar(){
+  document.querySelectorAll('#vitAbas button').forEach(function(b){ b.onclick = function(){ VIT.aba = b.dataset.a; vitRender(); }; });
+  document.querySelectorAll('#vitLoja button').forEach(function(b){ b.onclick = function(){ VIT.loja = b.dataset.l; guardar('vitLoja', VIT.loja); vitRender(); }; });
+  document.querySelectorAll('#vitForn button').forEach(function(b){ b.onclick = function(){ VIT.forn = b.dataset.f; vitRender(); }; });
+}
+function vitCarregarFotos(notas){
+  var falta = [];
+  notas.forEach(function(n){ n.itens.forEach(function(it){ if (it.foto && !VIT.fotos[it.cod] && falta.indexOf(it.cod) < 0) falta.push(it.cod); }); });
+  for (var i = 0; i < falta.length; i += 24) (function(parte){
+    srv('vitrineFotos', PIN, parte).then(function(m){ Object.keys(m).forEach(function(c){ VIT.fotos[c] = m[c];
+      var box = document.getElementById('vf_' + c); if (box) box.innerHTML = '<img src="data:image/jpeg;base64,'+m[c]+'" alt="" style="max-width:100%;max-height:120px;object-fit:contain">'; }); }).catch(function(){});
+  })(falta.slice(i, i + 24));
 }
 
 // ---------- vendas por produto ----------
