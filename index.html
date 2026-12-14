@@ -1255,7 +1255,19 @@ function abrirVitrine(){
   srv('vitrine', PIN, 15).then(function(r){ VIT.dados = r; vitRender(); }).catch(function(m){ document.getElementById('vitConteudo').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
   if (vitPodeSeparar()) srv('vitrinePedidos', PIN).then(function(l){ VIT.pedidos = l; if (VIT.dados) vitRender(); }).catch(function(){});
 }
+var VIT_TIMER = null;
+function vitAtualizar(){
+  if (!document.getElementById('tVit').classList.contains('on')) { clearInterval(VIT_TIMER); VIT_TIMER = null; return; }
+  srv('vitrine', PIN, 15).then(function(r){
+    var antes = JSON.stringify(VIT.qtd); VIT.dados = r;
+    Object.keys(VIT.qtd).forEach(function(c){ var it = vitAchar(c), d = it ? vitDisp(it) : 0; if (VIT.qtd[c] > d) { if (d > 0) VIT.qtd[c] = d; else delete VIT.qtd[c]; } });
+    if (VIT.aba === 'escolher') { var y = window.scrollY; vitRender(); window.scrollTo(0, y); }
+    if (antes !== JSON.stringify(VIT.qtd)) alert('Outra loja acabou de pedir alguns desses produtos. Suas quantidades foram ajustadas ao que sobrou.');
+  }).catch(function(){});
+  if (vitPodeSeparar()) srv('vitrinePedidos', PIN).then(function(l){ VIT.pedidos = l; }).catch(function(){});
+}
 function vitRender(){
+  if (!VIT_TIMER) VIT_TIMER = setInterval(vitAtualizar, 40000);
   var el = document.getElementById('vitConteudo'), r = VIT.dados, h = '';
   if (vitPodeSeparar()) h += '<div class="opcoes" id="vitAbas"><button data-a="escolher" class="'+(VIT.aba==='escolher'?'sel':'')+'">Escolher</button><button data-a="pedidos" class="'+(VIT.aba==='pedidos'?'sel':'')+'">Pedidos das lojas'+(VIT.pedidos.length?' ('+VIT.pedidos.length+')':'')+'</button></div>';
   if (VIT.aba === 'pedidos') { el.innerHTML = h + vitPedidosHtml(); vitLigar(); document.getElementById('vitBarra').style.display = 'none'; return; }
@@ -1271,20 +1283,21 @@ function vitRender(){
   el.innerHTML = h; vitLigar(); vitBarra(); vitCarregarFotos(notas);
 }
 function vitCard(it){
-  var q = VIT.qtd[it.cod] || 0, disp = Math.max(0, it.gal - it.caminho), outros = [];
+  var disp = vitDisp(it), q = Math.min(VIT.qtd[it.cod] || 0, disp), outros = [];
   Object.keys(it.ped || {}).forEach(function(l){ var nm = (VIT_LOJAS.filter(function(x){ return x[0] === l; })[0] || [l, l])[1].replace('Top Mix ', 'T').replace('Top Disco', 'Disco'); outros.push(nm + ' ' + it.ped[l]); });
   var foto = VIT.fotos[it.cod] ? '<img src="data:image/jpeg;base64,'+VIT.fotos[it.cod]+'" alt="" style="max-width:100%;max-height:120px;object-fit:contain">' : (it.foto ? '<span class="muted">…</span>' : '<span class="muted" style="font-size:12px">📷<br>Sem foto ainda</span>');
-  return '<div class="card" style="margin:0;min-width:0;overflow:hidden;padding:10px;border:2px solid '+(q?'#16A34A;background:#F0FDF4':'transparent')+';'+(it.gal<=0?'opacity:.55':'')+'">' +
+  return '<div class="card" style="margin:0;min-width:0;overflow:hidden;padding:10px;border:2px solid '+(q?'#16A34A;background:#F0FDF4':'transparent')+';'+(disp<=0?'opacity:.55':'')+'">' +
     '<div id="vf_'+esc(it.cod)+'" style="height:120px;display:flex;align-items:center;justify-content:center;text-align:center;background:#F9FAFB;border-radius:10px">'+foto+'</div>' +
     '<div class="muted" style="font-size:11px;margin-top:6px">'+esc(it.cb)+'</div><b style="font-size:14px;line-height:1.2;display:block;min-height:34px">'+esc(it.nome)+'</b>' +
     (it.pv ? '<div style="font-size:17px;font-weight:800;color:#1D4ED8;margin-top:2px">'+brl(it.pv)+'</div>' : '') +
-    '<div style="font-size:12px">Galpão: <b>'+fmt(it.gal)+' un</b>'+(it.caminho?' <span class="muted">(livre '+fmt(disp)+')</span>':'')+'</div>' +
+    '<div style="font-size:12px">Disponível: <b>'+fmt(disp)+' un</b></div>' +
     (outros.length ? '<div style="font-size:11px;color:#B45309">Já pediram: '+esc(outros.join(' · '))+'</div>' : '') +
-    (it.gal > 0 ? '<div class="stepper mini" style="margin-top:8px"><button onclick="vitMuda(\''+esc(it.cod)+'\',-1)">−</button><input type="number" inputmode="numeric" value="'+q+'" onchange="vitDefine(\''+esc(it.cod)+'\',this.value)"><button onclick="vitMuda(\''+esc(it.cod)+'\',1)">+</button></div>' : '<div class="muted" style="font-size:12px;margin-top:8px">Sem estoque no Galpão</div>') + '</div>';
+    (disp > 0 ? '<div class="stepper mini" style="margin-top:8px"><button onclick="vitMuda(\''+esc(it.cod)+'\',-1)">−</button><input type="number" inputmode="numeric" value="'+q+'" onchange="vitDefine(\''+esc(it.cod)+'\',this.value)"><button onclick="vitMuda(\''+esc(it.cod)+'\',1)">+</button></div>' : '<div style="font-size:13px;margin-top:8px;color:#B91C1C;font-weight:700;text-align:center;background:#FEF2F2;border-radius:10px;padding:9px 0">Esgotado</div>') + '</div>';
 }
 function vitAchar(cod){ var x = null; VIT.dados.notas.forEach(function(n){ n.itens.forEach(function(it){ if (it.cod === cod && !x) x = it; }); }); return x; }
 function vitMuda(cod, n){ vitDefine(cod, (VIT.qtd[cod] || 0) + n); }
-function vitDefine(cod, v){ var it = vitAchar(cod); v = Math.max(0, Math.min(parseInt(v, 10) || 0, it ? it.gal : 0)); if (v) VIT.qtd[cod] = v; else delete VIT.qtd[cod]; var y = window.scrollY; vitRender(); window.scrollTo(0, y); }
+function vitDisp(it){ return Math.max(0, it.disp !== undefined ? it.disp : it.gal - it.caminho); }
+function vitDefine(cod, v){ var it = vitAchar(cod); v = Math.max(0, Math.min(parseInt(v, 10) || 0, it ? vitDisp(it) : 0)); if (v) VIT.qtd[cod] = v; else delete VIT.qtd[cod]; var y = window.scrollY; vitRender(); window.scrollTo(0, y); }
 function vitBarra(){
   var b = document.getElementById('vitBarra'), cods = Object.keys(VIT.qtd);
   if (!cods.length) { b.style.display = 'none'; return; }
@@ -1297,7 +1310,9 @@ function vitEnviar(){
   if (!VIT.loja) { alert('Escolha para qual loja é o pedido.'); return; }
   var itens = Object.keys(VIT.qtd).map(function(c){ var it = vitAchar(c); return { cod: c, cb: it.cb, nome: it.nome, q: VIT.qtd[c] }; });
   load(true);
-  srv('vitrinePedir', PIN, VIT.loja, itens).then(function(r){ load(false); VIT.qtd = {}; alert('Pedido enviado ao Galpão: ' + r.itens + ' produto(s), ' + r.pecas + ' peça(s).'); abrirVitrine(); })
+  srv('vitrinePedir', PIN, VIT.loja, itens).then(function(r){ load(false); VIT.qtd = {};
+    var aj = (r.ajustes || []).map(function(a){ return '• ' + a.nome + ': pediu ' + a.pediu + ', ficou ' + a.ficou; }).join('\n');
+    alert('Pedido enviado ao Galpão: ' + r.itens + ' produto(s), ' + r.pecas + ' peça(s).' + (aj ? '\n\nOutra loja pediu antes e o estoque não deu para tudo:\n' + aj : '')); abrirVitrine(); })
     .catch(function(m){ load(false); alert(m); });
 }
 function vitPedidosHtml(){
