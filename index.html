@@ -831,14 +831,15 @@ function desfazerUltimo(){
 function abrirPlanilhaQuebra(){ var w = window.open('about:blank'); srv('linkQuebra', PIN).then(function(u){ if (w) w.location = u; else location.href = u; }).catch(function(m){ if (w) w.close(); alert(m); }); }
 // ---------- conferência de nota ----------
 var confNotas = [], confNota = null, confItens = [], confExtras = [], confUlt = {c:'', t:0};
-function abrirConferencia(){
+function abrirConferencia(buscar){
   tela('tConf');
   var el = document.getElementById('confLista');
-  el.innerHTML = '<div class="muted">Carregando notas dos últimos 30 dias…</div>';
-  srv('conferenciaNotas', PIN).then(function(l){
+  el.innerHTML = '<div class="muted">'+(buscar ? 'Buscando na Linx as notas que acabaram de entrar… pode levar até 1 minuto.' : 'Carregando notas dos últimos 30 dias…')+'</div>';
+  (buscar ? srv('conferenciaAtualizar', PIN).then(function(r){ return r.notas; }) : srv('conferenciaNotas', PIN)).then(function(l){
     confNotas = l;
-    if (!l.length) { el.innerHTML = '<div class="card">Nenhuma nota de compra nos últimos 30 dias.</div>'; return; }
-    el.innerHTML = '<div class="muted" style="margin:0 4px">Escolha a nota que chegou. Notas lançadas no Microvix aparecem aqui em até 1 hora.</div>' +
+    if (!l.length) { el.innerHTML = '<button class="btn sec" style="height:46px;font-size:15px" onclick="abrirConferencia(true)">🔄 Buscar notas novas</button><div class="card">Nenhuma nota de compra nos últimos 30 dias.</div>'; return; }
+    el.innerHTML = '<button class="btn sec" style="height:46px;font-size:15px;margin-top:0" onclick="abrirConferencia(true)">🔄 Buscar notas novas (acabaram de entrar)</button>' +
+      '<div class="muted" style="margin:0 4px">Escolha a nota que chegou. Não achou? Toque em "Buscar notas novas".</div>' +
       l.map(function(n, i){
         return '<button class="card" data-i="'+i+'" style="border:1.5px solid '+(n.conferida?'#BBF7D0':'#E5E7EB')+';'+(n.conferida?'background:#F0FDF4;':'')+'text-align:left;width:100%;font-size:15px">' +
           '<div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(n.fornecedor)+'</b><span class="muted">'+esc(n.data)+'</span></div>' +
