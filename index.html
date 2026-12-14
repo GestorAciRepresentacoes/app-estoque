@@ -879,8 +879,18 @@ function mostrarConfNota(){
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="muted">Nota: <b style="color:#111827">'+fmt(x.esperado)+'</b></span>' +
       '<div class="stepper" style="width:150px"><button onclick="confSomar('+i+',-1)">−</button><input type="number" inputmode="numeric" value="'+x.contado+'" onchange="confDigitou('+i+',this.value)"><button onclick="confSomar('+i+',1)">+</button></div></div></div>';
   });
+  if (confItens.some(function(x){ return x.contado === 0; })) h += '<button class="btn sec" style="height:46px;font-size:14px;color:#15803D;border-color:#BBF7D0" onclick="confTudoNota()">✓ Marcar "veio tudo" nos que ainda estão em 0</button>';
   h += '<button class="btn" style="height:56px;font-size:17px" onclick="salvarConf()">Concluir conferência</button><div id="confMsg"></div>';
   document.getElementById('confItens').innerHTML = h;
+}
+function confAcha(cod){ return confItens.filter(function(i){ return i.cod === cod; })[0] || confExtras.filter(function(i){ return i.cod === cod; })[0]; }
+function confTudo(cod){ var x = confAcha(cod); if (!x) return; x.contado = x.esperado; confUlt = {c:'', t:0}; confCartao(x); }
+function confQtd(cod){ var x = confAcha(cod); if (!x) return; var v = prompt('Quantas peças de "' + x.nome + '" vieram?', x.contado); if (v === null) return; x.contado = Math.max(0, parseInt(v, 10) || 0); confCartao(x); }
+function confCartao(x){
+  var d = x.contado - x.esperado, cor = d === 0 ? '#10B981' : '#F59E0B';
+  document.getElementById('scanErro').innerHTML = '<div class="card" style="margin-top:8px;border:2px solid '+cor+'"><b>'+esc(x.nome)+'</b><div style="font-size:22px;font-weight:700;margin-top:4px">'+x.contado+' de '+x.esperado+'</div>' +
+    (d === 0 ? '<div style="color:#15803D">✓ Quantidade certa</div>' : (d > 0 ? '<div style="color:#B45309">⚠️ Passou '+d+' da nota</div>' : '<div style="color:#B91C1C">Faltam '+(-d)+'</div>')) +
+    '<div class="muted" style="margin-top:4px">Bipe o próximo produto.</div></div><button class="btn sec" style="margin-top:8px" onclick="pararCamera();mostrarConfNota()">Ver lista da nota</button>';
 }
 function confFoto(cod){
   if (typeof FOTO === 'undefined') return;
@@ -891,6 +901,7 @@ function confFoto(cod){
   if (document.getElementById('tScan').classList.contains('on')) pararCamera();
   document.getElementById('fotoProdInput').click();
 }
+function confTudoNota(){ if (!confirm('Marcar a quantidade da nota em todos os produtos que ainda estão em 0?')) return; confItens.forEach(function(x){ if (x.contado === 0) x.contado = x.esperado; }); mostrarConfNota(); }
 function confItem(i){ return i < confItens.length ? confItens[i] : confExtras[i - confItens.length]; }
 function confSomar(i, n){ var x = confItem(i); x.contado = Math.max(0, x.contado + n); mostrarConfNota(); }
 function confDigitou(i, v){ confItem(i).contado = Math.max(0, parseInt(v, 10) || 0); mostrarConfNota(); }
@@ -906,6 +917,8 @@ function confLido(cb){
   var d = x.contado - x.esperado;
   msg.innerHTML = '<div class="card" style="margin-top:8px;border:2px solid '+(x.extra?'#F59E0B':(d>0?'#F59E0B':'#10B981'))+'"><b>'+esc(x.nome)+'</b><div style="font-size:22px;font-weight:700;margin-top:4px">'+x.contado+' de '+x.esperado+'</div>' +
     (x.extra ? '<div style="color:#B45309">⚠️ Este produto não está na nota</div>' : (d > 0 ? '<div style="color:#B45309">⚠️ Já passou da quantidade da nota</div>' : '')) +
+    '<div style="display:flex;gap:6px;margin-top:8px">' + (x.esperado > 0 && x.contado !== x.esperado ? '<button class="btn sec" style="flex:1;height:44px;font-size:14px;margin:0;color:#15803D;border-color:#BBF7D0" onclick="confTudo(\''+esc(x.cod)+'\')">✓ Veio tudo ('+x.esperado+')</button>' : '') +
+      '<button class="btn sec" style="flex:1;height:44px;font-size:14px;margin:0" onclick="confQtd(\''+esc(x.cod)+'\')">✏️ Digitar quantidade</button></div>' +
     (x.extra ? '' : (x.foto ? '<div style="color:#15803D;font-size:13px;margin-top:6px">✓ Tem foto</div>' : '<button class="btn sec" id="confFotoBtn" style="height:44px;font-size:14px;margin-top:8px;color:#B45309;border-color:#FDE68A" onclick="confFoto(\''+esc(x.cod)+'\')">📷 Sem foto: tirar agora</button>')) + '</div>' +
     '<button class="btn sec" style="margin-top:8px" onclick="pararCamera();mostrarConfNota()">Ver lista da nota</button>';
 }
