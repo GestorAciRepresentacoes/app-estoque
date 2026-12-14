@@ -855,12 +855,21 @@ function abrirConfNota(n){
   tela('tConfN');
   document.getElementById('confItens').innerHTML = '<div class="muted">Carregando itens da nota…</div>';
   srv('conferenciaItens', PIN, n.loja, n.nf, n.forn).then(function(it){
-    confItens = it.map(function(x){ x.contado = 0; return x; });
+    var salvo = null; try { salvo = JSON.parse(guardado(confChave()) || 'null'); } catch (e) {}
+    confItens = it.map(function(x){ x.contado = salvo && salvo.c[x.cod] ? salvo.c[x.cod] : 0; return x; });
+    if (salvo && salvo.e) confExtras = salvo.e;
     mostrarConfNota();
+    if (salvo) { var t = confItens.concat(confExtras).reduce(function(s, x){ return s + x.contado; }, 0); if (t) document.getElementById('confMsg').innerHTML = '<div class="sug ok">Contagem recuperada: '+fmt(t)+' peça(s) já contadas em '+esc(salvo.em)+'.</div>'; }
   }).catch(function(m){ document.getElementById('confItens').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
 }
+function confChave(){ return 'conf_' + confNota.loja + '|' + confNota.nf + '|' + confNota.forn; }
+function confGuardar(){
+  if (!confNota) return;
+  var c = {}, tem = false; confItens.forEach(function(x){ if (x.contado) { c[x.cod] = x.contado; tem = true; } });
+  try { if (tem || confExtras.length) guardar(confChave(), JSON.stringify({ c: c, e: confExtras, em: new Date().toLocaleString('pt-BR').slice(0, 17) })); } catch (e) {}
+}
 function mostrarConfNota(){
-  tela('tConfN');
+  tela('tConfN'); confGuardar();
   var n = confNota, todos = confItens.concat(confExtras);
   var esp = confItens.reduce(function(s,x){ return s + x.esperado; }, 0), cont = todos.reduce(function(s,x){ return s + x.contado; }, 0);
   var ok = todos.filter(function(x){ return x.contado === x.esperado; }).length;
@@ -887,6 +896,7 @@ function confAcha(cod){ return confItens.filter(function(i){ return i.cod === co
 function confTudo(cod){ var x = confAcha(cod); if (!x) return; x.contado = x.esperado; confUlt = {c:'', t:0}; confCartao(x); }
 function confQtd(cod){ var x = confAcha(cod); if (!x) return; var v = prompt('Quantas peças de "' + x.nome + '" vieram?', x.contado); if (v === null) return; x.contado = Math.max(0, parseInt(v, 10) || 0); confCartao(x); }
 function confCartao(x){
+  confGuardar();
   var d = x.contado - x.esperado, cor = d === 0 ? '#10B981' : '#F59E0B';
   document.getElementById('scanErro').innerHTML = '<div class="card" style="margin-top:8px;border:2px solid '+cor+'"><b>'+esc(x.nome)+'</b><div style="font-size:22px;font-weight:700;margin-top:4px">'+x.contado+' de '+x.esperado+'</div>' +
     (d === 0 ? '<div style="color:#15803D">✓ Quantidade certa</div>' : (d > 0 ? '<div style="color:#B45309">⚠️ Passou '+d+' da nota</div>' : '<div style="color:#B91C1C">Faltam '+(-d)+'</div>')) +
@@ -913,7 +923,7 @@ function confLido(cb){
   var msg = document.getElementById('scanErro');
   if (!x) { x = { cod: cb, nome: 'Código ' + cb, esperado: 0, contado: 0, cbs: [cb], extra: true }; confExtras.push(x); bip(); if (navigator.vibrate) navigator.vibrate([80,60,80]); }
   else bip();
-  x.contado++;
+  x.contado++; confGuardar();
   var d = x.contado - x.esperado;
   msg.innerHTML = '<div class="card" style="margin-top:8px;border:2px solid '+(x.extra?'#F59E0B':(d>0?'#F59E0B':'#10B981'))+'"><b>'+esc(x.nome)+'</b><div style="font-size:22px;font-weight:700;margin-top:4px">'+x.contado+' de '+x.esperado+'</div>' +
     (x.extra ? '<div style="color:#B45309">⚠️ Este produto não está na nota</div>' : (d > 0 ? '<div style="color:#B45309">⚠️ Já passou da quantidade da nota</div>' : '')) +
@@ -923,7 +933,7 @@ function confLido(cb){
     '<button class="btn sec" style="margin-top:8px" onclick="pararCamera();mostrarConfNota()">Ver lista da nota</button>';
 }
 function sairConfNota(){
-  if (confItens.concat(confExtras).some(function(x){ return x.contado > 0; }) && !confirm('Sair sem concluir? A contagem será perdida.')) return;
+  confGuardar();   // a contagem fica salva neste celular; ao abrir a nota de novo, continua de onde parou
   abrirConferencia();
 }
 function salvarConf(){
@@ -933,6 +943,7 @@ function salvarConf(){
   load(true);
   srv('salvarConferencia', PIN, confNota.loja, confNota.nf, confNota.fornecedor, todos.map(function(x){ return {cod:x.cod, nome:x.nome, esperado:x.esperado, contado:x.contado}; })).then(function(r){
     load(false);
+    try { localStorage.removeItem(confChave()); } catch (e) {}
     confItens = []; confExtras = [];
     document.getElementById('confItens').innerHTML = '<div class="card" style="text-align:center;padding:28px 16px"><div class="ok">'+(r.divergencias?'!':'✓')+'</div>' +
       '<h2 style="margin:12px 0 6px">'+(r.divergencias ? r.divergencias + ' divergência(s)' : 'Tudo certo com a nota')+'</h2>' +
