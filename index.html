@@ -447,7 +447,7 @@ function irPainel(){
   document.getElementById('linkQuebra').style.display = 'none';
   document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
   ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
-  if (USER.nome === 'Top 1' || USER.nome === 'top2' || USER.nome === 'Luciana') document.getElementById('tileSemV').style.display = '';
+  if (USER.nome === 'Top 1' || USER.nome === 'top2' || USER.nome === 'Luciana' || USER.nome === 'Supervisor') document.getElementById('tileSemV').style.display = '';
   var cp = document.getElementById('cardPed');
   cp.style.display = vitPodeSeparar() ? 'flex' : 'none';
   if (vitPodeSeparar()) srv('vitrinePedidos', PIN).then(function(l){
@@ -1286,7 +1286,7 @@ function balFechar(reabrir){
 // ---------- vitrine "Chegou no Galpão" ----------
 var VIT = { dados: null, forn: '', aba: 'escolher', loja: '', qtd: {}, fotos: {}, pedidos: [] };
 var VIT_LOJAS = [['top1','Top Mix 1'],['top2','Top Mix 02'],['rio','Top Disco']];
-function vitLojaFixa(){ return USER.loja || ({ 'Top 1': 'top1', 'Luciana': 'top1', 'top2': 'top2', 'Isaías': 'rio' })[USER.nome] || ''; }
+function vitLojaFixa(){ return USER.loja || ({ 'Top 1': 'top1', 'Luciana': 'top1', 'top2': 'top2', 'Supervisor': 'top2', 'Isaías': 'rio' })[USER.nome] || ''; }
 function vitPodeSeparar(){ return USER.admin || USER.nome === 'Galpão'; }
 function abrirVitrine(){
   tela('tVit'); VIT.loja = vitLojaFixa() || VIT.loja || guardado('vitLoja') || ''; VIT.qtd = {};
