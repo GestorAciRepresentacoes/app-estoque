@@ -1454,19 +1454,38 @@ function pedCancelar(id){
   Promise.all(it.map(function(x){ return srv('vitrineCancelar', PIN, x.row); })).then(function(){ abrirPedidos(); }).catch(function(m){ alert(m); abrirPedidos(); });
 }
 // reservar pela Consulta
-function reservarProduto(){
+var RES = { loja: '', q: 1 };
+function reservarProduto(){   // abre o painel de reserva: loja + quantidade
   if (!produto) return;
-  var loja = vitLojaFixa();
-  if (!loja) { var esc1 = prompt('Reservar para qual loja?\n1 = Top Mix 1\n2 = Top Mix 02\n3 = Top Disco', '1'); if (esc1 === null) return; loja = ({ '1': 'top1', '2': 'top2', '3': 'rio' })[String(esc1).trim()]; if (!loja) return; }
+  RES.loja = vitLojaFixa() || RES.loja || ''; RES.q = 1;
+  resDesenhar();
+  var el = document.getElementById('reservaMsg'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function resDesenhar(){
   var gal = produto.lojas[0] ? produto.lojas[0].qtd : 0;
-  var q = prompt('Quantas peças reservar para ' + pedNomeLoja(loja) + '?\n(Galpão tem ' + gal + ' no sistema)', ''); if (q === null) return;
-  q = parseInt(q, 10); if (!(q > 0)) return;
+  var h = '<div class="card" style="display:flex;flex-direction:column;gap:12px;border:1.5px solid #86EFAC">';
+  h += '<b>📦 Reservar do Galpão</b><div class="muted">Galpão tem '+fmt(gal)+' no sistema</div>';
+  if (!vitLojaFixa()) h += '<label>Para qual loja?</label><div class="opcoes">' + VIT_LOJAS.map(function(l){ return '<button class="'+(RES.loja===l[0]?'sel':'')+'" onclick="RES.loja=\''+l[0]+'\';resDesenhar()">'+l[1]+'</button>'; }).join('') + '</div>';
+  else h += '<div>Para: <b>'+esc(pedNomeLoja(RES.loja))+'</b></div>';
+  h += '<label>Quantas peças?</label><div style="display:flex;align-items:center;gap:10px">' +
+    '<button class="btn sec" style="width:56px;flex:0 0 56px;height:52px;font-size:26px;padding:0" onclick="resQ(-1)">−</button>' +
+    '<input id="resQtd" type="number" inputmode="numeric" min="1" value="'+RES.q+'" oninput="RES.q=parseInt(this.value,10)||0" style="flex:1;min-width:0;width:0;height:52px;font-size:22px;text-align:center;font-weight:700">' +
+    '<button class="btn sec" style="width:56px;flex:0 0 56px;height:52px;font-size:26px;padding:0" onclick="resQ(1)">+</button></div>';
+  h += '<div class="linha"><button class="btn sec" style="height:50px" onclick="document.getElementById(\'reservaMsg\').innerHTML=\'\'">Cancelar</button>' +
+    '<button class="btn" style="height:50px;background:#16A34A" onclick="resConfirmar()">Reservar</button></div><div id="resErro"></div></div>';
+  document.getElementById('reservaMsg').innerHTML = h;
+}
+function resQ(d){ RES.q = Math.max(1, (parseInt(document.getElementById('resQtd').value, 10) || 0) + d); document.getElementById('resQtd').value = RES.q; }
+function resConfirmar(){
+  var loja = RES.loja, q = parseInt(document.getElementById('resQtd').value, 10);
+  if (!loja) { document.getElementById('resErro').innerHTML = '<div class="erro">Escolha a loja.</div>'; return; }
+  if (!(q > 0)) { document.getElementById('resErro').innerHTML = '<div class="erro">Coloque a quantidade.</div>'; return; }
   load(true);
   srv('vitrinePedir', PIN, loja, [{ cod: produto.codProduto, cb: produto.codBarra, nome: produto.nome, q: q }], 'Consulta').then(function(r){
     load(false);
     var aj = (r.ajustes || [])[0];
     document.getElementById('reservaMsg').innerHTML = '<div class="sug ok">📦 Reservado: '+fmt(r.pecas)+' peça(s) para '+esc(pedNomeLoja(loja))+'. Aguardando o Galpão separar.'+(aj ? ' (Você pediu '+aj.pediu+', só tinha '+aj.ficou+' disponível.)' : '')+'</div>';
-  }).catch(function(m){ load(false); document.getElementById('reservaMsg').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+  }).catch(function(m){ load(false); document.getElementById('resErro').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
 }
 
 // ---------- vendas por produto ----------
