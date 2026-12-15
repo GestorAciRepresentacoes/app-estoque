@@ -303,7 +303,7 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="conteudo">
     <div class="card" style="display:flex;gap:8px;align-items:center"><input type="date" id="vpDia" class="campo" style="margin:0;flex:1"><button class="btn" style="width:auto;margin:0;padding:0 16px" onclick="carregarVP()">Ver</button></div>
     <div class="opcoes" id="vpLoja"><button data-l="" class="sel">As duas</button><button data-l="top1">Top Mix 1</button><button data-l="top2">Top Mix 02</button></div>
-    <input class="campo" id="vpFiltro" placeholder="Filtrar por nome ou código" oninput="mostrarVP()">
+    <input class="campo" id="vpFiltro" placeholder="Filtrar por nome, código ou fornecedor" oninput="mostrarVP()">
     <div id="vpRes"></div>
   </div>
 </section>
@@ -1394,7 +1394,7 @@ function carregarVP(){
 function mostrarVP(){
   var r = VP.dados, el = document.getElementById('vpRes'); if (!r) return;
   var f = document.getElementById('vpFiltro').value.trim().toLowerCase(), L = VP.loja;
-  var lista = r.itens.filter(function(x){ return (!L || x[L] > 0) && (!f || x.nome.toLowerCase().indexOf(f) >= 0 || String(x.cb).indexOf(f) >= 0 || String(x.cod).indexOf(f) >= 0); });
+  var lista = r.itens.filter(function(x){ return (!L || x[L] > 0) && (!f || x.nome.toLowerCase().indexOf(f) >= 0 || String(x.cb).indexOf(f) >= 0 || String(x.cod).indexOf(f) >= 0 || String(x.forn || '').toLowerCase().indexOf(f) >= 0); });
   if (L) lista = lista.slice().sort(function(a, b){ return b[L] - a[L]; });
   var t1 = r.tot.top1, t2 = r.tot.top2;
   var h = '<div class="card" style="display:flex;gap:8px;text-align:center">' +
@@ -1405,7 +1405,8 @@ function mostrarVP(){
   h += lista.map(function(x){
     var q = L ? x[L] : x.q, v = L ? (L === 'top1' ? x.v1 : x.v2) : x.v;
     return '<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><b style="font-size:14px">'+esc(x.nome)+'</b>' +
-      '<div class="muted" style="font-size:12px">'+esc(x.cb || x.cod)+(L ? '' : ' · T1 '+fmt(x.top1)+' · T02 '+fmt(x.top2))+'</div></div>' +
+      '<div class="muted" style="font-size:12px">'+esc(x.cb || x.cod)+(L ? '' : ' · T1 '+fmt(x.top1)+' · T02 '+fmt(x.top2))+'</div>' +
+      (x.forn ? '<div style="font-size:10px;color:#9CA3AF;text-transform:uppercase;letter-spacing:.3px;margin-top:1px">'+esc(x.forn)+'</div>' : '') + '</div>' +
       '<div style="text-align:right;white-space:nowrap"><b style="font-size:18px">'+fmt(q)+'</b><div class="muted" style="font-size:12px">'+brl(v)+'</div></div></div>';
   }).join('');
   el.innerHTML = h;
