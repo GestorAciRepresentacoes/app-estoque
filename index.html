@@ -107,7 +107,7 @@ label{font-size:13px;font-weight:600;color:#374151}
       <button class="chip" style="border:0;color:#E5E7EB" onclick="sair()">👤 <span id="nomeUser"></span> · sair</button>
     </div>
     <h1>Painel</h1>
-    <div style="color:#D1D5DB;font-size:14px">O que você quer fazer?</div>
+    <div style="color:#D1D5DB;font-size:14px" id="setorTxt">O que você quer fazer?</div>
   </div>
   <div class="conteudo">
     <div class="tiles">
@@ -447,7 +447,11 @@ function irPainel(){
   document.getElementById('linkQuebra').style.display = 'none';
   document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
   ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
-  if (USER.nome === 'Top 1' || USER.nome === 'top2' || USER.nome === 'Luciana' || USER.nome === 'Supervisor') document.getElementById('tileSemV').style.display = '';
+  var setor = document.getElementById('setorTxt');
+  if (perfilLoja()) {   // acesso Supervisor: só Consultar, Quebra, Chegou no Galpão e Lista escolar
+    ['tileTransf', 'tileBal', 'tileConf', 'tileVendas', 'tileSemV', 'tileRel', 'cardPend'].forEach(function(id){ document.getElementById(id).style.display = 'none'; });
+    setor.textContent = 'Acesso Supervisor · ' + pedNomeLoja(vitLojaFixa());
+  } else setor.textContent = (USER.admin || USER.dono) ? 'Acesso Gerência · acesso total' : 'O que você quer fazer?';
   var cp = document.getElementById('cardPed');
   cp.style.display = vitPodeSeparar() ? 'flex' : 'none';
   if (vitPodeSeparar()) srv('vitrinePedidos', PIN).then(function(l){
@@ -463,7 +467,7 @@ function irPainel(){
     document.getElementById('adminTxt').textContent = n || b.travado ? 'Tem acesso esperando você' : b.aprovados.length + ' celular(es) aprovado(s) · ' + b.errosHoje + ' erro(s) de PIN hoje';
     ca.style.borderColor = (n || b.travado) ? '#F87171' : '#E5E7EB';
   }).catch(function(){});
-  srv('pendentes', PIN).then(function(p){
+  if (!perfilLoja()) srv('pendentes', PIN).then(function(p){
     var tot = p.top1 + p.top2 + p.rio;
     document.getElementById('pendTot').textContent = tot + (tot===1?' item':' itens');
     document.getElementById('pendTxt').textContent = 'Top Mix 1: '+p.top1+' · Top Mix 02: '+p.top2+' · Top Disco: '+p.rio;
@@ -1286,6 +1290,8 @@ function balFechar(reabrir){
 // ---------- vitrine "Chegou no Galpão" ----------
 var VIT = { dados: null, forn: '', aba: 'escolher', loja: '', qtd: {}, fotos: {}, pedidos: [] };
 var VIT_LOJAS = [['top1','Top Mix 1'],['top2','Top Mix 02'],['rio','Top Disco']];
+// Acesso Supervisor: loja fixa e sem perfil gerencial (Top 1, Luciana, top2, Supervisor)
+function perfilLoja(){ return !USER.admin && !USER.dono && !!vitLojaFixa(); }
 function vitLojaFixa(){ return USER.loja || ({ 'Top 1': 'top1', 'Luciana': 'top1', 'top2': 'top2', 'Supervisor': 'top2', 'Isaías': 'rio' })[USER.nome] || ''; }
 function vitPodeSeparar(){ return USER.admin || USER.nome === 'Galpão'; }
 function abrirVitrine(){
