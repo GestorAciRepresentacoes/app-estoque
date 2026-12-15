@@ -161,6 +161,10 @@ label{font-size:13px;font-weight:600;color:#374151}
       <div class="linha"><button class="btn" style="height:46px" onclick="ativarBio()">Ativar</button><button class="btn sec" style="height:46px" onclick="recusarBio()">Agora não</button></div>
     </div>
     <button class="card" id="linkQuebra" style="display:none;border:1.5px solid #E5E7EB;text-align:left;width:100%;font-size:15px" onclick="abrirPlanilhaQuebra()"><b>📋 Planilha de quebras</b><div class="muted">Ver todas as quebras e o resumo do mês</div></button>
+    <button class="card" id="cardPed" onclick="abrirPedidos()" style="display:none;justify-content:space-between;align-items:center;width:100%;text-align:left;border:1.5px solid #E5E7EB;font-size:15px;color:#111827">
+      <div><div style="font-weight:600">📦 Pedidos das lojas ›</div><div class="muted" id="pedTxt">carregando…</div></div>
+      <span class="tag" style="background:#F0FDF4;color:#15803D;font-size:13px;padding:6px 12px" id="pedTot">–</span>
+    </button>
     <button class="card" id="cardPend" onclick="abrirTransfAut()" style="display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:1.5px solid #E5E7EB;font-size:15px;color:#111827">
       <div><div style="font-weight:600">Pendentes de transferir ›</div><div class="muted" id="pendTxt">carregando…</div></div>
       <span class="tag" style="background:#EFF6FF;color:#1D4ED8;font-size:13px;padding:6px 12px" id="pendTot">–</span>
@@ -297,6 +301,10 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Chegou no Galpão</h1></div>
   <div class="conteudo" id="vitConteudo" style="padding-bottom:110px"></div>
   <div id="vitBarra" style="display:none;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E5E7EB;padding:12px 16px;z-index:20;max-width:600px;margin:0 auto"></div>
+</section>
+<section id="tPed" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Pedidos das lojas</h1></div>
+  <div class="conteudo" id="pedConteudo"></div>
 </section>
 <section id="tVP" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>Vendas por produto</h1></div>
@@ -440,6 +448,13 @@ function irPainel(){
   document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
   ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
   if (USER.nome === 'Top 1' || USER.nome === 'top2' || USER.nome === 'Luciana') document.getElementById('tileSemV').style.display = '';
+  var cp = document.getElementById('cardPed');
+  cp.style.display = vitPodeSeparar() ? 'flex' : 'none';
+  if (vitPodeSeparar()) srv('vitrinePedidos', PIN).then(function(l){
+    var ids = {}; l.forEach(function(p){ ids[p.id] = 1; }); var n = Object.keys(ids).length;
+    document.getElementById('pedTot').textContent = n; document.getElementById('pedTxt').textContent = n ? n + ' pedido(s) esperando separação' : 'Nenhum pedido esperando';
+    cp.style.borderColor = n ? '#86EFAC' : '#E5E7EB';
+  }).catch(function(){});
   var ca = document.getElementById('cardAdmin');
   ca.style.display = (USER.dono || USER.libera) ? 'flex' : 'none';
   if (USER.dono || USER.libera) srv('bloqueios', PIN).then(function(b){
@@ -581,6 +596,7 @@ function mostrarProduto(){
     (modo === 'transferir' ? '' : '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+(p.offline?'—':brl(p.precoVenda))+'</div>'+
     (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : ''))+'</div></div>'+
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+(p.total===null?'—':fmt(p.total))+'</b></span></div>'+lojas+'</div>';
+  if (modo === 'consultar' && USER.so !== 'consulta' && USER.nome !== 'Galpão' && !p.offline && p.lojas[0] && p.lojas[0].qtd > 0) html += '<button class="btn" style="background:#16A34A;height:50px" onclick="reservarProduto()">📦 Reservar para '+(vitLojaFixa() ? esc(pedNomeLoja(vitLojaFixa())) : 'uma loja')+'</button><div id="reservaMsg"></div>';
   if (modo !== 'quebra' && modo !== 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>' + cardGiro() + cardReposicao() + cardCompra();
   if (modo === 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>';
   if (modo === 'quebra') html += formQuebra();
@@ -1270,7 +1286,7 @@ function balFechar(reabrir){
 // ---------- vitrine "Chegou no Galpão" ----------
 var VIT = { dados: null, forn: '', aba: 'escolher', loja: '', qtd: {}, fotos: {}, pedidos: [] };
 var VIT_LOJAS = [['top1','Top Mix 1'],['top2','Top Mix 02'],['rio','Top Disco']];
-function vitLojaFixa(){ return USER.nome === 'Top 1' ? 'top1' : (USER.nome === 'Luciana' || USER.nome === 'top2') ? 'top2' : ''; }
+function vitLojaFixa(){ return USER.loja || ({ 'Top 1': 'top1', 'Luciana': 'top1', 'top2': 'top2', 'Isaías': 'rio' })[USER.nome] || ''; }
 function vitPodeSeparar(){ return USER.admin || USER.nome === 'Galpão'; }
 function abrirVitrine(){
   tela('tVit'); VIT.loja = vitLojaFixa() || VIT.loja || guardado('vitLoja') || ''; VIT.qtd = {};
@@ -1294,7 +1310,7 @@ function vitRender(){
   if (!VIT_TIMER) VIT_TIMER = setInterval(vitAtualizar, 40000);
   var el = document.getElementById('vitConteudo'), r = VIT.dados, h = '';
   if (vitPodeSeparar()) h += '<div class="opcoes" id="vitAbas"><button data-a="escolher" class="'+(VIT.aba==='escolher'?'sel':'')+'">Escolher</button><button data-a="pedidos" class="'+(VIT.aba==='pedidos'?'sel':'')+'">Pedidos das lojas'+(VIT.pedidos.length?' ('+VIT.pedidos.length+')':'')+'</button></div>';
-  if (VIT.aba === 'pedidos') { el.innerHTML = h + vitPedidosHtml(); vitLigar(); document.getElementById('vitBarra').style.display = 'none'; return; }
+  if (VIT.aba === 'pedidos') { VIT.aba = 'escolher'; abrirPedidos(); return; }
   if (!vitLojaFixa()) h += '<label>Pedir para qual loja?</label><div class="opcoes" id="vitLoja">' + VIT_LOJAS.map(function(l){ return '<button data-l="'+l[0]+'" class="'+(VIT.loja===l[0]?'sel':'')+'">'+l[1]+'</button>'; }).join('') + '</div>';
   var forns = []; r.notas.forEach(function(n){ if (forns.indexOf(n.forn) < 0) forns.push(n.forn); });
   h += '<div style="display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px" id="vitForn"><button data-f="" class="chip'+(VIT.forn===''?' on':'')+'">Todos</button>' + forns.map(function(f){ return '<button data-f="'+esc(f)+'" class="chip'+(VIT.forn===f?' on':'')+'">'+esc(f)+'</button>'; }).join('') + '</div>';
@@ -1376,6 +1392,75 @@ function vitCarregarFotos(notas){
     srv('vitrineFotos', PIN, parte).then(function(m){ Object.keys(m).forEach(function(c){ VIT.fotos[c] = m[c];
       var box = document.getElementById('vf_' + c); if (box) box.innerHTML = '<img src="data:image/jpeg;base64,'+m[c]+'" alt="" style="max-width:100%;max-height:120px;object-fit:contain">'; }); }).catch(function(){});
   })(falta.slice(i, i + 24));
+}
+
+// ---------- pedidos das lojas (Galpão separa: OK / Esgotou / Enviar) ----------
+var PED = [];
+function abrirPedidos(){
+  tela('tPed');
+  var el = document.getElementById('pedConteudo'); el.innerHTML = '<div class="muted" style="padding:16px">Carregando pedidos…</div>';
+  srv('vitrinePedidos', PIN).then(function(l){ PED = l; pedRender(); }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function pedNomeLoja(l){ return (VIT_LOJAS.filter(function(x){ return x[0] === l; })[0] || [l, l])[1]; }
+function pedRender(){
+  var el = document.getElementById('pedConteudo');
+  if (!PED.length) { el.innerHTML = '<div class="card" style="text-align:center;padding:24px">Nenhum pedido esperando. 👍</div>'; return; }
+  var grupos = {}, ordem = [];
+  PED.forEach(function(p){ if (!grupos[p.id]) { grupos[p.id] = []; ordem.push(p.id); } grupos[p.id].push(p); });
+  el.innerHTML = '<div class="muted" style="margin:0 4px 8px">Pegue na prateleira e toque em ✓ OK. Se a quantidade for outra, corrija o número antes. Se não achar, toque em Esgotou.</div>' + ordem.map(function(id){
+    var it = grupos[id], p0 = it[0], feitos = it.filter(function(x){ return x.marca; }).length, tudo = feitos === it.length;
+    return '<div class="card" style="border:2px solid '+(tudo?'#16A34A':'#E5E7EB')+'">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:17px">'+esc(pedNomeLoja(p0.loja))+'</b><span class="muted" style="font-size:12px">'+feitos+'/'+it.length+' feitos</span></div>' +
+      '<div class="muted" style="font-size:12px;margin-bottom:6px">'+esc(p0.quem)+' · '+esc(p0.quando)+' · via '+esc(p0.origem)+'</div>' +
+      it.map(function(x){
+        var ok = x.marca.indexOf('OK') === 0, esg = x.marca.indexOf('ESGOTOU') === 0;
+        return '<div style="border-top:1px solid #F3F4F6;padding:10px 0;'+(ok?'background:#F0FDF4;':esg?'background:#FEF2F2;':'')+'">' +
+          '<div style="font-size:14px;font-weight:700;'+(ok||esg?'text-decoration:line-through;color:#6B7280':'')+'">'+esc(x.nome)+'</div><div class="muted" style="font-size:11px">'+esc(x.cb)+(x.marca ? ' · '+esc(x.marca) : '')+'</div>' +
+          (x.marca ? '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><b style="color:'+(ok?'#15803D':'#B91C1C')+'">'+(ok ? '✓ '+fmt(x.q)+' pegos' : 'Esgotou')+'</b><button onclick="pedMarcar('+x.row+',\'\')" style="border:0;background:none;color:#1D4ED8;font-size:13px">desfazer</button></div>' :
+          '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="number" inputmode="numeric" id="pq_'+x.row+'" value="'+x.q+'" onfocus="this.select()" style="width:70px;height:44px;text-align:center;border:1.5px solid #D1D5DB;border-radius:10px;font-size:18px;font-weight:700">' +
+          '<button onclick="pedMarcar('+x.row+',\'OK\')" style="flex:1;height:44px;border:0;border-radius:10px;background:#16A34A;color:#fff;font-weight:700;font-size:15px">✓ OK</button>' +
+          '<button onclick="pedMarcar('+x.row+',\'ESGOTOU\')" style="height:44px;padding:0 10px;border:1.5px solid #FECACA;border-radius:10px;background:#fff;color:#B91C1C;font-weight:700;font-size:13px">Esgotou</button></div>') + '</div>';
+      }).join('') +
+      (tudo ? '<button class="btn" style="background:#16A34A;margin-top:8px" onclick="pedEnviar(\''+esc(id)+'\')">Enviar para a planilha</button>' : '<div class="muted" style="font-size:12px;margin-top:6px">Marque OK ou Esgotou em todos para enviar.</div>') +
+      '<button onclick="pedCancelar(\''+esc(id)+'\')" style="border:0;background:none;color:#B91C1C;font-size:13px;margin-top:6px">Cancelar pedido inteiro</button></div>';
+  }).join('');
+}
+function pedMarcar(row, marca){
+  var x = PED.filter(function(p){ return p.row === row; })[0]; if (!x) return;
+  var q = marca === 'OK' ? (parseInt(document.getElementById('pq_' + row).value, 10) || 0) : x.q;
+  if (marca === 'OK' && q <= 0) { alert('Quantidade inválida. Se não tem, toque em Esgotou.'); return; }
+  var antes = { m: x.marca, q: x.q };
+  x.marca = marca ? marca + ' · ' + USER.nome : ''; if (marca === 'OK') x.q = q;
+  var y = window.scrollY; pedRender(); window.scrollTo(0, y);
+  srv('vitrineMarcar', PIN, row, marca, q).catch(function(m){ x.marca = antes.m; x.q = antes.q; pedRender(); alert(m); });
+}
+function pedEnviar(id){
+  var it = PED.filter(function(p){ return p.id === id; });
+  var ok = it.filter(function(x){ return x.marca.indexOf('OK') === 0; }), pecas = ok.reduce(function(s, x){ return s + x.q; }, 0);
+  if (!confirm('Enviar para a planilha de transferência: ' + ok.length + ' produto(s), ' + pecas + ' peça(s)?' + (it.length - ok.length ? '\n' + (it.length - ok.length) + ' esgotado(s) vão para "Estoque a corrigir".' : ''))) return;
+  load(true);
+  srv('vitrineEnviar', PIN, id).then(function(r){ load(false); alert('Enviado! ' + r.ok + ' produto(s), ' + r.pecas + ' peça(s) na planilha.' + (r.esgotados ? '\n' + r.esgotados + ' marcado(s) como esgotado.' : '')); abrirPedidos(); })
+    .catch(function(m){ load(false); alert(m); abrirPedidos(); });
+}
+function pedCancelar(id){
+  if (!confirm('Cancelar o pedido inteiro?')) return;
+  var it = PED.filter(function(p){ return p.id === id; });
+  Promise.all(it.map(function(x){ return srv('vitrineCancelar', PIN, x.row); })).then(function(){ abrirPedidos(); }).catch(function(m){ alert(m); abrirPedidos(); });
+}
+// reservar pela Consulta
+function reservarProduto(){
+  if (!produto) return;
+  var loja = vitLojaFixa();
+  if (!loja) { var esc1 = prompt('Reservar para qual loja?\n1 = Top Mix 1\n2 = Top Mix 02\n3 = Top Disco', '1'); if (esc1 === null) return; loja = ({ '1': 'top1', '2': 'top2', '3': 'rio' })[String(esc1).trim()]; if (!loja) return; }
+  var gal = produto.lojas[0] ? produto.lojas[0].qtd : 0;
+  var q = prompt('Quantas peças reservar para ' + pedNomeLoja(loja) + '?\n(Galpão tem ' + gal + ' no sistema)', ''); if (q === null) return;
+  q = parseInt(q, 10); if (!(q > 0)) return;
+  load(true);
+  srv('vitrinePedir', PIN, loja, [{ cod: produto.codProduto, cb: produto.codBarra, nome: produto.nome, q: q }], 'Consulta').then(function(r){
+    load(false);
+    var aj = (r.ajustes || [])[0];
+    document.getElementById('reservaMsg').innerHTML = '<div class="sug ok">📦 Reservado: '+fmt(r.pecas)+' peça(s) para '+esc(pedNomeLoja(loja))+'. Aguardando o Galpão separar.'+(aj ? ' (Você pediu '+aj.pediu+', só tinha '+aj.ficou+' disponível.)' : '')+'</div>';
+  }).catch(function(m){ load(false); document.getElementById('reservaMsg').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
 }
 
 // ---------- vendas por produto ----------
