@@ -350,6 +350,18 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){retu
 function fmt(n){ return Number(n).toLocaleString('pt-BR',{maximumFractionDigits:2}); }
 function brl(n){ return Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
 function tela(id){ document.querySelectorAll('.tela').forEach(function(t){t.classList.remove('on');}); document.getElementById(id).classList.add('on'); window.scrollTo(0,0); }
+// botão Voltar do celular: volta uma tela dentro do app (usa o "‹" da tela aberta); no Painel, sai do app
+(function(){
+  try {
+    history.replaceState({ base: 1 }, ''); history.pushState({ app: 1 }, '');
+    window.addEventListener('popstate', function(){
+      var t = document.querySelector('.tela.on'), v = t && t.querySelector('.voltar');
+      if (document.getElementById('carregando').classList.contains('on')) { history.pushState({ app: 1 }, ''); return; }
+      if (v && t.id !== 'tPainel') { history.pushState({ app: 1 }, ''); v.click(); return; }
+      history.back();   // Painel ou tela de entrada: deixa o app fechar
+    });
+  } catch (e) {}
+})();
 function load(on){ document.getElementById('carregando').classList.toggle('on', on); }
 var API = 'https://script.google.com/macros/s/AKfycbya_nBJP7EsBiNDAIJuDdDeMlQ7fNf7hrF65cJ1f706mEzeZEGU5AoDg_dM1tc0DEcNMQ/exec';
 var DEV = guardado('dev') || (function(){ var d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); guardar('dev', d); return d; })();
