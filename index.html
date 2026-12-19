@@ -1439,7 +1439,8 @@ function abrirMeusPedidos(){
   document.getElementById('mpConteudo').innerHTML = '<div class="muted" style="padding:16px">Carregando pedidos…</div>';
   srv('compraPedidos', PIN).then(function(l){ MP.lista = l; mpRender(); }).catch(function(m){ document.getElementById('mpConteudo').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
 }
-function mpConta(p){ var c = { ok: 0, parc: 0, falta: 0, semCad: 0 }; p.itens.forEach(function(i){ if (!i.cod) c.semCad++; if (i.veio >= i.q) c.ok++; else if (i.veio > 0) c.parc++; else c.falta++; }); return c; }
+function mpPrecoDif(i){ return i.pPed > 0 && i.pNf > 0 && Math.abs(i.pNf - i.pPed) / i.pPed > 0.01; }
+function mpConta(p){ var c = { ok: 0, parc: 0, falta: 0, semCad: 0, preco: 0 }; p.itens.forEach(function(i){ if (!i.cod) c.semCad++; if (i.veio >= i.q) c.ok++; else if (i.veio > 0) c.parc++; else c.falta++; if (mpPrecoDif(i)) c.preco++; }); return c; }
 function mpRender(){
   var el = document.getElementById('mpConteudo'), h = '';
   if (MP.aberto) { mpDetalhe(); return; }
@@ -1492,17 +1493,44 @@ function mpDetalhe(){
   h += '<div class="card"><b style="font-size:17px">'+esc(p.forn)+'</b><div class="muted">'+esc(p.lojaNome)+(p.num ? ' · Pedido '+esc(p.num) : '')+' · '+esc(p.data)+'</div>' +
     (p.link ? '<a href="'+esc(p.link)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;color:#1D4ED8">📄 Abrir o pedido anexado</a>' : '') + '</div>';
   if (!p.itens.length) { el.innerHTML = h + '<div class="card" style="color:#B45309">⏳ Aguardando leitura. Chame o Claude: "processa os pedidos".</div>'; return; }
-  h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0">' +
-    [['falta', c.falta, 'Não chegou', '#FEF2F2', '#B91C1C'], ['parc', c.parc, 'Parcial', '#FFFBEB', '#B45309'], ['ok', c.ok, 'Chegou', '#F0FDF4', '#15803D']].map(function(x){
+  h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0">' +
+    [['falta', c.falta, 'Não chegou', '#FEF2F2', '#B91C1C'], ['parc', c.parc, 'Parcial', '#FFFBEB', '#B45309'], ['ok', c.ok, 'Chegou', '#F0FDF4', '#15803D'], ['preco', c.preco, '⚠️ Preço diferente', '#F5F3FF', '#6D28D9']].map(function(x){
       return '<button data-f="'+x[0]+'" style="border:'+(MP.filtro===x[0]?'2px solid '+x[4]:'1px solid #E5E7EB')+';background:'+x[3]+';border-radius:12px;padding:10px 4px;text-align:center"><div style="font-size:22px;font-weight:700;color:'+x[4]+'">'+x[1]+'</div><div style="font-size:12px;color:'+x[4]+'">'+x[2]+'</div></button>'; }).join('') + '</div>';
-  var its = p.itens.filter(function(i){ var s = i.veio >= i.q ? 'ok' : (i.veio > 0 ? 'parc' : 'falta'); return s === MP.filtro; });
+  var its = p.itens.filter(function(i){ if (MP.filtro === 'preco') return mpPrecoDif(i); var s = i.veio >= i.q ? 'ok' : (i.veio > 0 ? 'parc' : 'falta'); return s === MP.filtro; });
   h += '<div class="card" style="padding:0">' + (its.length ? its.map(function(i){
     var cor = i.veio >= i.q ? '#15803D' : (i.veio > 0 ? '#B45309' : '#B91C1C');
     return '<div style="padding:10px 14px;border-bottom:1px solid #F3F4F6"><div style="display:flex;justify-content:space-between;gap:8px"><span>'+esc(i.nome || i.ref)+'</span><b style="color:'+cor+';white-space:nowrap">'+fmt(i.veio)+'/'+fmt(i.q)+'</b></div>' +
-      '<div class="muted" style="font-size:12px">'+esc([i.ref, i.cb].filter(Boolean).join(' · '))+(i.cod ? '' : ' · <span style="color:#B45309">sem cadastro no Microvix</span>')+(i.nfs.length ? ' · NF '+esc(i.nfs.join(', ')) : '')+'</div></div>'; }).join('') : '<div class="muted" style="padding:14px">Nenhum item aqui.</div>') + '</div>';
+      '<div class="muted" style="font-size:12px">'+esc([i.ref, i.cb].filter(Boolean).join(' · '))+(i.cod ? '' : ' · <span style="color:#B45309">sem cadastro no Microvix</span>')+(i.nfs.length ? ' · NF '+esc(i.nfs.join(', ')) : '')+'</div>'+(mpPrecoDif(i) ? '<div style="font-size:13px;color:#6D28D9;margin-top:2px">⚠️ Pedido '+brl(i.pPed)+' · Nota '+brl(i.pNf)+' ('+(i.pNf > i.pPed ? '+' : '')+(100 * (i.pNf - i.pPed) / i.pPed).toFixed(1).replace('.', ',')+'%)</div>' : '')+'</div>'; }).join('') : '<div class="muted" style="padding:14px">Nenhum item aqui.</div>') + '</div>';
   if (c.falta + c.parc) h += '<button class="btn" style="height:52px;margin-top:12px;background:#16A34A" onclick="mpCopiarFalta()">📋 Copiar lista do que falta</button><div id="mpCop"></div>';
+  h += '<button class="btn sec" style="height:52px;margin-top:10px" onclick="mpRelatorio()">📄 Gerar relatório (PDF)</button>';
   el.innerHTML = h;
   document.querySelectorAll('#mpConteudo [data-f]').forEach(function(b){ b.onclick = function(){ MP.filtro = b.dataset.f; mpDetalhe(); }; });
+}
+function mpRelatorio(){
+  var p = (MP.lista || []).filter(function(x){ return x.id === MP.aberto; })[0]; if (!p) return;
+  var w = window.open('', '_blank'); if (!w) { alert('Libere as janelas (pop-up) para gerar o relatório.'); return; }
+  w.document.write('<p style="font-family:sans-serif">Montando o relatório…</p>');
+  var cods = p.itens.map(function(i){ return i.cod; }).filter(Boolean);
+  var monta = function(fotos){
+    var c = mpConta(p), dif = 0;
+    var linha = function(i, extra){ var f = fotos[i.cod];
+      return '<tr><td style="width:64px">'+(f ? '<img src="data:image/jpeg;base64,'+f+'" style="width:56px;height:56px;object-fit:contain">' : '')+'</td><td><b>'+esc(i.nome || i.ref)+'</b><br><small>'+esc([i.ref, i.cb].filter(Boolean).join(' · '))+'</small></td><td style="text-align:right;white-space:nowrap">'+extra+'</td></tr>'; };
+    var sec = function(tit, cor, lista, fn){ if (!lista.length) return ''; return '<h2 style="color:'+cor+'">'+tit+' ('+lista.length+')</h2><table>'+lista.map(fn).join('')+'</table>'; };
+    var falta = p.itens.filter(function(i){ return !i.veio; }), parc = p.itens.filter(function(i){ return i.veio > 0 && i.veio < i.q; }), ok = p.itens.filter(function(i){ return i.veio >= i.q; }), pr = p.itens.filter(mpPrecoDif);
+    pr.forEach(function(i){ dif += (i.pNf - i.pPed) * (i.veio || i.q); });
+    var h = '<html><head><meta charset="utf-8"><title>'+esc(p.forn)+' - chegou x não veio</title><style>body{font-family:Arial,sans-serif;margin:24px;color:#111}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #e5e7eb;padding:6px;vertical-align:middle;font-size:13px}h1{margin:0 0 4px}h2{margin:22px 0 6px;font-size:17px}.res{display:flex;gap:10px;margin:14px 0}.res div{flex:1;border:1px solid #e5e7eb;border-radius:8px;padding:8px;text-align:center}</style></head><body>' +
+      '<h1>'+esc(p.forn)+' — chegou x não veio</h1><div>'+esc(p.lojaNome)+(p.num ? ' · Pedido '+esc(p.num) : '')+' · '+esc(p.data)+'</div>' +
+      '<div class="res"><div><b>'+c.ok+'</b><br>Chegou</div><div><b>'+c.parc+'</b><br>Veio a menos</div><div><b>'+c.falta+'</b><br>Não veio</div><div><b>'+c.preco+'</b><br>Preço divergente</div></div>' +
+      sec('Não veio', '#B91C1C', falta, function(i){ return linha(i, 'Pedido '+fmt(i.q)); }) +
+      sec('Veio a menos', '#B45309', parc, function(i){ return linha(i, 'Veio '+fmt(i.veio)+' de '+fmt(i.q)+'<br><b>Faltam '+fmt(i.q - i.veio)+'</b>'); }) +
+      sec('Preço divergente', '#6D28D9', pr, function(i){ return linha(i, 'Pedido '+brl(i.pPed)+'<br>Nota '+brl(i.pNf)); }) +
+      (pr.length ? '<p><b>Diferença total de preço: '+brl(dif)+'</b></p>' : '') +
+      sec('Chegou', '#15803D', ok, function(i){ return linha(i, fmt(i.veio)+' un'+(i.nfs.length ? '<br><small>NF '+esc(i.nfs[0])+'</small>' : '')); }) +
+      '<p style="color:#6b7280;font-size:11px;margin-top:20px">Gerado pelo app Top Mix em '+new Date().toLocaleString('pt-BR')+'. Preços sem IPI/ST.</p><script>setTimeout(function(){ print(); }, 600);<\/script></body></html>';
+    w.document.open(); w.document.write(h); w.document.close();
+  };
+  if (!cods.length) { monta({}); return; }
+  srv('vitrineFotos', PIN, cods.slice(0, 80)).then(function(m){ monta(m || {}); }).catch(function(){ monta({}); });
 }
 function mpCopiarFalta(){
   var p = (MP.lista || []).filter(function(x){ return x.id === MP.aberto; })[0]; if (!p) return;
