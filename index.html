@@ -306,6 +306,11 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Pedidos das lojas</h1></div>
   <div class="conteudo" id="pedConteudo"></div>
 </section>
+<section id="tMP" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="if (MP.aberto) { MP.aberto = ''; mpRender(); } else abrirVitrine()">‹</button><h1>Meus pedidos</h1></div>
+  <div class="conteudo" id="mpConteudo"></div>
+  <input type="file" id="mpArquivo" accept="application/pdf,image/*" style="display:none">
+</section>
 <section id="tVP" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>Vendas por produto</h1></div>
   <div class="conteudo">
@@ -1327,8 +1332,9 @@ function vitAtualizar(){
 function vitRender(){
   if (!VIT_TIMER) VIT_TIMER = setInterval(vitAtualizar, 40000);
   var el = document.getElementById('vitConteudo'), r = VIT.dados, h = '';
-  if (vitPodeSeparar()) h += '<div class="opcoes" id="vitAbas"><button data-a="escolher" class="'+(VIT.aba==='escolher'?'sel':'')+'">Escolher</button><button data-a="pedidos" class="'+(VIT.aba==='pedidos'?'sel':'')+'">Pedidos das lojas'+(VIT.pedidos.length?' ('+VIT.pedidos.length+')':'')+'</button></div>';
+  if (vitPodeSeparar()) h += '<div class="opcoes" id="vitAbas"><button data-a="escolher" class="'+(VIT.aba==='escolher'?'sel':'')+'">Escolher</button><button data-a="pedidos" class="'+(VIT.aba==='pedidos'?'sel':'')+'">Pedidos das lojas'+(VIT.pedidos.length?' ('+VIT.pedidos.length+')':'')+'</button>' + ((USER.admin || USER.dono) ? '<button data-a="meus">📋 Meus pedidos</button>' : '') + '</div>';
   if (VIT.aba === 'pedidos') { VIT.aba = 'escolher'; abrirPedidos(); return; }
+  if (VIT.aba === 'meus') { VIT.aba = 'escolher'; abrirMeusPedidos(); return; }
   if (!vitLojaFixa()) h += '<label>Pedir para qual loja?</label><div class="opcoes" id="vitLoja">' + VIT_LOJAS.map(function(l){ return '<button data-l="'+l[0]+'" class="'+(VIT.loja===l[0]?'sel':'')+'">'+l[1]+'</button>'; }).join('') + '</div>';
   var notas = r.notas, aberta = null;
   if (VIT.nota) notas.forEach(function(n){ if (n.forn + '|' + n.nf === VIT.nota) aberta = n; });
@@ -1423,6 +1429,88 @@ function vitCarregarFotos(notas){
     srv('vitrineFotos', PIN, parte).then(function(m){ Object.keys(m).forEach(function(c){ VIT.fotos[c] = m[c];
       var box = document.getElementById('vf_' + c); if (box) box.innerHTML = '<img src="data:image/jpeg;base64,'+m[c]+'" alt="" style="max-width:100%;max-height:120px;object-fit:contain">'; }); }).catch(function(){});
   })(falta.slice(i, i + 24));
+}
+
+// ---------- meus pedidos de compra (fornecedores): anexa o pedido e cruza com as notas que entraram ----------
+var MP = { lista: null, aberto: '', form: false, loja: '', filtro: 'falta' };
+var MP_LOJAS = [['top1', 'Top 1'], ['top2', 'Top 2'], ['rio', 'Top Disco']];
+function abrirMeusPedidos(){
+  tela('tMP'); MP.aberto = ''; MP.form = false;
+  document.getElementById('mpConteudo').innerHTML = '<div class="muted" style="padding:16px">Carregando pedidos…</div>';
+  srv('compraPedidos', PIN).then(function(l){ MP.lista = l; mpRender(); }).catch(function(m){ document.getElementById('mpConteudo').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function mpConta(p){ var c = { ok: 0, parc: 0, falta: 0, semCad: 0 }; p.itens.forEach(function(i){ if (!i.cod) c.semCad++; if (i.veio >= i.q) c.ok++; else if (i.veio > 0) c.parc++; else c.falta++; }); return c; }
+function mpRender(){
+  var el = document.getElementById('mpConteudo'), h = '';
+  if (MP.aberto) { mpDetalhe(); return; }
+  if (MP.form) {
+    h += '<div class="card" style="display:flex;flex-direction:column;gap:10px;border:1.5px solid #93C5FD"><b>📎 Anexar pedido de compra</b>' +
+      '<label>Para qual loja?</label><div class="opcoes" id="mpLoja">' + MP_LOJAS.map(function(l){ return '<button data-l="'+l[0]+'" class="'+(MP.loja===l[0]?'sel':'')+'">'+l[1]+'</button>'; }).join('') + '</div>' +
+      '<label>Fornecedor</label><input id="mpForn" class="campo" style="margin:0" placeholder="Ex.: Clio">' +
+      '<label>Nº do pedido (se tiver)</label><input id="mpNum" class="campo" style="margin:0" inputmode="numeric">' +
+      '<label>Data do pedido</label><input id="mpData" type="date" class="campo" style="margin:0" value="'+new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)+'">' +
+      '<button class="btn" style="height:52px" onclick="mpEscolherArquivo()">📄 Escolher PDF ou foto e enviar</button>' +
+      '<button class="btn sec" style="height:44px" onclick="MP.form=false;mpRender()">Cancelar</button><div id="mpErro"></div></div>';
+  } else h += '<button class="btn" style="height:56px;margin-bottom:12px" onclick="MP.form=true;mpRender()">📎 Anexar pedido (PDF ou foto)</button>';
+  var l = MP.lista || [];
+  if (!l.length) h += '<div class="muted" style="padding:16px">Nenhum pedido anexado ainda.</div>';
+  l.forEach(function(p){
+    var c = mpConta(p), tot = p.itens.length, pct = tot ? Math.round(100 * c.ok / tot) : 0;
+    h += '<div class="card" style="cursor:pointer;margin-bottom:10px" data-p="'+esc(p.id)+'"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:16px">'+esc(p.forn)+'</b><span class="muted" style="white-space:nowrap">'+esc(p.data)+'</span></div>' +
+      '<div class="muted" style="margin-top:2px">'+esc(p.lojaNome)+(p.num ? ' · Pedido '+esc(p.num) : '')+(tot ? ' · '+tot+' itens' : '')+'</div>';
+    if (!tot) h += '<div style="margin-top:8px;color:#B45309;font-size:14px">⏳ Aguardando leitura (chame o Claude: "processa os pedidos")</div>';
+    else h += '<div style="height:8px;border-radius:4px;background:#E5E7EB;margin:10px 0 6px;overflow:hidden"><div style="width:'+pct+'%;height:100%;background:#16A34A"></div></div>' +
+      (c.ok === tot ? '<div style="color:#15803D;font-size:14px;font-weight:700">✓ Chegou tudo</div>' :
+       '<div style="font-size:14px"><span style="color:#15803D">'+c.ok+' chegaram</span> · <span style="color:#B45309">'+c.parc+' parcial</span> · <span style="color:#B91C1C">'+c.falta+' faltam</span></div>');
+    h += '</div>';
+  });
+  el.innerHTML = h;
+  document.querySelectorAll('#mpLoja button').forEach(function(b){ b.onclick = function(){ MP.loja = b.dataset.l; document.querySelectorAll('#mpLoja button').forEach(function(x){ x.classList.toggle('sel', x === b); }); }; });
+  document.querySelectorAll('#mpConteudo [data-p]').forEach(function(c){ c.onclick = function(){ MP.aberto = c.dataset.p; MP.filtro = 'falta'; mpRender(); window.scrollTo(0, 0); }; });
+}
+function mpEscolherArquivo(){
+  var e = document.getElementById('mpErro');
+  if (!MP.loja) { e.innerHTML = '<div class="erro">Escolha a loja.</div>'; return; }
+  if (!document.getElementById('mpForn').value.trim()) { e.innerHTML = '<div class="erro">Informe o fornecedor.</div>'; return; }
+  e.innerHTML = ''; document.getElementById('mpArquivo').click();
+}
+document.getElementById('mpArquivo').addEventListener('change', function(ev){
+  var f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  if (f.size > 10 * 1024 * 1024) { document.getElementById('mpErro').innerHTML = '<div class="erro">Arquivo maior que 10 MB.</div>'; return; }
+  var forn = document.getElementById('mpForn').value.trim(), num = document.getElementById('mpNum').value.trim(), d = document.getElementById('mpData').value;
+  var data = d ? d.split('-').reverse().join('/') : '';
+  var envia = function(b64, mime, nome){ load(true);
+    srv('compraAnexar', PIN, MP.loja, forn, data, num, nome, mime, b64).then(function(l){ load(false); MP.lista = l; MP.form = false; mpRender(); })
+      .catch(function(m){ load(false); var x = document.getElementById('mpErro'); if (x) x.innerHTML = '<div class="erro">'+esc(m)+'</div>'; }); };
+  if (/^image\//.test(f.type)) reduzirImg(f, 2000, 0.85).then(function(b){ envia(b, 'image/jpeg', f.name.replace(/\.\w+$/, '') + '.jpg'); });
+  else { var r = new FileReader(); r.onload = function(){ envia(String(r.result).split(',')[1], f.type || 'application/pdf', f.name); }; r.readAsDataURL(f); }
+});
+function mpDetalhe(){
+  var p = (MP.lista || []).filter(function(x){ return x.id === MP.aberto; })[0], el = document.getElementById('mpConteudo');
+  if (!p) { MP.aberto = ''; mpRender(); return; }
+  var c = mpConta(p), h = '<button class="btn sec" style="height:44px;margin:6px 0 10px" onclick="MP.aberto=\'\';mpRender()">‹ Todos os pedidos</button>';
+  h += '<div class="card"><b style="font-size:17px">'+esc(p.forn)+'</b><div class="muted">'+esc(p.lojaNome)+(p.num ? ' · Pedido '+esc(p.num) : '')+' · '+esc(p.data)+'</div>' +
+    (p.link ? '<a href="'+esc(p.link)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;color:#1D4ED8">📄 Abrir o pedido anexado</a>' : '') + '</div>';
+  if (!p.itens.length) { el.innerHTML = h + '<div class="card" style="color:#B45309">⏳ Aguardando leitura. Chame o Claude: "processa os pedidos".</div>'; return; }
+  h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0">' +
+    [['falta', c.falta, 'Não chegou', '#FEF2F2', '#B91C1C'], ['parc', c.parc, 'Parcial', '#FFFBEB', '#B45309'], ['ok', c.ok, 'Chegou', '#F0FDF4', '#15803D']].map(function(x){
+      return '<button data-f="'+x[0]+'" style="border:'+(MP.filtro===x[0]?'2px solid '+x[4]:'1px solid #E5E7EB')+';background:'+x[3]+';border-radius:12px;padding:10px 4px;text-align:center"><div style="font-size:22px;font-weight:700;color:'+x[4]+'">'+x[1]+'</div><div style="font-size:12px;color:'+x[4]+'">'+x[2]+'</div></button>'; }).join('') + '</div>';
+  var its = p.itens.filter(function(i){ var s = i.veio >= i.q ? 'ok' : (i.veio > 0 ? 'parc' : 'falta'); return s === MP.filtro; });
+  h += '<div class="card" style="padding:0">' + (its.length ? its.map(function(i){
+    var cor = i.veio >= i.q ? '#15803D' : (i.veio > 0 ? '#B45309' : '#B91C1C');
+    return '<div style="padding:10px 14px;border-bottom:1px solid #F3F4F6"><div style="display:flex;justify-content:space-between;gap:8px"><span>'+esc(i.nome || i.ref)+'</span><b style="color:'+cor+';white-space:nowrap">'+fmt(i.veio)+'/'+fmt(i.q)+'</b></div>' +
+      '<div class="muted" style="font-size:12px">'+esc([i.ref, i.cb].filter(Boolean).join(' · '))+(i.cod ? '' : ' · <span style="color:#B45309">sem cadastro no Microvix</span>')+(i.nfs.length ? ' · NF '+esc(i.nfs.join(', ')) : '')+'</div></div>'; }).join('') : '<div class="muted" style="padding:14px">Nenhum item aqui.</div>') + '</div>';
+  if (c.falta + c.parc) h += '<button class="btn" style="height:52px;margin-top:12px;background:#16A34A" onclick="mpCopiarFalta()">📋 Copiar lista do que falta</button><div id="mpCop"></div>';
+  el.innerHTML = h;
+  document.querySelectorAll('#mpConteudo [data-f]').forEach(function(b){ b.onclick = function(){ MP.filtro = b.dataset.f; mpDetalhe(); }; });
+}
+function mpCopiarFalta(){
+  var p = (MP.lista || []).filter(function(x){ return x.id === MP.aberto; })[0]; if (!p) return;
+  var t = 'Pedido ' + (p.num || '') + ' (' + p.data + ') - ' + p.forn + ' - ' + p.lojaNome + '\nItens que ainda não chegaram:\n';
+  p.itens.forEach(function(i){ if (i.veio < i.q) t += '- ' + (i.ref ? i.ref + ' ' : '') + (i.nome || '') + ': faltam ' + (i.q - i.veio) + (i.veio ? ' (chegaram ' + i.veio + ' de ' + i.q + ')' : '') + '\n'; });
+  var ok = function(){ document.getElementById('mpCop').innerHTML = '<div class="sug ok">Lista copiada. É só colar no WhatsApp.</div>'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok).catch(function(){ prompt('Copie a lista:', t); });
+  else prompt('Copie a lista:', t);
 }
 
 // ---------- pedidos das lojas (Galpão separa: OK / Esgotou / Enviar) ----------
