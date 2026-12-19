@@ -298,7 +298,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 </section>
 
 <section id="tVit" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Chegou no Galpão</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="if (VIT.nota) { VIT.nota = ''; vitRender(); } else irPainel()">‹</button><h1>Chegou no Galpão</h1></div>
   <div class="conteudo" id="vitConteudo" style="padding-bottom:110px"></div>
   <div id="vitBarra" style="display:none;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E5E7EB;padding:12px 16px;z-index:20;max-width:600px;margin:0 auto"></div>
 </section>
@@ -1307,7 +1307,7 @@ function perfilLoja(){ return !USER.admin && !USER.dono && !!vitLojaFixa(); }
 function vitLojaFixa(){ return USER.loja || ({ 'Top 1': 'top1', 'Luciana': 'top1', 'top2': 'top2', 'Supervisor': 'top2', 'Isaías': 'rio' })[USER.nome] || ''; }
 function vitPodeSeparar(){ return USER.admin || USER.nome === 'Galpão'; }
 function abrirVitrine(){
-  tela('tVit'); VIT.loja = vitLojaFixa() || VIT.loja || guardado('vitLoja') || ''; VIT.qtd = {};
+  tela('tVit'); VIT.nota = ''; VIT.loja = vitLojaFixa() || VIT.loja || guardado('vitLoja') || ''; VIT.qtd = {};
   document.getElementById('vitConteudo').innerHTML = '<div class="muted" style="padding:16px">Carregando o que chegou…</div>';
   document.getElementById('vitBarra').style.display = 'none';
   srv('vitrine', PIN, 15).then(function(r){ VIT.dados = r; vitRender(); }).catch(function(m){ document.getElementById('vitConteudo').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
@@ -1330,14 +1330,27 @@ function vitRender(){
   if (vitPodeSeparar()) h += '<div class="opcoes" id="vitAbas"><button data-a="escolher" class="'+(VIT.aba==='escolher'?'sel':'')+'">Escolher</button><button data-a="pedidos" class="'+(VIT.aba==='pedidos'?'sel':'')+'">Pedidos das lojas'+(VIT.pedidos.length?' ('+VIT.pedidos.length+')':'')+'</button></div>';
   if (VIT.aba === 'pedidos') { VIT.aba = 'escolher'; abrirPedidos(); return; }
   if (!vitLojaFixa()) h += '<label>Pedir para qual loja?</label><div class="opcoes" id="vitLoja">' + VIT_LOJAS.map(function(l){ return '<button data-l="'+l[0]+'" class="'+(VIT.loja===l[0]?'sel':'')+'">'+l[1]+'</button>'; }).join('') + '</div>';
-  var forns = []; r.notas.forEach(function(n){ if (forns.indexOf(n.forn) < 0) forns.push(n.forn); });
-  h += '<div style="display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px" id="vitForn"><button data-f="" class="chip'+(VIT.forn===''?' on':'')+'">Todos</button>' + forns.map(function(f){ return '<button data-f="'+esc(f)+'" class="chip'+(VIT.forn===f?' on':'')+'">'+esc(f)+'</button>'; }).join('') + '</div>';
-  var notas = r.notas.filter(function(n){ return !VIT.forn || n.forn === VIT.forn; });
-  if (!notas.length) h += '<div class="muted" style="padding:16px">Nenhuma nota nos últimos '+r.dias+' dias.</div>';
-  notas.forEach(function(n){
-    h += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 8px;gap:8px"><b style="font-size:15px">'+esc(n.forn)+' · NF '+esc(n.nf)+'</b><span class="muted" style="white-space:nowrap">chegou '+esc(n.data)+'</span></div>' +
-      '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + n.itens.map(vitCard).join('') + '</div>';
-  });
+  var notas = r.notas, aberta = null;
+  if (VIT.nota) notas.forEach(function(n){ if (n.forn + '|' + n.nf === VIT.nota) aberta = n; });
+  if (!aberta) {   // lista de notas; toque abre os produtos
+    VIT.nota = '';
+    if (!notas.length) h += '<div class="muted" style="padding:16px">Nenhuma nota nos últimos '+r.dias+' dias.</div>';
+    else h += '<div class="muted" style="margin:6px 2px 10px">Toque na nota para ver os produtos.</div>';
+    notas.forEach(function(n){
+      var esc_ = 0, disp = 0; n.itens.forEach(function(it){ if (VIT.qtd[it.cod]) esc_++; if (vitDisp(it) > 0) disp++; });
+      h += '<div class="card" style="cursor:pointer;margin-bottom:10px" data-n="'+esc(n.forn + '|' + n.nf)+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">' +
+        '<b style="font-size:16px">'+esc(n.forn)+'</b><span class="muted" style="white-space:nowrap">'+esc(n.data)+'</span></div>' +
+        '<div class="muted" style="margin-top:4px">NF '+esc(n.nf)+' · '+n.itens.length+' produto(s) · '+disp+' com saldo</div>' +
+        (esc_ ? '<div style="margin-top:6px;color:#16A34A;font-weight:700">✓ '+esc_+' escolhido(s)</div>' : '') + '</div>';
+    });
+    el.innerHTML = h; vitLigar(); vitBarra();
+    document.querySelectorAll('#vitConteudo [data-n]').forEach(function(c){ c.onclick = function(){ VIT.nota = c.dataset.n; vitRender(); window.scrollTo(0, 0); }; });
+    return;
+  }
+  notas = [aberta];
+  h += '<button class="btn sec" style="height:44px;margin:6px 0 4px" onclick="VIT.nota=\'\';vitRender()">‹ Todas as notas</button>';
+  h += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 8px;gap:8px"><b style="font-size:15px">'+esc(aberta.forn)+' · NF '+esc(aberta.nf)+'</b><span class="muted" style="white-space:nowrap">chegou '+esc(aberta.data)+'</span></div>' +
+    '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + aberta.itens.map(vitCard).join('') + '</div>';
   el.innerHTML = h; vitLigar(); vitBarra(); vitCarregarFotos(notas);
 }
 function vitCard(it){
