@@ -1917,7 +1917,7 @@ function pintarFoto(){
 }
 function carregarFoto(cod){
   FOTO.cod = cod; FOTO.lista = [];
-  srv('fotosProduto', PIN, cod).then(function(l){ if (FOTO.cod !== cod) return; FOTO.lista = l || []; pintarFoto(); }).catch(function(){ pintarFoto(); });
+  srv('fotosProduto', PIN, cod).then(function(l){ if (FOTO.cod !== cod || (produto && String(produto.codProduto) !== String(cod))) return; FOTO.lista = l || []; pintarFoto(); }).catch(function(){ pintarFoto(); });
   pintarFoto();
 }
 function fotoGrande(n){
