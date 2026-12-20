@@ -182,7 +182,7 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="painel-baixo">
     <label for="busca">Digite o código ou o nome (leitor Bluetooth também funciona aqui)</label>
     <div class="linha">
-      <input id="busca" class="campo" type="search" inputmode="search" placeholder="Ex.: 7891234567890 ou caderno" autocomplete="off">
+      <input id="busca" class="campo" type="search" inputmode="search" placeholder="Código de barras, código gerencial ou nome" autocomplete="off">
       <button class="lupa" onclick="buscarCampo()">🔍</button>
     </div>
     <div class="linha">
@@ -598,7 +598,8 @@ function consultar(codigo, codProduto){
   srv('consultar', PIN, codigo, codProduto, modo === 'transferir' || modo === 'quebra').then(function(p){
     if (meu !== CONS_SEQ) return;
     load(false);
-    if (p.naoAchou) { abrirScan(modo); erroScan('Código '+p.codigo+' não encontrado no Microvix.'); return; }
+    if (p.naoAchou && !codProduto && /^[0-9]{1,7}$/.test(String(codigo))) { consultar(codigo, String(codigo)); return; }   // não é código de barras: tenta como código gerencial (cód. do produto no Microvix)
+    if (p.naoAchou || (codProduto && !p.nome && !p.total)) { abrirScan(modo); erroScan('Código '+(p.codigo || codigo)+' não encontrado no Microvix (nem como código de barras, nem como código gerencial).'); return; }
     produto = p; mostrarProduto(); carregarFoto(p.codProduto);   // a foto carrega depois, sem atrasar a tela
   }).catch(function(m){ if (meu !== CONS_SEQ) return; abrirScan(modo); erroScan(m); });
 }
