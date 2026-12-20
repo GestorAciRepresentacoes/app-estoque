@@ -592,14 +592,31 @@ document.addEventListener('keydown', function(e){
 
 // ---------- consulta ----------
 var CONS_SEQ = 0;
+// número que não é código de barras: procura pela referência (código do fornecedor) e, se não achar, pelo código gerencial
+function consultarOutroCodigo(v){
+  load(true);
+  srv('buscarNome', PIN, v).then(function(lista){
+    load(false);
+    var ex = (lista || []).filter(function(x){ return String(x.ref || '').trim() === v || String(x.codProduto) === v; });
+    if (ex.length === 1) { consultar(ex[0].codBarra, ex[0].codProduto); return; }
+    if (ex.length > 1) {
+      abrirScan(modo);
+      var r = document.getElementById('resultados');
+      r.innerHTML = '<div class="muted" style="padding:6px 4px">Mais de um produto com o código '+esc(v)+':</div>' + ex.map(function(p,i){ return '<button class="resultado" data-i="'+i+'"><b>'+esc(p.nome)+'</b><br><span class="muted">'+esc(p.ref)+' · '+esc(p.codBarra)+'</span></button>'; }).join('');
+      r.querySelectorAll('.resultado').forEach(function(b){ b.onclick = function(){ var p = ex[+b.dataset.i]; consultar(p.codBarra, p.codProduto); }; });
+      return;
+    }
+    consultar(v, v);
+  }).catch(function(){ load(false); consultar(v, v); });
+}
 function consultar(codigo, codProduto){
   var meu = ++CONS_SEQ;   // só a última consulta pode mostrar resultado
   load(true);
   srv('consultar', PIN, codigo, codProduto, modo === 'transferir' || modo === 'quebra').then(function(p){
     if (meu !== CONS_SEQ) return;
     load(false);
-    if (p.naoAchou && !codProduto && /^[0-9]{1,7}$/.test(String(codigo))) { consultar(codigo, String(codigo)); return; }   // não é código de barras: tenta como código gerencial (cód. do produto no Microvix)
-    if (p.naoAchou || (codProduto && !p.nome && !p.total)) { abrirScan(modo); erroScan('Código '+(p.codigo || codigo)+' não encontrado no Microvix (nem como código de barras, nem como código gerencial).'); return; }
+    if (p.naoAchou && !codProduto && /^[0-9]{1,7}$/.test(String(codigo))) { consultarOutroCodigo(String(codigo)); return; }   // não é código de barras: tenta referência e código gerencial
+    if (p.naoAchou || (codProduto === String(codigo) && !p.total && !p.precoVenda && (!p.nome || /^Produto /.test(p.nome)))) { abrirScan(modo); erroScan('Código '+(p.codigo || codigo)+' não encontrado no Microvix (nem como código de barras, nem como código gerencial).'); return; }
     produto = p; mostrarProduto(); carregarFoto(p.codProduto);   // a foto carrega depois, sem atrasar a tela
   }).catch(function(m){ if (meu !== CONS_SEQ) return; abrirScan(modo); erroScan(m); });
 }
