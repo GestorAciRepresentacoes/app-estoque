@@ -307,7 +307,7 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="conteudo" id="pedConteudo"></div>
 </section>
 <section id="tMP" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="if (MP.aberto) { MP.aberto = ''; mpRender(); } else abrirVitrine()">‹</button><h1>Meus pedidos</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="if (MP.aberto) { MP.aberto = ''; mpRender(); } else abrirConferencia()">‹</button><h1>Meus pedidos</h1></div>
   <div class="conteudo" id="mpConteudo"></div>
   <input type="file" id="mpArquivo" accept="application/pdf,image/*,.doc,.docx,.xls,.xlsx,.txt" style="display:none">
 </section>
@@ -871,11 +871,12 @@ var confNotas = [], confNota = null, confItens = [], confExtras = [], confUlt = 
 function abrirConferencia(buscar){
   tela('tConf');
   var el = document.getElementById('confLista');
-  el.innerHTML = '<div class="muted">'+(buscar ? 'Buscando na Linx as notas que acabaram de entrar… pode levar até 1 minuto.' : 'Carregando notas dos últimos 30 dias…')+'</div>';
+  var mpBtn = (USER.admin || USER.dono) ? '<button class="btn" style="height:52px;font-size:15px;margin:0 0 10px" onclick="abrirMeusPedidos()">📋 Meus pedidos de compra (o que pedi × o que chegou)</button>' : '';
+  el.innerHTML = mpBtn + '<div class="muted">'+(buscar ? 'Buscando na Linx as notas que acabaram de entrar… pode levar até 1 minuto.' : 'Carregando notas dos últimos 30 dias…')+'</div>';
   (buscar ? srv('conferenciaAtualizar', PIN).then(function(r){ return r.notas; }) : srv('conferenciaNotas', PIN)).then(function(l){
     confNotas = l;
-    if (!l.length) { el.innerHTML = '<button class="btn sec" style="height:46px;font-size:15px" onclick="abrirConferencia(true)">🔄 Buscar notas novas</button><div class="card">Nenhuma nota de compra nos últimos 30 dias.</div>'; return; }
-    el.innerHTML = '<button class="btn sec" style="height:46px;font-size:15px;margin-top:0" onclick="abrirConferencia(true)">🔄 Buscar notas novas (acabaram de entrar)</button>' +
+    if (!l.length) { el.innerHTML = mpBtn + '<button class="btn sec" style="height:46px;font-size:15px" onclick="abrirConferencia(true)">🔄 Buscar notas novas</button><div class="card">Nenhuma nota de compra nos últimos 30 dias.</div>'; return; }
+    el.innerHTML = mpBtn + '<button class="btn sec" style="height:46px;font-size:15px;margin-top:0" onclick="abrirConferencia(true)">🔄 Buscar notas novas (acabaram de entrar)</button>' +
       '<div class="muted" style="margin:0 4px">Escolha a nota que chegou. Não achou? Toque em "Buscar notas novas".</div>' +
       l.map(function(n, i){
         return '<button class="card" data-i="'+i+'" style="border:1.5px solid '+(n.conferida?'#BBF7D0':'#E5E7EB')+';'+(n.conferida?'background:#F0FDF4;':'')+'text-align:left;width:100%;font-size:15px">' +
@@ -1332,9 +1333,8 @@ function vitAtualizar(){
 function vitRender(){
   if (!VIT_TIMER) VIT_TIMER = setInterval(vitAtualizar, 40000);
   var el = document.getElementById('vitConteudo'), r = VIT.dados, h = '';
-  if (vitPodeSeparar()) h += '<div class="opcoes" id="vitAbas"><button data-a="escolher" class="'+(VIT.aba==='escolher'?'sel':'')+'">Escolher</button><button data-a="pedidos" class="'+(VIT.aba==='pedidos'?'sel':'')+'">Pedidos das lojas'+(VIT.pedidos.length?' ('+VIT.pedidos.length+')':'')+'</button>' + ((USER.admin || USER.dono) ? '<button data-a="meus">📋 Meus pedidos</button>' : '') + '</div>';
+  if (vitPodeSeparar()) h += '<div class="opcoes" id="vitAbas"><button data-a="escolher" class="'+(VIT.aba==='escolher'?'sel':'')+'">Escolher</button><button data-a="pedidos" class="'+(VIT.aba==='pedidos'?'sel':'')+'">Pedidos das lojas'+(VIT.pedidos.length?' ('+VIT.pedidos.length+')':'')+'</button>' + '</div>';
   if (VIT.aba === 'pedidos') { VIT.aba = 'escolher'; abrirPedidos(); return; }
-  if (VIT.aba === 'meus') { VIT.aba = 'escolher'; abrirMeusPedidos(); return; }
   if (!vitLojaFixa()) h += '<label>Pedir para qual loja?</label><div class="opcoes" id="vitLoja">' + VIT_LOJAS.map(function(l){ return '<button data-l="'+l[0]+'" class="'+(VIT.loja===l[0]?'sel':'')+'">'+l[1]+'</button>'; }).join('') + '</div>';
   var notas = r.notas, aberta = null;
   if (VIT.nota) notas.forEach(function(n){ if (n.forn + '|' + n.nf === VIT.nota) aberta = n; });
