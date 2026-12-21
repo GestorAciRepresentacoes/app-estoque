@@ -50,10 +50,15 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 .school{display:flex;gap:12px;align-items:center;margin-bottom:14px}
 .school b{font-size:20px;font-weight:900}
 .school span{color:var(--mute);font-size:14px}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;margin-bottom:4px;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;font-size:15px;font-weight:800;min-height:44px}
-.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.tabs-tit{font-size:15px;font-weight:900;margin:0 0 10px}
+.tab{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:14px;font:inherit;text-align:left;display:flex;flex-direction:column;gap:10px;min-height:128px;cursor:pointer}
+.tab:hover{border-color:var(--ink)}
+.tab .ini{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:19px;font-weight:900;color:#fff;letter-spacing:.5px}
+.tab b{font-size:16px;line-height:1.25;font-weight:900}
+.tab small{font-size:13px;color:var(--mute);margin-top:auto}
+.tab[aria-selected=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.tab[aria-selected=true] small{color:var(--ink);font-weight:800}
 .series{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .serie{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:14px;text-align:left;min-height:76px;display:flex;flex-direction:column;justify-content:space-between}
 .serie b{font-size:17px;font-weight:800;line-height:1.2}
@@ -73,6 +78,7 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 .env .er{color:#c0392b;font-weight:700}
 </style>
 <main class="wrap home" id="home">
+  <p class="tabs-tit" id="tabsTit">1. Toque na escola</p>
   <div class="tabs" id="tabs" role="tablist" aria-label="Escolas"></div>
   <div class="school"><b id="escNome"></b><span id="escAno"></span></div>
   <div class="series" id="series"></div>
@@ -198,10 +204,16 @@ function carregarPrecos() {
 
 let ESCOLA = null;
 function escolas() { const v = []; for (const l of D.listas) if (!v.includes(l.escola)) v.push(l.escola); return v.sort((a, b) => a.localeCompare(b, 'pt')); }
+const CORES_ESC = ['#1f5bd8', '#d6336c', '#2b8a3e', '#e8590c', '#7048e8', '#0b7285', '#c92a2a', '#5c940d'];
+const iniciais = (e) => { const w = e.split(/\s+/).filter((x) => !/^(centro|educacional|col[eé]gio|escola|instituto|de|da|do|das|dos|e)$/i.test(x)); return ((w[0] || e)[0] + (w[1] ? w[1][0] : '')).toUpperCase(); };
 function seriesHome() {
-  const E = escolas(); if (!E.includes(ESCOLA)) ESCOLA = E[0];
-  $('#tabs').style.display = E.length > 1 ? 'flex' : 'none';
-  $('#tabs').innerHTML = E.map((e) => `<button class="tab" type="button" role="tab" aria-selected="${e === ESCOLA}" data-e="${esc(e)}">${esc(e)}</button>`).join('');
+  const E = escolas(); if (E.length === 1) ESCOLA = E[0]; if (!E.includes(ESCOLA)) ESCOLA = null;
+  const varias = E.length > 1;
+  $('#tabs').style.display = varias ? 'grid' : 'none'; $('#tabsTit').style.display = varias ? 'block' : 'none';
+  $('#tabs').innerHTML = E.map((e, k) => { const n = D.listas.filter((l) => l.escola === e).length;
+    return `<button class="tab" type="button" role="tab" aria-selected="${e === ESCOLA}" data-e="${esc(e)}"><span class="ini" style="background:${CORES_ESC[k % CORES_ESC.length]}" aria-hidden="true">${esc(iniciais(e))}</span><b>${esc(e)}</b><small>${n} ${n === 1 ? 'série' : 'séries'}</small></button>`; }).join('');
+  $('.school').style.display = ESCOLA ? 'flex' : 'none'; $('#series').style.display = ESCOLA ? 'grid' : 'none';
+  if (!ESCOLA) return;
   const anos = [...new Set(D.listas.filter((l) => l.escola === ESCOLA).map((l) => l.ano))];
   $('#escNome').textContent = ESCOLA; $('#escAno').textContent = 'listas ' + anos.join(', ');
   $('#series').innerHTML = D.listas.map((l, i) => l.escola !== ESCOLA ? '' :
@@ -294,7 +306,7 @@ function totals() {
   $('#wa').dataset.msg = msg;
 }
 
-$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (b) { ESCOLA = b.dataset.e; seriesHome(); } });
+$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (b) { ESCOLA = b.dataset.e; seriesHome(); $('.school').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 $('#series').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) { location.hash = 'serie-' + b.dataset.i; } });
 $('#back').addEventListener('click', home);
 $('#list').addEventListener('click', (e) => {
