@@ -315,7 +315,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 <section id="tVP" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>Vendas por produto</h1></div>
   <div class="conteudo">
-    <div class="card" style="display:flex;gap:8px;align-items:center"><input type="date" id="vpDia" class="campo" style="margin:0;flex:1"><button class="btn" style="width:auto;margin:0;padding:0 16px" onclick="carregarVP()">Ver</button></div>
+    <div class="card" style="display:flex;gap:8px;align-items:center"><input type="date" id="vpDia" class="campo" style="margin:0;flex:1" onchange="carregarVP()"><button class="btn" style="width:auto;margin:0;padding:0 16px" onclick="carregarVP()">Ver</button></div>
     <div class="opcoes" id="vpLoja"><button data-l="" class="sel">As duas</button><button data-l="top1">Top Mix 1</button><button data-l="top2">Top Mix 02</button></div>
     <input class="campo" id="vpFiltro" placeholder="Filtrar por nome, código ou fornecedor" oninput="mostrarVP()">
     <div id="vpRes"></div>
@@ -1658,7 +1658,8 @@ function abrirVP(){
 }
 function carregarVP(){
   var el = document.getElementById('vpRes'); el.innerHTML = '<div class="muted" style="padding:12px">Buscando as vendas no Microvix…</div>';
-  srv('vendasProdutos', PIN, document.getElementById('vpDia').value).then(function(r){ VP.dados = r; mostrarVP(); })
+  var pedido = document.getElementById('vpDia').value; VP.dados = null;
+  srv('vendasProdutos', PIN, pedido).then(function(r){ if (document.getElementById('vpDia').value !== pedido) return; VP.dados = r; mostrarVP(); })
     .catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
 }
 function mostrarVP(){
