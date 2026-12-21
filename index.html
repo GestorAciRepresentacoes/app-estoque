@@ -645,7 +645,7 @@ function mostrarProduto(){
   document.getElementById('prodConteudo').innerHTML = html;
   if (modo === 'transferir') ligarForm(); else if (modo === 'quebra') ligarQuebra(); else projetar();
   tela('tProduto');
-  if (typeof pintarFoto === 'function') pintarFoto();
+  if (typeof pintarFoto === 'function' && produto && String(FOTO.cod) === String(produto.codProduto)) pintarFoto();   // só repinta a foto se ela for deste produto
 }
 function markupHtml(venda, custo){
   if (!(custo > 0) || !(venda > 0)) return '';
@@ -2047,6 +2047,8 @@ function pintarFoto(){
     if (gd) gd.querySelectorAll('[data-fn]').forEach(function(b){ b.onclick = function(){ fotoGrande(+b.dataset.fn); }; });
     tr.style.display = pode ? '' : 'none'; tr.onclick = function(){ document.getElementById('fotoProdInput').click(); };
   } else {
+    box.style.border = '1.5px dashed #D1D5DB'; box.innerHTML = USER.so === 'consulta' ? 'Sem foto' : '📷<span>Adicionar foto</span>';   // limpa a foto do produto anterior
+    var gd0 = document.getElementById('fotoGrade'); if (gd0) { gd0.innerHTML = ''; gd0.style.display = 'none'; }
     box.onclick = pode ? function(){ document.getElementById('fotoProdInput').click(); } : null;
     tr.style.display = 'none';
   }
