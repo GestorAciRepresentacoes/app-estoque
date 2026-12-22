@@ -645,12 +645,19 @@ function consultarOutroCodigo(v){
 function consultar(codigo, codProduto){
   var meu = ++CONS_SEQ;   // só a última consulta pode mostrar resultado
   load(true);
-  srv('consultar', PIN, codigo, codProduto, modo === 'transferir' || modo === 'quebra').then(function(p){
+  srv('consultar', PIN, codigo, codProduto, true).then(function(p){   // estoque primeiro (rápido); giro/reposição/compra vêm depois
     if (meu !== CONS_SEQ) return;
     load(false);
     if (p.naoAchou && !codProduto && /^[0-9]{1,7}$/.test(String(codigo))) { consultarOutroCodigo(String(codigo)); return; }   // não é código de barras: tenta referência e código gerencial
     if (p.naoAchou || (codProduto === String(codigo) && !p.total && !p.precoVenda && (!p.nome || /^Produto /.test(p.nome)))) { abrirScan(modo); erroScan('Código '+(p.codigo || codigo)+' não encontrado no Microvix (nem como código de barras, nem como código gerencial).'); return; }
+    var extra = modo === 'consultar' && USER.admin && !p.offline;
+    p.extraPend = extra;
     produto = p; mostrarProduto(); carregarFoto(p.codProduto);   // a foto carrega depois, sem atrasar a tela
+    if (extra) srv('consultaExtra', PIN, p.codProduto, p.lojas).then(function(x){
+      if (produto !== p) return;
+      p.repo = x.repo || null; p.giro = x.giro || null; p.compra = x.compra || null; p.extraPend = false;
+      if (document.getElementById('tProduto').classList.contains('on')) mostrarProduto();
+    }).catch(function(){ if (produto === p) { p.extraPend = false; var e = document.getElementById('extraPend'); if (e) e.remove(); } });
   }).catch(function(m){ if (meu !== CONS_SEQ) return; abrirScan(modo); erroScan(m); });
 }
 function mostrarProduto(){
@@ -669,7 +676,7 @@ function mostrarProduto(){
     (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : ''))+'</div></div>'+
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>'+(perfilLoja()?'Estoque':'Estoque por loja')+'</b>'+(perfilLoja()?'':'<span class="muted">Total <b style="color:#111827">'+(p.total===null?'—':fmt(p.total))+'</b></span>')+'</div>'+lojas+'</div>';
   if (modo === 'consultar' && USER.so !== 'consulta' && USER.nome !== 'Galpão' && !p.offline && p.lojas[0] && p.lojas[0].qtd > 0) html += '<button class="btn" style="background:#16A34A;height:50px" onclick="reservarProduto()">📦 Reservar para '+(vitLojaFixa() ? esc(pedNomeLoja(vitLojaFixa())) : 'uma loja')+'</button><div id="reservaMsg"></div>';
-  if (modo !== 'quebra' && modo !== 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>' + cardGiro() + cardReposicao() + cardCompra();
+  if (modo !== 'quebra' && modo !== 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>' + (p.extraPend ? '<div id="extraPend" class="card muted" style="text-align:center">⏳ Carregando giro, reposição e última compra…</div>' : cardGiro() + cardReposicao() + cardCompra());
   if (modo === 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>';
   if (modo === 'quebra') html += formQuebra();
   else if (modo === 'transferir') html += formTransferir();
