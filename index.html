@@ -635,13 +635,13 @@ function mostrarProduto(){
     '<div class="muted">'+esc(p.ref)+(p.ref?' · ':'')+esc(p.codBarra)+'</div>'+
     (modo === 'transferir' ? '' : '<div style="font-size:20px;font-weight:700;color:#1D4ED8;margin-top:6px">'+(p.offline?'—':brl(p.precoVenda))+'</div>'+
     (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : ''))+'</div></div>'+
-    '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>Estoque por loja</b><span class="muted">Total <b style="color:#111827">'+(p.total===null?'—':fmt(p.total))+'</b></span></div>'+lojas+'</div>';
+    '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>'+(perfilLoja()?'Estoque':'Estoque por loja')+'</b>'+(perfilLoja()?'':'<span class="muted">Total <b style="color:#111827">'+(p.total===null?'—':fmt(p.total))+'</b></span>')+'</div>'+lojas+'</div>';
   if (modo === 'consultar' && USER.so !== 'consulta' && USER.nome !== 'Galpão' && !p.offline && p.lojas[0] && p.lojas[0].qtd > 0) html += '<button class="btn" style="background:#16A34A;height:50px" onclick="reservarProduto()">📦 Reservar para '+(vitLojaFixa() ? esc(pedNomeLoja(vitLojaFixa())) : 'uma loja')+'</button><div id="reservaMsg"></div>';
   if (modo !== 'quebra' && modo !== 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>' + cardGiro() + cardReposicao() + cardCompra();
   if (modo === 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>';
   if (modo === 'quebra') html += formQuebra();
   else if (modo === 'transferir') html += formTransferir();
-  else html += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="abrirScan(\'consultar\')">Escanear próximo</button>'+(USER.so==='consulta'?'':'<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>')+'</div>';
+  else html += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="abrirScan(\'consultar\')">Escanear próximo</button>'+(USER.so==='consulta'||perfilLoja()?'':'<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>')+'</div>';
   document.getElementById('prodConteudo').innerHTML = html;
   if (modo === 'transferir') ligarForm(); else if (modo === 'quebra') ligarQuebra(); else projetar();
   tela('tProduto');
@@ -737,7 +737,7 @@ function atualizarResumo(){
 // mostra o estoque "depois da transferência": Galpão menos o que já está na planilha e o que está sendo lançado
 function projetar(){
   if (!produto) return;
-  var pend = produto.pend || {top1:0,top2:0,rio:0}, saindo = 0;
+  var pend = produto.pend || {top1:0,top2:0,rio:0}, saindo = pend.outras || 0;   // outras: a caminho de lojas que este acesso não vê
   LOJAS_DEST.forEach(function(l){
     var p = pend[l.aba] || 0, agora = (modo==='transferir' ? (qtds[l.aba]||0) : 0), el = document.getElementById('proj_'+l.aba);
     saindo += p + agora;
@@ -1896,7 +1896,7 @@ function leItemRender(){
   var el = document.getElementById('leItem'), item = LE.item, a = LE.assoc[item], sug = (LE.sug && LE.sug[item]) || [];
   var selHtml = LE.sel.length ? LE.sel.map(function(c){
     var d = LE.det[c];
-    return '<div class="loja"><div><b>'+esc(d ? d.nome : 'Código '+c)+'</b><div class="muted">cód. '+esc(c)+(d ? ' · '+(d.pv?brl(d.pv):'sem preço')+' · Top Mix 1: '+d.top1+' · Galpão: '+d.galpao : ' · buscando…')+'</div></div>' +
+    return '<div class="loja"><div><b>'+esc(d ? d.nome : 'Código '+c)+'</b><div class="muted">cód. '+esc(c)+(d ? ' · '+(d.pv?brl(d.pv):'sem preço')+(d.lojas ? d.lojas.map(function(l){ return ' · '+esc(l.nome)+': '+(l.qtd===null?'—':fmt(l.qtd)); }).join('') : ' · Top Mix 1: '+d.top1+' · Galpão: '+d.galpao) : ' · buscando…')+'</div></div>' +
       '<button data-rm="'+esc(c)+'" style="border:0;background:#FEE2E2;color:#991B1B;border-radius:10px;width:40px;height:40px;font-size:18px;flex-shrink:0" aria-label="Tirar">×</button></div>';
   }).join('') : '<div class="muted" style="padding:8px 0">Nenhum produto ligado ainda. Toque numa sugestão ou busque abaixo.</div>';
   el.innerHTML =
@@ -1971,7 +1971,7 @@ function leScan(codigo, codProduto){
   srv('consultar', PIN, codigo).then(function(r){
     load(false);
     if (!r || r.naoAchou) { volta('<div class="erro">Código '+esc(codigo)+' não encontrado no Microvix.</div>'); return; }
-    LE.det[r.codProduto] = { cod: r.codProduto, nome: r.nome, pv: r.precoVenda, qtd: r.total, top1: 0, galpao: 0 };
+    LE.det[r.codProduto] = { cod: r.codProduto, nome: r.nome, pv: r.precoVenda, qtd: r.total, top1: 0, galpao: 0, lojas: perfilLoja() ? r.lojas : null };
     (r.lojas || []).forEach(function(l){ if (l.id === 'top1') LE.det[r.codProduto].top1 = l.qtd; if (l.id === 'galpao') LE.det[r.codProduto].galpao = l.qtd; });
     if (LE.sel.indexOf(r.codProduto) < 0) LE.sel.push(r.codProduto);
     volta('<div class="sug ok">'+esc(r.nome)+' adicionado. Confira e toque em Salvar.</div>');
