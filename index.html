@@ -529,8 +529,8 @@ function iniciarCamera(){
       Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E, Html5QrcodeSupportedFormats.CODE_39,
       Html5QrcodeSupportedFormats.ITF, Html5QrcodeSupportedFormats.QR_CODE ], experimentalFeatures:{useBarCodeDetectorIfSupported:true}, verbose:false });
     lendo = true;
-    leitor.start({ facingMode: 'environment' }, { fps: 15, qrbox: function(w,h){ return { width: Math.min(320, w*0.88), height: 160 }; },
-        videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } },
+    leitor.start({ facingMode: 'environment' }, { fps: 10, qrbox: function(w,h){ return { width: Math.min(320, w*0.88), height: 160 }; },
+        videoConstraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 }, advanced: [{ focusMode: 'continuous' }] } },
       function(txt){ lido(txt); }, function(){})
     .then(function(){ setTimeout(ajustarCamera, 400); })
     .catch(function(){
