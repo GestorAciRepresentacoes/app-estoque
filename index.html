@@ -1852,7 +1852,7 @@ function desenharAdmin(b){
     h += '<div class="bloq" style="border:1.5px solid #F87171"><b>Bloqueado em ' + quando(x.quando) + '</b>' +
       '<div class="muted">Último usuário nesse celular: <b>' + esc(x.ultimoUsuario || 'nenhum (aparelho novo)') + '</b></div>' +
       '<div class="muted">PINs tentados: ' + esc((x.pins||[]).join(', ')) + '</div>' +
-      '<div class="muted">Aparelho: ' + esc(aparelho(x.ua)) + '</div>' + botao('Liberar este celular', x.dev, '') + '</div>';
+      '<div class="muted">Aparelho: ' + esc(aparelho(x.ua)) + '</div>' + botao('Liberar este celular', x.dev, '') + botao('🚫 Manter bloqueado e apagar aviso', x.dev, 'ocultar', 'sec') + '</div>';
   });
   h += '<div style="font-weight:700;margin:12px 4px 4px">Celulares aprovados</div>';
   b.aprovados.forEach(function(x){
@@ -1864,6 +1864,7 @@ function desenharAdmin(b){
   el.querySelectorAll('button[data-id]').forEach(function(btn){ btn.onclick = function(){
     var acao = btn.dataset.acao;
     if (acao === 'remover' && !confirm('Remover este celular? A pessoa vai precisar de nova aprovação para entrar.')) return;
+    if (acao === 'ocultar' && !confirm('Apagar o aviso? O celular continua bloqueado e não consegue entrar no app.')) return;
     btn.disabled = true; btn.textContent = '…';
     srv('liberar', PIN, btn.dataset.id, acao).then(desenharAdmin).catch(function(m){ alert(m); carregarAdmin(); });
   }; });
