@@ -179,6 +179,7 @@ label{font-size:13px;font-weight:600;color:#374151}
     <h1 id="scanTitulo">Consultar estoque</h1>
   </div>
   <div id="leitor"></div>
+  <div id="camCtl" style="display:none;gap:8px;margin-top:8px"></div>
   <div class="painel-baixo">
     <label for="busca">Digite o código ou o nome (leitor Bluetooth também funciona aqui)</label>
     <div class="linha">
@@ -528,17 +529,48 @@ function iniciarCamera(){
       Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E, Html5QrcodeSupportedFormats.CODE_39,
       Html5QrcodeSupportedFormats.ITF, Html5QrcodeSupportedFormats.QR_CODE ], experimentalFeatures:{useBarCodeDetectorIfSupported:true}, verbose:false });
     lendo = true;
-    leitor.start({ facingMode: 'environment' }, { fps: 12, qrbox: function(w,h){ return { width: Math.min(300, w*0.85), height: 150 }; } },
+    leitor.start({ facingMode: 'environment' }, { fps: 15, qrbox: function(w,h){ return { width: Math.min(320, w*0.88), height: 160 }; },
+        videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } },
       function(txt){ lido(txt); }, function(){})
-    .catch(function(){ lendo=false; semCamera(); });
+    .then(function(){ setTimeout(ajustarCamera, 400); })
+    .catch(function(){
+      // celular que não aceita alta resolução: tenta do jeito simples
+      leitor.start({ facingMode: 'environment' }, { fps: 12, qrbox: function(w,h){ return { width: Math.min(300, w*0.85), height: 150 }; } }, function(txt){ lido(txt); }, function(){})
+        .then(function(){ setTimeout(ajustarCamera, 400); })
+        .catch(function(){ lendo=false; semCamera(); });
+    });
   } catch(e){ lendo=false; semCamera(); }
+}
+// foco contínuo, zoom e lanterna (quando o celular permite)
+var CAM = { zoom: 1, luz: false, caps: null };
+function camTrack(){ try { var v = document.querySelector('#leitor video'); return v && v.srcObject ? v.srcObject.getVideoTracks()[0] : null; } catch (e) { return null; } }
+function ajustarCamera(){
+  var t = camTrack(); if (!t || !t.getCapabilities) return;
+  var c = {}; try { c = t.getCapabilities() || {}; } catch (e) {}
+  CAM.caps = c; var adv = {};
+  if (c.focusMode && c.focusMode.indexOf('continuous') >= 0) adv.focusMode = 'continuous';
+  if (c.zoom && c.zoom.max >= 1.5) { CAM.zoom = Math.min(1.5, c.zoom.max); adv.zoom = CAM.zoom; }   // um pouco de zoom: dá para ficar mais longe e a câmera foca melhor
+  if (Object.keys(adv).length) t.applyConstraints({ advanced: [adv] }).catch(function(){});
+  var v = document.querySelector('#leitor video'); if (v) v.onclick = focarDeNovo;
+  var ctl = document.getElementById('camCtl'), h = '';
+  if (c.zoom && c.zoom.max >= 1.5) h += [1, 1.5, 2, 3].filter(function(z){ return z <= c.zoom.max; }).map(function(z){ return '<button class="btn sec" data-z="'+z+'" style="flex:1;height:40px;margin:0;padding:0;'+(z===CAM.zoom?'background:#1D4ED8;color:#fff':'')+'">'+String(z).replace('.', ',')+'x</button>'; }).join('');
+  if (c.torch) h += '<button class="btn sec" id="camLuz" style="flex:1;height:40px;margin:0;padding:0">🔦</button>';
+  ctl.innerHTML = h + (h ? '' : '<div class="muted" style="font-size:12px">Toque na imagem para focar de novo.</div>');
+  ctl.style.display = 'flex';
+  ctl.querySelectorAll('[data-z]').forEach(function(b){ b.onclick = function(){ CAM.zoom = +b.dataset.z; var tt = camTrack(); if (tt) tt.applyConstraints({ advanced: [{ zoom: CAM.zoom }] }).catch(function(){}); ctl.querySelectorAll('[data-z]').forEach(function(x){ var on = +x.dataset.z === CAM.zoom; x.style.background = on ? '#1D4ED8' : ''; x.style.color = on ? '#fff' : ''; }); }; });
+  var lz = document.getElementById('camLuz'); if (lz) lz.onclick = function(){ CAM.luz = !CAM.luz; var tt = camTrack(); if (tt) tt.applyConstraints({ advanced: [{ torch: CAM.luz }] }).catch(function(){}); lz.style.background = CAM.luz ? '#FACC15' : ''; };
+}
+function focarDeNovo(){   // toque na imagem: força um novo foco
+  var t = camTrack(), c = CAM.caps || {}; if (!t || !c.focusMode) return;
+  if (c.focusMode.indexOf('single-shot') >= 0) t.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] }).then(function(){ setTimeout(function(){ if (c.focusMode.indexOf('continuous') >= 0) t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function(){}); }, 1200); }).catch(function(){});
+  else if (c.focusMode.indexOf('continuous') >= 0) t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function(){});
 }
 function semCamera(){
   document.getElementById('leitor').innerHTML = '<div class="aviso-cam">Não consegui abrir a câmera ao vivo.<br><br>Use <b>Tirar foto</b>, digite o código ou use o leitor Bluetooth.</div>';
 }
 function pararCamera(){
   if (leitor && lendo) { leitor.stop().catch(function(){}); }
-  lendo = false;
+  lendo = false; CAM.luz = false; var ctl = document.getElementById('camCtl'); if (ctl) { ctl.style.display = 'none'; ctl.innerHTML = ''; }
 }
 document.getElementById('foto').addEventListener('change', function(e){
   var f = e.target.files[0]; if(!f) return;
