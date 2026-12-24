@@ -291,7 +291,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 </section>
 <section id="tVendas" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Vendas do dia</h1><span class="muted" id="vendHora"></span></div>
-  <div id="vendAbas" class="opcoes" style="display:none;padding:10px 16px 0;margin:0"><button id="abaVend" class="sel" onclick="abrirVendasDia()">Vendas</button><button id="abaFech" onclick="abrirFechamento()">Fechamento de caixa</button></div>
+  <div id="vendAbas" class="opcoes" style="display:none;padding:10px 16px 0;margin:0"><button id="abaVend" class="sel" onclick="abrirVendasDia()">Vendas</button><button id="abaComp" onclick="abrirComparativo()">Ano passado</button><button id="abaFech" onclick="abrirFechamento()">Fechamento de caixa</button></div>
   <div class="conteudo" id="vendCont"></div>
 </section>
 <section id="tSemV" class="tela">
@@ -1052,7 +1052,9 @@ function salvarConf(){
 function pctTxt(a, b){ if (!b) return a ? '<span style="color:#15803D">novo</span>' : '—'; var p = Math.round((a/b - 1) * 100); return '<span style="color:'+(p>=0?'#15803D':'#B91C1C')+';font-weight:700">'+(p>=0?'▲ +':'▼ ')+p+'%</span>'; }
 function podeFech(){ return USER && (USER.dono || USER.nome === 'Amanda'); }
 function abaVendas(qual){
-  document.getElementById('vendAbas').style.display = podeFech() ? 'flex' : 'none';
+  document.getElementById('vendAbas').style.display = 'flex';
+  document.getElementById('abaFech').style.display = podeFech() ? '' : 'none';
+  document.getElementById('abaComp').className = qual === 'c' ? 'sel' : '';
   document.getElementById('abaVend').className = qual === 'v' ? 'sel' : '';
   document.getElementById('abaFech').className = qual === 'f' ? 'sel' : '';
 }
@@ -1061,6 +1063,7 @@ function abrirVendasDia(){
   var el = document.getElementById('vendCont');
   el.innerHTML = '<div class="muted">Buscando vendas no Microvix…</div>';
   srv('vendasDia', PIN).then(function(r){
+    if (document.getElementById('abaVend').className !== 'sel') return;   // já trocou de aba
     document.getElementById('vendHora').textContent = 'às ' + r.hora;
     el.innerHTML = r.lojas.map(function(l){
       var h = l.dias[0], o = l.dias[1], s = l.dias[2];
@@ -1080,6 +1083,54 @@ function abrirVendasDia(){
     }).join('') + '<div class="muted" style="margin:0 4px">Comparação com o mesmo horário de ontem e do mesmo dia da semana passada.</div>' +
       '<button class="btn sec" onclick="abrirVendasDia()">Atualizar</button>';
   }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+
+// ---------- comparativo com a mesma data do ano passado ----------
+var compDia = '';
+function abrirComparativo(dia){
+  tela('tVendas'); abaVendas('c');
+  if (dia !== undefined) compDia = dia === hojeIso() ? '' : dia;   // vazio = hoje
+  document.getElementById('vendHora').textContent = '';
+  var pedido = compDia || hojeIso(), el = document.getElementById('vendCont');
+  el.innerHTML = filtroComp(pedido) + '<div class="muted">Buscando vendas no Microvix…</div>';
+  var valeAinda = function(){ return document.getElementById('abaComp').className === 'sel' && (compDia || hojeIso()) === pedido; };
+  srv('comparativoAno', PIN, pedido).then(function(r){ if (valeAinda()) el.innerHTML = filtroComp(pedido) + htmlComp(r); })
+    .catch(function(m){ if (valeAinda()) el.innerHTML = filtroComp(pedido) + '<div class="erro">'+esc(m)+'</div>'; });
+}
+function compMuda(n){ var d = new Date((compDia || hojeIso()) + 'T12:00:00'); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); abrirComparativo(d.toISOString().slice(0,10)); }
+function filtroComp(dia){
+  var fim = dia >= hojeIso();
+  return '<div class="opcoes" style="margin-bottom:10px;align-items:center"><button aria-label="Dia anterior" onclick="compMuda(-1)">‹</button>' +
+    '<input type="date" aria-label="Dia" value="'+dia+'" max="'+hojeIso()+'" onchange="if(this.value)abrirComparativo(this.value)" style="flex:2;min-width:0">' +
+    '<button aria-label="Próximo dia" '+(fim ? 'disabled style="opacity:.35"' : 'onclick="compMuda(1)"')+'>›</button></div>';
+}
+function htmlComp(r){
+  var sem = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+  var br = function(d){ return d.split('-').reverse().join('/'); }, ds = function(d){ return sem[new Date(d + 'T12:00:00').getDay()]; };
+  var ate = r.ehHoje ? ' até '+esc(r.hora) : '';
+  var soma = function(k){ return r.lojas.reduce(function(t, l){ ['total','itens','cupons','diaTodo'].forEach(function(c){ t[c] += l[k][c]; }); return t; }, { total:0, itens:0, cupons:0, diaTodo:0 }); };
+  var cartao = function(nome, a, b, destaque){
+    var dif = a.total - b.total, p = b.total > 0 ? dif / b.total * 100 : 0, selo;
+    if (!a.total && !b.total) selo = ['#F3F4F6', '#374151', 'Sem vendas nas duas datas'];
+    else if (!b.total) selo = ['#F3F4F6', '#374151', 'Sem vendas em '+br(r.antes)+' para comparar'];
+    else if (!a.total) selo = ['#F3F4F6', '#374151', 'Sem vendas em '+br(r.dia)+(r.ehHoje ? ' até agora' : '')];
+    else if (Math.abs(dif) < 0.01) selo = ['#F3F4F6', '#374151', 'Igual ao ano passado'];
+    else selo = dif > 0 ? ['#DCFCE7', '#166534', '▲ Crescimento de '+p.toLocaleString('pt-BR',{maximumFractionDigits:1})+'% (+'+brl(dif)+')']
+                        : ['#FEE2E2', '#991B1B', '▼ Queda de '+(-p).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% (−'+brl(-dif)+')'];
+    var tk = function(x){ return x.cupons ? x.total / x.cupons : 0; };
+    var lin = function(t, x, y, f){ return '<span>'+t+'</span><b>'+f(x)+'</b><b>'+f(y)+'</b><b>'+(x && y ? pctTxt(x, y) : '—')+'</b>'; };
+    return '<div class="card"'+(destaque ? ' style="border:1.5px solid #BFDBFE"' : '')+'><b style="font-size:17px">'+esc(nome)+'</b>' +
+      '<div style="background:'+selo[0]+';color:'+selo[1]+';font-weight:700;border-radius:10px;padding:10px 12px;margin:10px 0">'+selo[2]+'</div>' +
+      '<div class="relGrid" style="grid-template-columns:auto 1fr 1fr auto;font-size:13px;column-gap:8px;text-align:right">' +
+      '<span></span><span>'+r.dia.slice(0,4)+'</span><span>'+r.antes.slice(0,4)+'</span><span></span>' +
+      lin('Total', a.total, b.total, brl) + lin('Vendas', a.cupons, b.cupons, fmt) + lin('Ticket', tk(a), tk(b), brl) + lin('Itens', a.itens, b.itens, fmt) + '</div>' +
+      (r.ehHoje && b.diaTodo - b.total >= 0.01 ? '<div class="muted" style="margin-top:8px">'+br(r.antes)+' fechou o dia com '+brl(b.diaTodo)+'</div>' : '') + '</div>';
+  };
+  return '<div class="muted" style="margin:0 4px 10px"><b>'+br(r.dia)+'</b> ('+ds(r.dia)+') x <b>'+br(r.antes)+'</b> ('+ds(r.antes)+')'+ate+'</div>' +
+    (r.incompleto ? '<div class="erro">O Microvix limitou a quantidade de registros. Os valores podem estar incompletos.</div>' : '') +
+    cartao('Total das duas lojas', soma('atual'), soma('antes'), true) + r.lojas.map(function(l){ return cartao(l.nome, l.atual, l.antes); }).join('') +
+    '<div class="muted" style="margin:0 4px">'+(r.ehHoje ? 'Hoje a comparação vai só até o mesmo horário do ano passado. ' : '')+'A mesma data cai em outro dia da semana, então leve isso em conta em fins de semana e feriados.</div>' +
+    '<button class="btn sec" onclick="abrirComparativo()">Atualizar</button>';
 }
 
 // ---------- produtos sem venda ----------
