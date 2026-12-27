@@ -2080,6 +2080,7 @@ function carregarAdmin(){
 function desenharAdmin(b){
   var el = document.getElementById('adminConteudo'), h = '';
   function botao(txt, id, acao, cor){ return '<button class="btn' + (cor ? ' ' + cor : '') + '" data-id="' + esc(id) + '" data-acao="' + acao + '">' + txt + '</button>'; }
+  if (USER.dono) h += '<div id="acNovo"></div>';
   h += '<div style="font-weight:700;margin:4px">Aguardando aprovação</div>';
   if (!b.pendentes.length) h += '<div class="muted" style="margin:0 4px 8px">Nenhum celular novo esperando.</div>';
   b.pendentes.forEach(function(x){
@@ -2104,6 +2105,7 @@ function desenharAdmin(b){
       (x.eu ? '' : '<button class="btn verm" style="width:auto;padding:0 12px" data-id="' + esc(x.dev + '|' + x.nome) + '" data-acao="remover">Remover</button>') + '</div></div>';
   });
   el.innerHTML = h;
+  if (USER.dono) desenharAcessos();
   el.querySelectorAll('button[data-id]').forEach(function(btn){ btn.onclick = function(){
     var acao = btn.dataset.acao;
     if (acao === 'remover' && !confirm('Remover este celular? A pessoa vai precisar de nova aprovação para entrar.')) return;
@@ -2111,6 +2113,46 @@ function desenharAdmin(b){
     btn.disabled = true; btn.textContent = '…';
     srv('liberar', PIN, btn.dataset.id, acao).then(desenharAdmin).catch(function(m){ alert(m); carregarAdmin(); });
   }; });
+}
+
+// ---- criar acesso (só o dono): o servidor gera o PIN e mostra uma vez ----
+var AC_LISTA = null, AC_NOVO = null;
+var AC_LOJAS = { top1: 'Top Mix 1', top2: 'Top Mix 02', rio: 'Top Disco' };
+function desenharAcessos(){
+  var el = document.getElementById('acNovo'); if (!el) return;
+  var h = '<div style="font-weight:700;margin:4px">Criar acesso</div><div class="bloq">';
+  if (AC_NOVO) {
+    h += '<b>Acesso de ' + esc(AC_NOVO.nome) + ' criado</b><div style="font-size:34px;font-weight:800;letter-spacing:6px;margin:8px 0">' + esc(AC_NOVO.pinNovo) + '</div>' +
+      '<div class="muted">Passe esse PIN só para ' + esc(AC_NOVO.nome) + '. Ele não aparece de novo. Quando ela ou ele entrar, o celular aparece aqui para você aprovar.</div>' +
+      '<div class="linha"><button class="btn" id="acOk">Já anotei</button></div>';
+  } else {
+    var st = 'width:100%;box-sizing:border-box;height:48px;border:1.5px solid #CBD5E1;border-radius:12px;padding:0 12px;font-size:16px;margin:6px 0;background:#fff;color:#0F172A';
+    h += '<input id="acNome" aria-label="Nome da pessoa" placeholder="Nome da pessoa" maxlength="30" style="' + st + '">' +
+      '<select id="acLoja" aria-label="Loja" style="' + st + '"><option value="">Escolha a loja</option>' +
+      Object.keys(AC_LOJAS).map(function(k){ return '<option value="' + k + '">' + AC_LOJAS[k] + '</option>'; }).join('') + '</select>' +
+      '<button class="btn" id="acCriar">Criar acesso e gerar PIN</button>';
+  }
+  (AC_LISTA || []).forEach(function(x, i){
+    h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px"><div><b>' + esc(x.nome) + '</b><div class="muted">' + esc(AC_LOJAS[x.loja] || '') + ' · criado em ' + quando(x.quando) + '</div></div>' +
+      '<button class="btn verm" style="width:auto;padding:0 12px" data-ac="' + i + '">Cancelar</button></div>';
+  });
+  el.innerHTML = h + '</div>';
+  var ok = document.getElementById('acOk'); if (ok) ok.onclick = function(){ AC_NOVO = null; desenharAcessos(); };
+  var cr = document.getElementById('acCriar'); if (cr) cr.onclick = function(){
+    var nome = document.getElementById('acNome').value.trim(), loja = document.getElementById('acLoja').value;
+    if (!nome) return alert('Escreva o nome da pessoa.');
+    if (!loja) return alert('Escolha a loja.');
+    cr.disabled = true; cr.textContent = 'Criando…';
+    srv('acessoCriar', PIN, nome, loja).then(function(r){ AC_NOVO = r; AC_LISTA = r.lista; desenharAcessos(); })
+      .catch(function(m){ alert(m); cr.disabled = false; cr.textContent = 'Criar acesso e gerar PIN'; });
+  };
+  el.querySelectorAll('button[data-ac]').forEach(function(b){ b.onclick = function(){
+    var x = AC_LISTA[+b.dataset.ac];
+    if (!confirm('Cancelar o acesso de ' + x.nome + '? O PIN para de funcionar.')) return;
+    b.disabled = true; b.textContent = '…';
+    srv('acessoCancelar', PIN, x.nome).then(function(l){ AC_LISTA = l; carregarAdmin(); }).catch(function(m){ alert(m); desenharAcessos(); });
+  }; });
+  if (!AC_LISTA) srv('acessos', PIN).then(function(l){ AC_LISTA = l; if (l.length && !(document.getElementById('acNome') || {}).value) desenharAcessos(); }).catch(function(){});
 }
 
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function(){}); }
