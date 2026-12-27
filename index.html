@@ -86,6 +86,33 @@ label{font-size:13px;font-weight:600;color:#374151}
 .sug{padding:10px 12px;border-radius:10px;margin-top:6px;font-size:14px}.sug.t{background:#EFF6FF;color:#1E3A8A}.sug.c{background:#FEF3C7;color:#78350F}.sug.ok{background:#F0FDF4;color:#166534}
 .stepper.mini{gap:6px}.stepper.mini button{width:38px;height:40px;font-size:20px;border-radius:10px}.stepper.mini input{height:40px;font-size:18px;border-radius:10px}
 .chip{border:1.5px solid #E5E7EB;background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;white-space:nowrap;color:#111827}.chip.on{background:#111827;color:#fff;border-color:#111827}
+/* metas */
+.mt-abas{display:grid;grid-template-columns:repeat(3,1fr);background:#E5E7EB;border-radius:14px;padding:4px}
+.mt-abas button{height:46px;border:0;border-radius:11px;background:none;font-size:15px;font-weight:700;color:#374151}
+.mt-abas button.sel{background:#1D4ED8;color:#fff}
+.mt-nav{background:#fff;border-radius:14px;padding:4px;display:flex;align-items:center;justify-content:space-between;text-align:center}
+.mt-nav button{width:48px;height:48px;border:0;background:none;color:#1D4ED8;font-size:28px;line-height:1}
+.mt-nav button:disabled{opacity:.25}
+.mt-topo{background:#0B0F14;color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.mt-topo .c{color:#D1D5DB;font-size:14px}
+.mt-lin{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mt-bar{position:relative;height:14px;border-radius:7px;background:#374151}
+.mt-bar i{display:block;height:100%;border-radius:7px;background:#EC4899}
+.mt-bar u{position:absolute;top:-4px;width:3px;height:22px;border-radius:2px;background:#fff}
+.mt-par{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mt-par div{background:#1F2937;border-radius:12px;padding:12px;font-size:13px;color:#D1D5DB}
+.mt-par b{display:block;font-size:18px;color:#fff;margin-top:2px}
+.mt-v{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;border:0;background:none;padding:6px 0;text-align:left;color:#111827;font-size:13px}
+.mt-pos{width:38px;height:38px;border-radius:19px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px}
+.mt-b2{display:block;height:8px;border-radius:4px;background:#E5E7EB;margin:5px 0;overflow:hidden}
+.mt-b2 i{display:block;height:8px;border-radius:4px}
+.mt-dica{background:#EFF6FF;color:#1E3A8A;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.4}
+.mt-tab{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;margin-top:10px}
+.mt-tab th{font-weight:600;color:#4B5563;padding:3px 0}.mt-tab th:first-child{width:64px;text-align:left;color:#111827}
+.mt-tab td{padding:3px 1.5px}.mt-tab td span{display:flex;align-items:center;justify-content:center;height:32px;border-radius:8px;font-size:11px;font-weight:700;background:#F3F4F6;color:#4B5563}
+.mt-sv{border-radius:12px;padding:12px 14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px}
+.mt-sv b{display:block;font-size:15px}
+.mt-sel{height:50px;flex:1;min-width:0;border:1.5px solid #D1D5DB;border-radius:12px;font-size:16px;background:#fff;color:#111827;padding:0 10px}
 </style>
 </head>
 <body>
@@ -146,6 +173,10 @@ label{font-size:13px;font-weight:600;color:#374151}
       <button class="tile" id="tileSemV" style="display:none" onclick="abrirSemVenda()">
         <div class="ico" style="background:#64748B"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></div>
         <div><b>Produtos sem venda</b><span class="muted">Estoque parado na Top Mix 1 e 02</span></div>
+      </button>
+      <button class="tile" id="tileMetas" style="display:none" onclick="abrirMetas()">
+        <div class="ico" style="background:#BE185D"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13l8-8M16 5l3-3v3h3l-3 3h-3z"/></svg></div>
+        <div><b>Metas da equipe</b><span class="muted">Top Mix 02</span></div>
       </button>
       <button class="tile" id="tileRel" style="display:none" onclick="abrirRelatorios()">
         <div class="ico" style="background:#7C3AED"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
@@ -293,6 +324,18 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Vendas do dia</h1><span class="muted" id="vendHora"></span></div>
   <div id="vendAbas" class="opcoes" style="display:none;padding:10px 16px 0;margin:0"><button id="abaVend" class="sel" onclick="abrirVendasDia()">Vendas</button><button id="abaComp" onclick="abrirComparativo()">Ano passado</button><button id="abaFech" onclick="abrirFechamento()">Fechamento de caixa</button></div>
   <div class="conteudo" id="vendCont"></div>
+</section>
+<section id="tMetas" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Metas da equipe</h1><span class="muted" id="mtHora"></span></div>
+  <div class="conteudo" id="mtCont"></div>
+</section>
+<section id="tMetaP" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirMetas(MT.per,MT.ref)">‹</button><h1>Meta da vendedora</h1></div>
+  <div class="conteudo" id="mpCont"></div>
+</section>
+<section id="tMetaD" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirMetas(MT.per,MT.ref)">‹</button><h1>Definir metas</h1><span class="muted">Top Mix 02</span></div>
+  <div class="conteudo" id="mdCont"></div>
 </section>
 <section id="tSemV" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Produtos sem venda</h1></div>
@@ -467,6 +510,7 @@ function irPainel(){
   document.getElementById('linkQuebra').style.display = 'none';
   document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
   ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
+  document.getElementById('tileMetas').style.display = USER.metas ? '' : 'none';
   var setor = document.getElementById('setorTxt');
   if (perfilLoja()) {   // acesso Supervisor: só Consultar, Quebra, Chegou no Galpão e Lista escolar
     ['tileTransf', 'tileBal', 'tileConf', 'tileVendas', 'tileSemV', 'tileRel', 'cardPend'].forEach(function(id){ document.getElementById(id).style.display = 'none'; });
@@ -1085,6 +1129,149 @@ function abrirVendasDia(){
       '<button class="btn sec" onclick="abrirVendasDia()">Atualizar</button>';
   }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
 }
+
+// ---------- metas da equipe (Top Mix 02) ----------
+var MT = { per: 'dia', ref: '', ped: 0 }, MTD = null;
+var MT_MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function mtB(n){ return 'R$ ' + Math.round(n).toLocaleString('pt-BR'); }
+function mtSoma(s, n){ return new Date(new Date(s + 'T12:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10); }
+function mtDia(s){ return +s.slice(8) + ' de ' + MT_MES[+s.slice(5, 7) - 1]; }
+function mtNomeMes(m){ var n = MT_MES[+m.slice(5, 7) - 1]; return n.charAt(0).toUpperCase() + n.slice(1) + ' de ' + m.slice(0, 4); }
+function mtMaisMes(m, n){ return new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7); }
+function mtLarg(a, b){ return (b > 0 ? Math.max(0, Math.min(100, a / b * 100)) : 0).toFixed(1) + '%'; }
+function mtErro(el, m, volta){ el.innerHTML = '<div class="erro">' + esc(m) + '</div><button class="btn sec" onclick="' + volta + '">Tentar de novo</button>'; }
+function mtAbas(){
+  return '<div class="mt-abas">' + [['dia','Hoje'],['sem','Semana'],['mes','Mês']].map(function(a){ return '<button class="' + (MT.per === a[0] ? 'sel' : '') + '" onclick="abrirMetas(\'' + a[0] + '\')">' + a[1] + '</button>'; }).join('') + '</div>';
+}
+function abrirMetas(per, ref){
+  MT.per = per || 'dia'; MT.ref = ref || ''; tela('tMetas');
+  var el = document.getElementById('mtCont'), ped = ++MT.ped;
+  el.innerHTML = mtAbas() + '<div class="muted">Buscando vendas no Microvix…</div>';
+  srv('metas', PIN, MT.per, MT.ref).then(function(r){ if (ped === MT.ped) mtDesenha(r); }).catch(function(m){ if (ped === MT.ped) mtErro(el, m, 'abrirMetas(MT.per,MT.ref)'); });
+}
+// loja: a equipe recebe só a porcentagem; o valor em R$ vem apenas para a gerência
+function mtLojaHtml(r){
+  if (!r.temMeta && !r.ger) return '';
+  var k = r.per, L = r.loja, falta = r.ger ? L.meta - L.total : 0, aberto = k !== 'dia' && !r.fechado, c1, c2;
+  if (r.ger) c1 = [falta > 0 ? (r.fechado ? 'Faltaram' : 'Faltam') : 'Passou', mtB(Math.abs(falta))];
+  else c1 = aberto ? ['Esperado até hoje', L.ritmo + '%'] : [L.pct < 100 ? (r.fechado ? 'Faltaram' : 'Faltam') : 'Passou', Math.abs(100 - L.pct) + '%'];
+  c2 = r.ger && aberto && falta > 0 && r.restam > 0 ? ['Por dia, até ' + mtDia(r.ate), mtB(falta / r.restam)] : ['Bateram a meta', r.bateram + ' de ' + r.contam];
+  var h = '<div class="mt-topo"><div class="mt-lin"><div>' + (r.ger
+    ? '<div class="c">A loja vendeu</div><div style="font-size:32px;font-weight:700">' + mtB(L.total) + '</div>' + (r.temMeta ? '<div class="c">de ' + mtB(L.meta) + '</div>' : '')
+    : '<div style="font-size:20px;font-weight:700">Meta da loja</div><div class="c">' + { dia: 'Hoje', sem: 'Na semana', mes: 'No mês' }[k] + '</div>') + '</div>' +
+    (r.temMeta ? '<div style="font-size:44px;font-weight:700;color:#F9A8D4">' + L.pct + '%</div>' : '') + '</div>';
+  if (r.temMeta) h += '<div class="mt-bar"><i style="width:' + Math.min(100, L.pct) + '%"></i>' + (aberto ? '<u style="left:' + Math.min(99, L.ritmo) + '%"></u>' : '') + '</div>' +
+    (aberto ? '<div class="c" style="font-size:13px;margin-top:-6px">O traço branco é onde a loja deveria estar hoje</div>' : '') +
+    '<div class="mt-par"><div>' + c1[0] + '<b>' + c1[1] + '</b></div><div>' + c2[0] + '<b>' + c2[1] + '</b></div></div>';
+  return h + '</div>';
+}
+function mtRankHtml(r){
+  var k = r.per, fim = { dia: 'Bateu a meta', sem: 'Bateu a semana', mes: 'Bateu o mês' }[k], med = [['#FACC15','#422006'],['#CBD5E1','#1E293B'],['#D9A066','#3F1F08']];
+  var h = '<div class="card"><div class="mt-lin"><b style="font-size:17px">Ranking</b>' + (r.metaCada ? '<span class="muted">Meta igual: <b style="color:#111827">' + mtB(r.metaCada) + '</b></span>' : '') + '</div>';
+  h += r.equipe.map(function(v, i){
+    var off = !!v.fora && k === 'dia', m = !off && v.vend > 0 && med[i] || ['#F3F4F6','#374151'], cor = v.bateu ? '#16A34A' : r.fechado ? '#EA580C' : '#1D4ED8', f = v.meta - v.vend;
+    var esq = off ? 'Não conta hoje' : !v.meta ? (v.vend ? 'Vendas acima de R$ 50' : 'Sem venda acima de R$ 50') : v.pct + '%' + (r.fechado && !v.bateu ? ', faltaram ' + mtB(f) : ' da meta');
+    var dir = off || !v.meta ? '' : v.super ? 'Passou de 110%' : v.bateu ? fim : r.fechado ? 'Não bateu' : 'Faltam ' + mtB(f);
+    return '<button class="mt-v" onclick="abrirMetaPessoa(\'' + esc(v.cod) + '\')"><b class="mt-pos" style="background:' + m[0] + ';color:' + m[1] + '">' + (off ? '–' : i + 1) + '</b><span style="flex:1;min-width:0">' +
+      '<span class="mt-lin"><b style="font-size:16px">' + esc(v.nome) + '</b><b style="font-size:17px">' + (off ? esc(v.fora) : mtB(v.vend)) + '</b></span>' +
+      '<span class="mt-b2"><i style="width:' + mtLarg(v.vend, v.meta || r.equipe[0].vend) + ';background:' + (v.meta ? cor : '#94A3B8') + '"></i></span>' +
+      '<span class="mt-lin" style="color:#4B5563"><span>' + esq + '</span><b style="color:' + (v.bateu ? '#166534' : r.fechado ? '#9A3412' : '#374151') + '">' + dir + '</b></span></span></button>';
+  }).join('');
+  if (r.temMeta) h += '<div class="mt-dica" style="margin-top:8px">' + { dia: 'Passou da meta do dia? O valor a mais compensa os dias fracos da semana.', sem: 'Quem bate a semana ganha prêmio. Toda semana começa do zero no domingo.', mes: 'Bateu o mês ganha prêmio. Passou de 110%, o prêmio é maior. Todo mês começa do zero.' }[k] + '</div>';
+  return h + '</div>';
+}
+function mtSemanaHtml(r){
+  var h = '<div class="card"><b style="font-size:17px">' + (r.temMeta ? 'Quem bateu a meta do dia' : 'Vendas por dia') + '</b><table class="mt-tab"><thead><tr><th></th>' +
+    r.equipe[0].dias.map(function(d, i){ return '<th scope="col"' + (d.d === r.hoje ? ' style="color:#1D4ED8;font-weight:800"' : '') + '>' + 'DSTQQSS'.charAt(i) + '</th>'; }).join('') + '</tr></thead><tbody>';
+  h += r.equipe.map(function(v){ return '<tr><th scope="row">' + esc(v.nome) + '</th>' + v.dias.map(function(d){
+    var t = '', e = '';
+    if (d.fora) t = { 'Folga': 'F', 'Férias': 'Fé', 'Atestado': 'At' }[d.fora];
+    else if (d.v === null) e = 'background:#F9FAFB';
+    else { t = d.v ? Math.round(d.v) : '–'; if (d.meta && d.v) e = d.v >= d.meta ? 'background:#166534;color:#fff' : 'background:#FED7AA;color:#7C2D12'; }
+    return '<td><span style="' + e + '">' + t + '</span></td>'; }).join('') + '</tr>'; }).join('');
+  return h + '</tbody></table>' + (r.temMeta ? '<div class="muted" style="margin-top:8px">Verde: bateu. Laranja: não bateu. F: folga. –: sem venda.</div>' : '') + '</div>';
+}
+function mtSemVHtml(r){
+  var S = r.semV, at = function(n){ return n + (n === 1 ? ' atendimento' : ' atendimentos'); };
+  return '<div class="card"><div class="mt-lin"><b style="font-size:17px">Venda sem vendedor</b><span style="text-align:right">' + (r.ger ? '<b style="font-size:17px">' + mtB(S.a + S.b) + '</b><br>' : '') + '<span class="muted">' + at(S.aq + S.bq) + '</span></span></div>' +
+    '<div class="mt-sv" style="background:#FEF3C7;color:#78350F"><span><b>Acima de R$ 50</b>Podia ser da equipe</span><span style="text-align:right"><b style="font-size:18px">' + mtB(S.a) + '</b>' + at(S.aq) + '</span></div>' +
+    '<div class="mt-sv" style="background:#F3F4F6;color:#374151"><span><b>Até R$ 50</b>Não conta para ninguém</span><span style="text-align:right">' + (r.ger ? '<b style="font-size:18px">' + mtB(S.b) + '</b>' : '') + at(S.bq) + '</span></div></div>';
+}
+function mtDesenha(r){
+  document.getElementById('mtHora').textContent = 'às ' + r.hora;
+  var k = r.per, h = mtAbas();
+  if (k !== 'dia') h += '<div class="mt-nav"><button aria-label="Período anterior" onclick="abrirMetas(\'' + k + '\',\'' + mtSoma(r.de, -1) + '\')">‹</button><div><b>' +
+    (k === 'sem' ? mtDia(r.de) + ' a ' + mtDia(r.ate) : mtNomeMes(r.de)) + '</b><div class="muted">' + (k === 'sem' ? 'Semana ' + (r.fechado ? 'fechada' : 'atual') : 'Mês ' + (r.fechado ? 'fechado' : 'atual')) + '</div></div>' +
+    '<button aria-label="Próximo período"' + (r.fechado ? '' : ' disabled') + ' onclick="abrirMetas(\'' + k + '\',\'' + mtSoma(r.ate, 1) + '\')">›</button></div>';
+  if (!r.temMeta) h += '<div class="mt-dica">' + (r.ate < '2027-01-01' ? 'As metas começam em janeiro de 2027. Aqui aparecem só as vendas.' : 'Este mês ainda não tem meta definida.') + '</div>';
+  h += mtLojaHtml(r) + mtRankHtml(r) + (k === 'sem' ? mtSemanaHtml(r) : '') + mtSemVHtml(r);
+  if (USER.dono) h += '<button class="btn" onclick="abrirMetaDef()">Definir metas</button>';
+  document.getElementById('mtCont').innerHTML = h;
+}
+function mpCaixa(t, v, ok){
+  return '<div>' + t + '<b>' + mtB(v.vend) + '</b>' + (v.meta ? 'de ' + mtB(v.meta) + '<span style="display:block;font-weight:700;color:' + (v.bateu ? '#86EFAC' : '#fff') + '">' + (v.super ? 'Passou de 110%' : v.bateu ? ok : 'Faltam ' + mtB(v.meta - v.vend)) + '</span><span class="mt-b2" style="background:#374151;margin-bottom:0"><i style="background:#EC4899;width:' + mtLarg(v.vend, v.meta) + '"></i></span>' : '') + '</div>';
+}
+function abrirMetaPessoa(cod){
+  tela('tMetaP'); cod = String(cod).replace(/\D/g, '');
+  var el = document.getElementById('mpCont'); el.innerHTML = '<div class="muted">Buscando…</div>';
+  srv('metasPessoa', PIN, cod).then(function(p){
+    if (!p.mes || !p.dia || !p.sem) { el.innerHTML = '<div class="muted">Sem dados desta vendedora.</div>'; return; }
+    var D = p.dia, off = !!D.fora, hoje = p.hoje, nd = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'], mais = 0, menos = 0, tem = false;
+    var h = '<div class="mt-topo"><div class="mt-lin"><b style="font-size:19px">' + esc(p.mes.nome) + '</b><span style="background:#FACC15;color:#422006;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700">' + p.mesPos + 'º no mês</span></div>' +
+      '<div class="mt-lin"><div><div class="c">Hoje</div><div style="font-size:32px;font-weight:700">' + (off ? esc(D.fora) : mtB(D.vend)) + '</div><div class="c">' + (off ? 'A meta do dia não conta' : D.meta ? 'de ' + mtB(D.meta) : '') + '</div></div>' + (D.meta ? '<div style="font-size:40px;font-weight:700;color:#F9A8D4">' + D.pct + '%</div>' : '') + '</div>' +
+      (D.meta ? '<div class="mt-bar"><i style="width:' + mtLarg(D.vend, D.meta) + '"></i></div><b style="font-size:15px">' + (D.bateu ? 'Meta de hoje batida!' : 'Faltam ' + mtB(D.meta - D.vend) + ' para bater hoje') + '</b>' : '') +
+      '<div class="mt-par">' + mpCaixa('Semana', p.sem, 'Bateu a semana') + mpCaixa('Mês', p.mes, 'Bateu o mês') + '</div></div>';
+    h += '<div class="card"><b style="font-size:17px">Esta semana</b>' + p.sem.dias.map(function(d, i){
+      var st = '', ico = '·', bg = '#F3F4F6', cor = '#4B5563', q = d.v, x = q - d.meta;
+      if (d.fora) { st = d.fora; ico = d.fora.charAt(0); }
+      else if (q === null) st = d.meta ? 'Meta ' + mtB(d.meta) : '';
+      else if (d.meta && !q && d.d !== hoje) { st = 'Sem venda'; ico = '–'; }
+      else if (d.meta) {
+        tem = true;
+        if (x >= 0) { mais += x; st = 'Bateu, ' + mtB(x) + ' a mais'; ico = '✓'; bg = '#DCFCE7'; cor = '#166534'; }
+        else { menos -= x; if (d.d === hoje) { st = 'Ainda faltam ' + mtB(-x); bg = '#DBEAFE'; cor = '#1E40AF'; } else { st = 'Faltaram ' + mtB(-x); ico = '–'; bg = '#FFEDD5'; cor = '#9A3412'; } }
+      }
+      return '<div style="display:flex;align-items:center;gap:12px;min-height:48px"><b style="width:32px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:' + bg + ';color:' + cor + '">' + ico + '</b><span style="flex:1"><b style="font-size:15px">' + (d.d === hoje ? 'Hoje, ' + nd[i].toLowerCase() : nd[i]) + '</b><span style="display:block;font-size:13px;color:' + cor + '">' + st + '</span></span><b style="font-size:16px">' + (d.fora || q === null ? '–' : mtB(q)) + '</b></div>'; }).join('');
+    if (tem) { var s = mais - menos, c3 = function(t, v, c){ return '<span>' + t + '<b style="display:block;font-size:16px;color:' + c + '">' + v + '</b></span>'; };
+      h += '<div style="border-top:1px solid #E5E7EB;margin-top:8px;padding-top:12px"><b>Um dia compensa o outro</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;font-size:13px;color:#4B5563">' +
+        c3('Passou', '+ ' + mtB(mais), '#166534') + c3('Faltou', '− ' + mtB(menos), '#9A3412') + c3('Saldo', (s < 0 ? '− ' : '+ ') + mtB(Math.abs(s)), s < 0 ? '#9A3412' : '#166534') + '</div></div>'; }
+    el.innerHTML = h + '</div><div class="mt-dica">Só entra venda acima de R$ 50 com o nome da vendedora no caixa. Entregue a pulseira ao cliente.</div>';
+  }).catch(function(m){ mtErro(el, m, "abrirMetaPessoa('" + cod + "')"); });
+}
+// gerência: metas do mês e ausências
+function abrirMetaDef(mes){
+  tela('tMetaD'); var el = document.getElementById('mdCont'); el.innerHTML = '<div class="muted">Calculando…</div>';
+  if (!mes) mes = hojeIso() < '2027-01-01' ? '2027-01' : hojeIso().slice(0, 7);
+  srv('metasConfig', PIN, mes).then(function(c){
+    MTD = { c: c, base: c.anoPassado.total, loja: c.cfg ? c.cfg.loja : Math.round(c.anoPassado.total * (1 + c.ajuste / 100)), gente: c.cfg ? c.cfg.gente.slice() : c.gente.map(function(g){ return g.cod; }) };
+    MTD.parte = c.cfg ? (c.cfg.loja - c.cfg.semV) / c.cfg.loja : c.parte;
+    mtDefDesenha();
+  }).catch(function(m){ mtErro(el, m, "abrirMetaDef('" + mes + "')"); });
+}
+function mtDefDesenha(){
+  var M = MTD, c = M.c, n = M.gente.length, cada = n ? M.loja * M.parte / n : 0, sem = cada / c.ndias * 7, aj = M.base ? Math.round((M.loja / M.base - 1) * 100) : 0, dia0 = c.mes > c.atual ? c.mes + '-01' : hojeIso();
+  var lin = function(a, b){ return '<div class="mt-lin" style="padding:5px 0"><span style="color:#4B5563">' + a + '</span><b>' + b + '</b></div>'; }, pc = function(x){ return (x >= 0 ? '+' : '') + x + '%'; };
+  var h = '<div class="mt-nav"><button aria-label="Mês anterior"' + (c.mes <= c.atual ? ' disabled' : '') + ' onclick="abrirMetaDef(\'' + mtMaisMes(c.mes, -1) + '\')">‹</button><b>' + mtNomeMes(c.mes) + '</b><button aria-label="Próximo mês" onclick="abrirMetaDef(\'' + mtMaisMes(c.mes, 1) + '\')">›</button></div>';
+  h += '<div class="card"><label for="mdLoja">Meta da loja no mês (R$)</label><input id="mdLoja" class="campo" inputmode="numeric" style="font-size:20px;font-weight:700;margin:6px 0 10px" value="' + M.loja.toLocaleString('pt-BR') + '" onchange="mtDefLoja(this.value)">' +
+    lin('Mesmo mês do ano anterior', M.base ? mtB(M.base) : 'sem vendas') + (M.base ? lin('Meta sobre o ano anterior', pc(aj)) : '') + (c.ritmo !== null ? lin('Ritmo dos últimos 3 meses', pc(c.ritmo)) : '') + '</div>';
+  h += '<div class="card"><b style="font-size:17px">Quem participa</b>' + c.gente.map(function(g){ return '<label style="display:flex;align-items:center;gap:12px;min-height:46px;font-size:16px;color:#111827"><input type="checkbox" style="width:24px;height:24px;accent-color:#1D4ED8"' + (M.gente.indexOf(g.cod) >= 0 ? ' checked' : '') + ' onchange="mtDefGente(\'' + g.cod + '\')">' + esc(g.nome) + '</label>'; }).join('') + '</div>';
+  h += '<div class="mt-topo"><b style="font-size:17px">Meta de cada vendedora</b><div class="mt-par"><div>Por dia de trabalho<b>' + mtB(sem / 5) + '</b></div><div>Por semana<b>' + mtB(sem) + '</b></div><div>No mês<b>' + mtB(cada) + '</b></div><div>Prêmio maior (110%)<b>' + mtB(cada * 1.1) + '</b></div></div></div>';
+  h += '<button class="btn" id="mdSalvar" onclick="mtDefSalvar()"' + (n ? '' : ' disabled') + '>Salvar metas</button>';
+  h += '<div class="card"><b style="font-size:17px">Folgas, férias e atestados</b><div class="muted" style="margin:4px 0 10px">Férias e atestado diminuem a meta. Folga só tira a pessoa do ranking do dia.</div>' +
+    (c.ausencias.map(function(a){ var g = c.gente.filter(function(x){ return x.cod === a.cod; })[0]; return '<div class="mt-lin" style="padding:8px 0;border-top:1px solid #F3F4F6"><span><b>' + esc(g ? g.nome : a.cod) + '</b><span class="muted" style="display:block">' + esc(a.tipo) + ', ' + mtDia(a.de) + (a.ate !== a.de ? ' a ' + mtDia(a.ate) : '') + '</span></span><button class="btn verm" style="width:auto" onclick="mtAusTira(\'' + esc(a.id) + '\')">Remover</button></div>'; }).join('') || '<div class="muted">Nenhuma lançada.</div>') +
+    '<div class="linha" style="margin-top:12px"><select id="maCod" class="mt-sel" aria-label="Vendedora">' + c.gente.map(function(g){ return '<option value="' + g.cod + '">' + esc(g.nome) + '</option>'; }).join('') + '</select><select id="maTipo" class="mt-sel" aria-label="Tipo"><option>Folga</option><option>Férias</option><option>Atestado</option></select></div>' +
+    '<div class="linha" style="margin:8px 0"><span style="flex:1;min-width:0"><label for="maDe">De</label><input id="maDe" type="date" class="campo" style="padding:0 8px" value="' + dia0 + '"></span><span style="flex:1;min-width:0"><label for="maAte">Até</label><input id="maAte" type="date" class="campo" style="padding:0 8px" value="' + dia0 + '"></span></div><button class="btn sec" onclick="mtAusPoe()">Lançar</button></div>';
+  h += '<div class="card"><b style="font-size:17px">Quem vê as metas</b><div class="muted" style="margin:4px 0 10px">' + (c.liberado ? 'A gerência e as vendedoras da Top 2 já veem.' : 'Por enquanto, só você vê.') + '</div><button class="btn sec" onclick="mtLibera(' + !c.liberado + ')">' + (c.liberado ? 'Esconder da equipe' : 'Liberar para a equipe') + '</button></div>';
+  document.getElementById('mdCont').innerHTML = h;
+}
+function mtDefLoja(v){ var n = parseInt(String(v).replace(/\D/g, ''), 10); if (n > 0) MTD.loja = n; mtDefDesenha(); }
+function mtDefGente(c){ var i = MTD.gente.indexOf(c); if (i >= 0) MTD.gente.splice(i, 1); else MTD.gente.push(c); mtDefDesenha(); }
+function mtManda(args, depois){ load(true); srv.apply(null, args).then(function(r){ load(false); depois(r); }).catch(function(m){ load(false); alert(m); }); }
+function mtDefSalvar(){ var M = MTD; mtManda(['metasSalvar', PIN, M.c.mes, M.loja, Math.round(M.loja * (1 - M.parte)), M.gente], function(){ document.getElementById('mdSalvar').textContent = '✓ Metas salvas'; }); }
+function mtDefVolta(){ abrirMetaDef(MTD.c.mes); }
+function mtAusPoe(){ var v = function(i){ return document.getElementById(i).value; }; mtManda(['metasAusencia', PIN, v('maCod'), v('maDe'), v('maAte'), v('maTipo')], mtDefVolta); }
+function mtAusTira(id){ if (confirm('Remover esta ausência?')) mtManda(['metasAusenciaRemover', PIN, id], mtDefVolta); }
+function mtLibera(sim){ if (!sim || confirm('As vendedoras da Top 2 e a gerência vão passar a ver as metas. Liberar?')) mtManda(['metasLiberar', PIN, sim], mtDefVolta); }
 
 // ---------- comparativo com a mesma data do ano passado ----------
 var compDia = '';
