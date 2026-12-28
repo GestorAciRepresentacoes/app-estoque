@@ -164,7 +164,7 @@ label{font-size:13px;font-weight:600;color:#374151}
       </button>
       <button class="tile" id="tileCr" style="display:none" onclick="abrirCr()">
         <div class="ico" style="background:#4338CA"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg></div>
-        <div><b>Contagem rápida</b><span class="muted">10 produtos por dia</span></div>
+        <div><b>Contagem rápida</b><span class="muted">Sua lista de 10 por dia</span></div>
       </button>
       <button class="tile" id="tileCp" style="display:none" onclick="abrirCp()">
         <div class="ico" style="background:#0F766E"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2.2 11h10.6L20.500 7.500H6.300"/><circle cx="9" cy="19.500" r="1.500"/><circle cx="17" cy="19.500" r="1.500"/></svg></div>
@@ -1562,7 +1562,7 @@ function abrirPt(mes){
       h += '<div class="card"><div class="mt-lin"><b style="font-size:17px">'+esc(x.nome)+'</b><b style="font-size:22px">'+fmt(x.pontos)+' <span class="muted" style="font-weight:400">'+(x.pontos===1?'ponto':'pontos')+'</span></b></div>' +
         (x.geral ? '<div class="muted">Acesso geral: não dá para saber quem foi</div>' : '') +
         '<div class="relGrid"><span>Contou</span><b>'+fmt(q.contou)+'</b><span>Corrigiu</span><b>'+fmt(q.corrigiu)+'</b><span>Pediu</span><b>'+fmt(q.pediu)+'</b><span>Quebras</span><b>'+fmt(q.quebra)+'</b><span>Dias completos</span><b>'+fmt(q.dia)+'</b></div></div>'; });
-    h += '<div class="card"><b>Como soma</b><div class="muted" style="line-height:1.7;margin-top:6px">Contar um produto do dia: '+p.contou+'<br>Corrigir, com o Linx conferido: '+p.corrigiu+'<br>Terminar a contagem do dia: '+p.dia+' para quem contou '+r.minDia+' ou mais<br>Produto do Repor hoje que o Galpão separou: '+p.pediu+'<br>Quebra com foto: '+p.quebra+'</div></div>';
+    h += '<div class="card"><b>Como soma</b><div class="muted" style="line-height:1.7;margin-top:6px">Contar um produto do dia: '+p.contou+'<br>Corrigir, com o Linx conferido: '+p.corrigiu+'<br>Terminar a sua lista do dia: '+p.dia+'<br>Produto do Repor hoje que o Galpão separou: '+p.pediu+'<br>Quebra com foto: '+p.quebra+'</div></div>';
     el.innerHTML = h;
   }).catch(function(e){ el.innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
 }
@@ -1584,8 +1584,8 @@ function crRender(){
   if (x) { crItem(x); return; }
   var n = d.itens.filter(crFeito).length, tot = d.itens.length;
   var cor = { 'A contar': ['#F3F4F6', '#374151', 'Contar'], 'Corrigir': ['#FEF3C7', '#78350F', 'Corrigir no Linx'], 'Conferir': ['#FEE2E2', '#991B1B', 'Linx não bateu'], 'Bateu': ['#DCFCE7', '#166534', 'Bateu'], 'Corrigido': ['#DCFCE7', '#166534', 'Corrigido'] };
-  document.getElementById('crCont').innerHTML = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">'+esc(d.loja.nome)+' · '+esc(d.dia)+'</b><b style="font-size:16px">'+n+' de '+tot+'</b></div>' +
-    '<div style="height:12px;border-radius:6px;background:#E5E7EB;margin-top:10px;overflow:hidden"><div style="height:12px;width:'+Math.round(n/tot*100)+'%;background:#16A34A"></div></div>' + (n === tot ? '<div class="sug ok">Contagem de hoje terminada 👍</div>' : '') + '</div>' +
+  document.getElementById('crCont').innerHTML = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Sua lista de hoje</b><b style="font-size:16px">'+n+' de '+tot+'</b></div>' +
+    '<div style="height:12px;border-radius:6px;background:#E5E7EB;margin-top:10px;overflow:hidden"><div style="height:12px;width:'+Math.round(n/tot*100)+'%;background:#16A34A"></div></div>' + (n === tot ? '<div class="sug ok">Sua contagem de hoje terminou 👍</div>' : '') + '</div>' +
     d.itens.map(function(i){ var c = cor[i.sit] || cor['A contar'];
       return '<button class="card" onclick="crAbre('+i.row+')" style="border:0;width:100%;text-align:left;display:flex;gap:12px;align-items:center;padding:12px;color:#111827">'+crFoto(i, 60)+'<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;line-height:1.3;overflow-wrap:anywhere">'+esc(i.nome)+'</b><span class="muted" style="font-size:12px">'+esc(i.cb)+'</span></span>' +
         '<span class="tag" style="margin:0;background:'+c[0]+';color:'+c[1]+'">'+c[2]+'</span></button>'; }).join('');
