@@ -366,6 +366,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 <section id="tCr" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="CR.abre ? (CR.abre = 0, crRender()) : irPainel()">‹</button><h1>Contagem rápida</h1></div>
   <div class="conteudo" id="crCont"></div>
+  <input type="file" id="crFi" accept="image/*" capture="environment" style="display:none" onchange="crFotoEscolhida(this)">
 </section>
 
 <section id="tCp" class="tela">
@@ -1556,29 +1557,46 @@ function abrirPt(mes){
     var a = +r.mes.slice(0, 4), m = +r.mes.slice(5, 7), p = r.pesos, outro = function(n){ var d = new Date(a, m - 1 + n, 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); };
     var nomes = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
     var h = '<div class="mt-nav"><button aria-label="Mês anterior" onclick="abrirPt(\''+outro(-1)+'\')">‹</button><b>'+nomes[m-1]+' de '+a+'</b><button aria-label="Próximo mês" '+(r.mes >= r.atual ? 'disabled' : '')+' onclick="abrirPt(\''+outro(1)+'\')">›</button></div>';
-    if (!r.liberado) h += '<div class="sug c" style="margin:0">Repor hoje e Contagem rápida ainda não foram liberados para a equipe. Por enquanto, só as quebras com foto somam pontos.</div>';
+    if (!r.liberado) h += '<div class="sug c" style="margin:0">Repor hoje e Contagem rápida ainda não foram liberados para a equipe. Por enquanto, só somam as quebras com foto e a primeira foto de cada produto.</div>';
     if (!r.lista.length) h += '<div class="card" style="text-align:center">Nenhum ponto neste mês ainda.</div>';
     r.lista.forEach(function(x){ var q = x.q;
       h += '<div class="card"><div class="mt-lin"><b style="font-size:17px">'+esc(x.nome)+'</b><b style="font-size:22px">'+fmt(x.pontos)+' <span class="muted" style="font-weight:400">'+(x.pontos===1?'ponto':'pontos')+'</span></b></div>' +
         (x.geral ? '<div class="muted">Acesso geral: não dá para saber quem foi</div>' : '') +
-        '<div class="relGrid"><span>Contou</span><b>'+fmt(q.contou)+'</b><span>Corrigiu</span><b>'+fmt(q.corrigiu)+'</b><span>Pediu</span><b>'+fmt(q.pediu)+'</b><span>Quebras</span><b>'+fmt(q.quebra)+'</b><span>Dias completos</span><b>'+fmt(q.dia)+'</b></div></div>'; });
-    h += '<div class="card"><b>Como soma</b><div class="muted" style="line-height:1.7;margin-top:6px">Contar um produto do dia: '+p.contou+'<br>Corrigir, com o Linx conferido: '+p.corrigiu+'<br>Terminar a sua lista do dia: '+p.dia+'<br>Produto do Repor hoje que o Galpão separou: '+p.pediu+'<br>Quebra com foto: '+p.quebra+'</div></div>';
+        '<div class="relGrid"><span>Contou</span><b>'+fmt(q.contou)+'</b><span>Corrigiu</span><b>'+fmt(q.corrigiu)+'</b><span>Pediu</span><b>'+fmt(q.pediu)+'</b><span>Quebras</span><b>'+fmt(q.quebra)+'</b><span>Dias completos</span><b>'+fmt(q.dia)+'</b><span>Fotos</span><b>'+fmt(q.foto||0)+'</b></div></div>'; });
+    h += '<div class="card"><b>Como soma</b><div class="muted" style="line-height:1.7;margin-top:6px">Contar um produto do dia: '+p.contou+'<br>Corrigir, com o Linx conferido: '+p.corrigiu+'<br>Terminar a sua lista do dia: '+p.dia+'<br>Produto do Repor hoje que o Galpão separou: '+p.pediu+'<br>Quebra com foto: '+p.quebra+(p.foto?'<br>Primeira foto de um produto: '+p.foto:'')+'</div></div>';
     el.innerHTML = h;
   }).catch(function(e){ el.innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
 }
 
 // ---------- contagem rápida ----------
-var CR = { d: null, abre: 0, fotos: {} };
+var CR = { d: null, abre: 0, fotos: {}, env: {} };
 function abrirCr(){
   tela('tCr'); CR.d = null; CR.abre = 0;
   var el = document.getElementById('crCont');
   el.innerHTML = '<div class="muted">Buscando os produtos de hoje… a primeira vez do dia pode levar até 40 segundos.</div>';
   srv('contagemHoje', PIN, '').then(function(r){ CR.d = r; crRender();
-    srv('vitrineFotos', PIN, r.itens.map(function(x){ return x.cod; })).then(function(f){ CR.fotos = f; if (!CR.abre && document.getElementById('tCr').classList.contains('on')) crRender(); }).catch(function(){});
+    srv('vitrineFotos', PIN, r.itens.map(function(x){ return x.cod; })).then(function(f){ Object.keys(f).forEach(function(c){ if (!CR.env[c]) CR.fotos[c] = f[c]; }); if (!document.getElementById('tCr').classList.contains('on')) return; if (CR.abre) crFotoPinta(); else crRender(); }).catch(function(){});
   }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
 }
 function crFeito(x){ return x.sit === 'Bateu' || x.sit === 'Corrigido'; }
 function crFoto(x, t){ return '<div class="foto" style="width:'+t+'px;height:'+t+'px;overflow:hidden;font-size:11px;text-align:center">'+(CR.fotos[x.cod] ? '<img src="data:image/jpeg;base64,'+CR.fotos[x.cod]+'" alt="" style="width:100%;height:100%;object-fit:contain;background:#fff">' : 'Sem foto')+'</div>'; }
+// foto do produto pela contagem: sobe em segundo plano, sem mexer na quantidade que está sendo digitada
+function crFotoBox(x){
+  var e = CR.env[x.cod], f = CR.fotos[x.cod];
+  return '<button class="foto" aria-label="'+(f?'Trocar a foto do produto':'Adicionar foto do produto')+'" onclick="crFotoTira()" style="width:96px;height:96px;padding:0;overflow:hidden;flex-shrink:0;flex-direction:column;gap:4px;font-size:12px;font-weight:600;background:#fff;color:#374151;border:'+(f?'0':'1.5px dashed #9CA3AF')+'">'+(f ? '<img src="data:image/jpeg;base64,'+f+'" alt="" style="width:100%;height:100%;object-fit:contain;background:#fff">' : '📷<span>Adicionar foto</span>')+'</button>' +
+    '<div role="status" class="muted" style="font-size:12px;text-align:center;width:96px;margin-top:4px">'+(e==='indo'?'Enviando…':e==='ok'?'<b style="color:#166534">Foto salva ✓</b>':e?'<button class="btn sec" style="height:44px;font-size:12px;padding:0 4px;color:#B91C1C" onclick="crFotoSobe(\''+esc(x.cod)+'\')">Não subiu. Repetir</button>':f?'Toque para trocar':'')+'</div>';
+}
+function crFotoPinta(){ var x = CR.d && crAtual(), b = document.getElementById('crFt'); if (x && b) b.innerHTML = crFotoBox(x); }
+function crFotoTira(){ var x = crAtual(); if (!x || CR.env[x.cod] === 'indo') return; CR.fcod = x.cod; document.getElementById('crFi').click(); }
+function crFotoEscolhida(inp){
+  var f = inp.files[0], cod = CR.fcod; inp.value = ''; if (!f || !cod) return;
+  Promise.all([reduzirImg(f, 1200, 0.8), reduzirImg(f, 320, 0.72)]).then(function(r){ CR.pend = CR.pend || {}; CR.pend[cod] = r; CR.fotos[cod] = r[1]; crFotoSobe(cod); }).catch(function(m){ alert(typeof m === 'string' ? m : 'Não consegui abrir essa foto.'); });
+}
+function crFotoSobe(cod){
+  var r = CR.pend && CR.pend[cod]; if (!r || CR.env[cod] === 'indo') return;
+  CR.env[cod] = 'indo'; crFotoPinta();
+  srv('salvarFotoProduto', PIN, cod, r[0], r[1]).then(function(){ CR.env[cod] = 'ok'; delete CR.pend[cod]; crFotoPinta(); }).catch(function(){ CR.env[cod] = 'erro'; crFotoPinta(); if (!CR.abre && document.getElementById('tCr').classList.contains('on')) crRender(); });
+}
 function crRender(){
   var d = CR.d, x = d.itens.filter(function(i){ return i.row === CR.abre; })[0];
   if (x) { crItem(x); return; }
@@ -1588,13 +1606,13 @@ function crRender(){
     '<div style="height:12px;border-radius:6px;background:#E5E7EB;margin-top:10px;overflow:hidden"><div style="height:12px;width:'+Math.round(n/tot*100)+'%;background:#16A34A"></div></div>' + (n === tot ? '<div class="sug ok">Sua contagem de hoje terminou 👍</div>' : '') + '</div>' +
     d.itens.map(function(i){ var c = cor[i.sit] || cor['A contar'];
       return '<button class="card" onclick="crAbre('+i.row+')" style="border:0;width:100%;text-align:left;display:flex;gap:12px;align-items:center;padding:12px;color:#111827">'+crFoto(i, 60)+'<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;line-height:1.3;overflow-wrap:anywhere">'+esc(i.nome)+'</b><span class="muted" style="font-size:12px">'+esc(i.cb)+'</span></span>' +
-        '<span class="tag" style="margin:0;background:'+c[0]+';color:'+c[1]+'">'+c[2]+'</span></button>'; }).join('');
+        '<span class="tag" style="margin:0;background:'+c[0]+';color:'+c[1]+'">'+(CR.env[i.cod]==='erro'?'Foto não subiu':c[2])+'</span></button>'; }).join('');
 }
 function crAbre(row){ CR.abre = row; crRender(); window.scrollTo(0, 0); }
 function crCampo(v){ return '<div class="stepper" style="margin:8px 0 12px"><button aria-label="Diminuir" onclick="crSoma(-1)">−</button><input id="crQ" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="Quantidade" value="'+v+'"><button aria-label="Aumentar" onclick="crSoma(1)">+</button></div>'; }
 function crSoma(n){ var i = document.getElementById('crQ'); i.value = Math.max(0, (parseInt(i.value, 10) || 0) + n); }
 function crItem(x){
-  var h = '<div class="card" style="display:flex;gap:14px;align-items:center">'+crFoto(x, 84)+'<div style="min-width:0"><b style="font-size:16px;line-height:1.3;overflow-wrap:anywhere">'+esc(x.nome)+'</b><div class="muted">'+esc(x.cb)+'</div></div></div>';
+  var h = '<div class="card" style="display:flex;gap:14px;align-items:center"><div id="crFt">'+crFotoBox(x)+'</div><div style="min-width:0"><b style="font-size:16px;line-height:1.3;overflow-wrap:anywhere">'+esc(x.nome)+'</b><div class="muted">'+esc(x.cb)+'</div></div></div>';
   if (x.sit === 'A contar') h += '<div class="card"><label for="crQ" style="font-size:16px">Quantos você contou?</label>'+crCampo('')+'<button class="btn" id="crBt" onclick="crConta()">Confirmar contagem</button><div class="muted" style="margin-top:10px">Conte a prateleira e o estoque da loja. O número do Linx só aparece depois.</div></div>';
   else if (crFeito(x)) h += '<div class="card" style="background:#F0FDF4;text-align:center"><div class="ok">✓</div><b style="font-size:19px;display:block;margin-top:10px">'+(x.sit==='Bateu'?'Bateu certinho':'Corrigido')+'</b><div class="muted">'+(x.sit==='Bateu' ? 'Contado e Linx: '+fmt(x.contado)+'.' : 'O Linx mostrava '+fmt(x.linx)+' e agora mostra '+fmt(x.conferido)+'.')+'</div></div><button class="btn" onclick="crProx()">Próximo produto</button>';
   else {
