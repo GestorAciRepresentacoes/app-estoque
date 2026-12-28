@@ -158,6 +158,14 @@ label{font-size:13px;font-weight:600;color:#374151}
         <div class="ico" style="background:#16A34A;font-size:26px">🆕</div>
         <div><b>Chegou no Galpão</b><span class="muted">Veja o que chegou e peça para a sua loja</span></div>
       </button>
+      <button class="tile" id="tileRh" style="display:none" onclick="abrirRh()">
+        <div class="ico" style="background:#0369A1"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V9l8-6 8 6v12"/><path d="M12 18v-7M9 13.5l3-3 3 3"/></svg></div>
+        <div><b>Repor hoje</b><span class="muted">O que está acabando e tem no Galpão</span></div>
+      </button>
+      <button class="tile" id="tileCr" style="display:none" onclick="abrirCr()">
+        <div class="ico" style="background:#4338CA"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg></div>
+        <div><b>Contagem rápida</b><span class="muted">10 produtos por dia</span></div>
+      </button>
       <button class="tile" id="tileConf" onclick="abrirConferencia()">
         <div class="ico" style="background:#0D9488"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="M9 13l2 2 4-4"/></svg></div>
         <div><b>Conferência</b><span class="muted">Confere a mercadoria com a nota</span></div>
@@ -342,6 +350,16 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="conteudo" id="semvCont"></div>
 </section>
 
+<section id="tRh" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Repor hoje</h1><button class="btn sec" style="width:auto;height:40px;padding:0 14px;font-size:14px" onclick="abrirRh(true)">Atualizar</button></div>
+  <div class="conteudo" id="rhCont" style="padding-bottom:110px"></div>
+  <div id="rhBarra" style="display:none;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E5E7EB;padding:12px 16px;z-index:20;max-width:600px;margin:0 auto"></div>
+</section>
+<section id="tCr" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="CR.abre ? (CR.abre = 0, crRender()) : irPainel()">‹</button><h1>Contagem rápida</h1></div>
+  <div class="conteudo" id="crCont"></div>
+</section>
+
 <section id="tVit" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="if (VIT.nota) { VIT.nota = ''; vitRender(); } else irPainel()">‹</button><h1>Chegou no Galpão</h1></div>
   <div class="conteudo" id="vitConteudo" style="padding-bottom:110px"></div>
@@ -511,6 +529,7 @@ function irPainel(){
   document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
   ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
   document.getElementById('tileMetas').style.display = USER.metas ? '' : 'none';
+  ['tileRh', 'tileCr'].forEach(function(id){ document.getElementById(id).style.display = USER.novos ? '' : 'none'; });
   var setor = document.getElementById('setorTxt');
   if (perfilLoja()) {   // acesso Supervisor: só Consultar, Quebra, Chegou no Galpão e Lista escolar
     ['tileTransf', 'tileBal', 'tileConf', 'tileVendas', 'tileSemV', 'tileRel', 'cardPend'].forEach(function(id){ document.getElementById(id).style.display = 'none'; });
@@ -1353,6 +1372,102 @@ function mostrarSemVenda(){
   });
   document.getElementById('semvCont').innerHTML = h;
 }
+
+// ---------- repor hoje ----------
+var RH = { d: null, q: {} };
+function abrirRh(atualizar){
+  tela('tRh'); RH.d = null; RH.q = {}; document.getElementById('rhBarra').style.display = 'none';
+  var el = document.getElementById('rhCont');
+  el.innerHTML = '<div class="muted">Calculando… pode levar até 40 segundos.</div>';
+  srv('reporHoje', PIN, '', !!atualizar).then(function(r){ RH.d = r; rhRender(); }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function rhCard(x){
+  var q = RH.q[x.cod] || 0, neg = x.loja < 0;
+  return '<div class="card" style="padding:14px;border:2px solid '+(q?'#16A34A;background:#F0FDF4':'transparent')+'">' +
+    '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="font-size:15px;line-height:1.3;min-width:0;overflow-wrap:anywhere">'+esc(x.nome)+'</b>' +
+    '<span class="tag" style="margin:0;white-space:nowrap;'+(neg?'background:#F3F4F6;color:#374151':x.dura<3?'background:#FEE2E2;color:#991B1B':'background:#FFEDD5;color:#9A3412')+'">'+(neg?'Negativo':x.dura<1?'Acabou ou acaba hoje':'Dura '+x.dura+(x.dura===1?' dia':' dias'))+'</span></div>' +
+    '<div class="muted" style="font-size:12px;margin-top:2px">'+esc(x.cb)+'</div>' +
+    '<div class="relGrid"><span>Na loja</span><b'+(neg?' style="color:#B91C1C"':'')+'>'+fmt(x.loja)+'</b><span>No Galpão</span><b>'+fmt(x.disp)+'</b><span>Vendeu 7 dias</span><b>'+fmt(x.v7)+'</b><span>30 dias</span><b>'+fmt(x.v30)+'</b></div>' +
+    (x.vindo ? '<div class="sug t" style="font-size:13px">Já tem '+fmt(x.vindo)+' a caminho da loja</div>' : '') +
+    (q ? '<div class="stepper mini" style="margin-top:10px"><button aria-label="Diminuir" onclick="rhQtd(\''+esc(x.cod)+'\','+(q-1)+')">−</button><input type="number" inputmode="numeric" aria-label="Quantidade" value="'+q+'" onchange="rhQtd(\''+esc(x.cod)+'\',this.value)"><button aria-label="Aumentar" onclick="rhQtd(\''+esc(x.cod)+'\','+(q+1)+')">+</button></div>'
+      : '<button class="btn sec" style="height:44px;font-size:15px;margin-top:10px" onclick="rhQtd(\''+esc(x.cod)+'\','+x.sug+')">Pedir '+fmt(x.sug)+'</button>') + '</div>';
+}
+function rhTodos(){ return RH.d.itens.concat(RH.d.neg); }
+function rhQtd(cod, v){
+  var x = rhTodos().filter(function(i){ return i.cod === cod; })[0]; v = Math.max(0, Math.min(parseInt(v, 10) || 0, x.disp));
+  if (v) RH.q[cod] = v; else delete RH.q[cod];
+  var y = window.scrollY; rhRender(); window.scrollTo(0, y);
+}
+function rhRender(){
+  var r = RH.d, h = '<div class="muted" style="margin:0 4px">'+esc(r.loja.nome)+' · estoque das '+esc(r.hora)+'. Produtos que vendem, duram menos de 7 dias e têm no Galpão. A quantidade sugerida dura uns 14 dias.</div>';
+  h += r.itens.length ? r.itens.map(rhCard).join('') : '<div class="card" style="text-align:center">Nada para repor agora 👍</div>';
+  if (r.neg.length) h += '<div style="font-weight:700;font-size:17px;margin:14px 4px 0">Olhe a prateleira antes ('+fmt(r.totalNeg)+')</div>' +
+    '<div class="sug c" style="margin:0">Estes estão com estoque negativo no Linx, então o app não sabe quanto tem de verdade. Só peça se estiver faltando mesmo.'+(r.totalNeg > r.neg.length ? ' Aqui estão os '+r.neg.length+' que mais vendem.' : '')+'</div>' + r.neg.map(rhCard).join('');
+  document.getElementById('rhCont').innerHTML = h;
+  var b = document.getElementById('rhBarra'), n = Object.keys(RH.q).length, un = Object.keys(RH.q).reduce(function(s, c){ return s + RH.q[c]; }, 0);
+  b.style.display = n ? 'block' : 'none';
+  b.innerHTML = '<button class="btn" style="background:#16A34A" onclick="rhEnviar()">Pedir '+n+(n===1?' produto':' produtos')+' ('+fmt(un)+' peças) ao Galpão</button>';
+}
+function rhEnviar(){
+  var itens = rhTodos().filter(function(x){ return RH.q[x.cod]; }).map(function(x){ return { cod: x.cod, cb: x.cb, nome: x.nome, q: RH.q[x.cod] }; });
+  if (!itens.length || !confirm('Enviar o pedido de '+itens.length+' produto(s) ao Galpão?')) return;
+  load(true);
+  srv('vitrinePedir', PIN, RH.d.loja.id, itens, 'Repor hoje').then(function(r){ load(false);
+    var aj = (r.ajustes || []).map(function(a){ return '• '+a.nome+': pediu '+a.pediu+', ficou '+a.ficou; }).join('\n');
+    alert('Pedido enviado ao Galpão: '+r.itens+' produto(s), '+r.pecas+' peça(s).'+(aj ? '\n\nO estoque não deu para tudo:\n'+aj : '')); abrirRh(); })
+    .catch(function(m){ load(false); alert(m); });
+}
+
+// ---------- contagem rápida ----------
+var CR = { d: null, abre: 0, fotos: {} };
+function abrirCr(){
+  tela('tCr'); CR.d = null; CR.abre = 0;
+  var el = document.getElementById('crCont');
+  el.innerHTML = '<div class="muted">Buscando os produtos de hoje… a primeira vez do dia pode levar até 40 segundos.</div>';
+  srv('contagemHoje', PIN, '').then(function(r){ CR.d = r; crRender();
+    srv('vitrineFotos', PIN, r.itens.map(function(x){ return x.cod; })).then(function(f){ CR.fotos = f; if (!CR.abre && document.getElementById('tCr').classList.contains('on')) crRender(); }).catch(function(){});
+  }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function crFeito(x){ return x.sit === 'Bateu' || x.sit === 'Corrigido'; }
+function crFoto(x, t){ return '<div class="foto" style="width:'+t+'px;height:'+t+'px;overflow:hidden;font-size:11px;text-align:center">'+(CR.fotos[x.cod] ? '<img src="data:image/jpeg;base64,'+CR.fotos[x.cod]+'" alt="" style="width:100%;height:100%;object-fit:contain;background:#fff">' : 'Sem foto')+'</div>'; }
+function crRender(){
+  var d = CR.d, x = d.itens.filter(function(i){ return i.row === CR.abre; })[0];
+  if (x) { crItem(x); return; }
+  var n = d.itens.filter(crFeito).length, tot = d.itens.length;
+  var cor = { 'A contar': ['#F3F4F6', '#374151', 'Contar'], 'Corrigir': ['#FEF3C7', '#78350F', 'Corrigir no Linx'], 'Conferir': ['#FEE2E2', '#991B1B', 'Linx não bateu'], 'Bateu': ['#DCFCE7', '#166534', 'Bateu'], 'Corrigido': ['#DCFCE7', '#166534', 'Corrigido'] };
+  document.getElementById('crCont').innerHTML = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">'+esc(d.loja.nome)+' · '+esc(d.dia)+'</b><b style="font-size:16px">'+n+' de '+tot+'</b></div>' +
+    '<div style="height:12px;border-radius:6px;background:#E5E7EB;margin-top:10px;overflow:hidden"><div style="height:12px;width:'+Math.round(n/tot*100)+'%;background:#16A34A"></div></div>' + (n === tot ? '<div class="sug ok">Contagem de hoje terminada 👍</div>' : '') + '</div>' +
+    d.itens.map(function(i){ var c = cor[i.sit] || cor['A contar'];
+      return '<button class="card" onclick="crAbre('+i.row+')" style="border:0;width:100%;text-align:left;display:flex;gap:12px;align-items:center;padding:12px;color:#111827">'+crFoto(i, 60)+'<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;line-height:1.3;overflow-wrap:anywhere">'+esc(i.nome)+'</b><span class="muted" style="font-size:12px">'+esc(i.cb)+'</span></span>' +
+        '<span class="tag" style="margin:0;background:'+c[0]+';color:'+c[1]+'">'+c[2]+'</span></button>'; }).join('');
+}
+function crAbre(row){ CR.abre = row; crRender(); window.scrollTo(0, 0); }
+function crCampo(v){ return '<div class="stepper" style="margin:8px 0 12px"><button aria-label="Diminuir" onclick="crSoma(-1)">−</button><input id="crQ" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="Quantidade" value="'+v+'"><button aria-label="Aumentar" onclick="crSoma(1)">+</button></div>'; }
+function crSoma(n){ var i = document.getElementById('crQ'); i.value = Math.max(0, (parseInt(i.value, 10) || 0) + n); }
+function crItem(x){
+  var h = '<div class="card" style="display:flex;gap:14px;align-items:center">'+crFoto(x, 84)+'<div style="min-width:0"><b style="font-size:16px;line-height:1.3;overflow-wrap:anywhere">'+esc(x.nome)+'</b><div class="muted">'+esc(x.cb)+'</div></div></div>';
+  if (x.sit === 'A contar') h += '<div class="card"><label for="crQ" style="font-size:16px">Quantos você contou?</label>'+crCampo('')+'<button class="btn" id="crBt" onclick="crConta()">Confirmar contagem</button><div class="muted" style="margin-top:10px">Conte a prateleira e o estoque da loja. O número do Linx só aparece depois.</div></div>';
+  else if (crFeito(x)) h += '<div class="card" style="background:#F0FDF4;text-align:center"><div class="ok">✓</div><b style="font-size:19px;display:block;margin-top:10px">'+(x.sit==='Bateu'?'Bateu certinho':'Corrigido')+'</b><div class="muted">'+(x.sit==='Bateu' ? 'Contado e Linx: '+fmt(x.contado)+'.' : 'O Linx mostrava '+fmt(x.linx)+' e agora mostra '+fmt(x.conferido)+'.')+'</div></div><button class="btn" onclick="crProx()">Próximo produto</button>';
+  else {
+    var dif = x.contado - x.linx;
+    h += '<div class="card" style="background:#FFFBEB"><b style="font-size:19px">'+(dif<0 ? 'Falta'+(dif<-1?'m ':' ') : 'Sobra'+(dif>1?'m ':' '))+fmt(Math.abs(dif))+'</b><div style="font-size:15px;margin-top:4px">Corrija no Linx de <b>'+fmt(x.linx)+'</b> para <b>'+fmt(x.contado)+'</b>.</div>' +
+      (x.sit === 'Conferir' ? '<div class="erro" style="margin-top:10px">Você informou '+fmt(x.colocou)+', mas o Linx ainda mostra '+fmt(x.conferido)+'. Confira no Linx e toque em OK de novo. Se vendeu depois da contagem, informe o número que está no Linx.</div>' : '') +
+      '<label for="crQ" style="font-size:16px;display:block;margin-top:16px">Quanto você colocou no Linx?</label>'+crCampo(x.sit==='Conferir' ? x.colocou : x.contado)+'<button class="btn" id="crBt" onclick="crOk()">OK, corrigido</button></div>' +
+      (x.sit === 'Corrigir' ? '<button class="btn sec" onclick="crDeNovo()">Contei errado, contar de novo</button>' : '');
+  }
+  document.getElementById('crCont').innerHTML = h + '<div id="crErro"></div>';
+}
+function crAtual(){ return CR.d.itens.filter(function(i){ return i.row === CR.abre; })[0]; }
+function crValor(){ var v = document.getElementById('crQ').value.trim(); if (!/^\d+$/.test(v)) { document.getElementById('crErro').innerHTML = '<div class="erro">Digite a quantidade. Se não tem nenhum, digite 0.</div>'; return null; } return parseInt(v, 10); }
+function crManda(fn, v){
+  var x = crAtual(), b = document.getElementById('crBt'), txt = b.textContent; b.disabled = true; b.textContent = 'Consultando o Linx…';
+  srv(fn, PIN, x.row, x.cod, v).then(function(r){ CR.d.itens = CR.d.itens.map(function(i){ return i.row === r.row ? r : i; }); if (document.getElementById('tCr').classList.contains('on')) { crRender(); window.scrollTo(0, 0); } })
+    .catch(function(m){ b.disabled = false; b.textContent = txt; document.getElementById('crErro').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function crConta(){ var v = crValor(); if (v !== null) crManda('contagemInformar', v); }
+function crOk(){ var v = crValor(), x = crAtual(); if (v === null) return; if (v !== x.contado && !confirm('Você contou '+x.contado+', mas informou '+v+'. Está certo?')) return; crManda('contagemCorrigir', v); }
+function crDeNovo(){ var x = crAtual(); x.sit = 'A contar'; crRender(); }
+function crProx(){ var p = CR.d.itens.filter(function(i){ return !crFeito(i) && i.row !== CR.abre; })[0]; CR.abre = p ? p.row : 0; crRender(); window.scrollTo(0, 0); }
 
 // ---------- reposição por fornecedor ----------
 var repoDados = null;
