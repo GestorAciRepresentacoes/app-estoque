@@ -1,0 +1,22 @@
+<!-- INÍCIO 2.0 -->
+<section id="tPainel" class="tela">
+  <div class="n-topo">
+    <div class="n-ola"><img src="../icon-192.png" alt=""><div style="flex:1;min-width:0"><h1>Olá, <span id="nomeUser"></span></h1><p id="nQuem"></p></div>
+      <button class="n-qd" aria-label="Atualizar" onclick="nCarrega(true)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.300-4M4 5v4h4M4 13a8 8 0 0 0 14.300 4M20 19v-4h-4"/></svg></button></div>
+    <div class="n-busca"><form onsubmit="nBusca();return false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.600-3.600"/></svg><input id="nQ" type="search" enterkeyhint="search" autocomplete="off" aria-label="Buscar produto" placeholder="Nome, código ou referência"></form>
+      <button class="n-scan" aria-label="Escanear" onclick="abrirScan('consultar')"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/></svg></button></div>
+  </div>
+  <div class="n-main sobe" id="nInicio"></div>
+</section>
+<section id="tPendN" class="tela">
+  <div class="n-topo baixo"><div style="display:flex;align-items:center;gap:4px"><button class="voltar" aria-label="Voltar" onclick="irPainel()">‹</button><div><h1 style="margin:0;font-size:24px">Pendências</h1><div id="nPendTxt" style="font-size:15px;color:#C3CCE6;margin-top:4px"></div></div></div></div>
+  <div class="n-main" id="nPend" style="padding-top:16px"></div>
+</section>
+<section id="tMais" class="tela">
+  <div class="n-topo baixo"><div style="display:flex;align-items:center;gap:4px"><button class="voltar" aria-label="Voltar" onclick="irPainel()">‹</button><h1 style="margin:0;font-size:24px">Todas as funções</h1></div><span id="setorTxt" hidden></span></div>
+  <div class="n-main" style="padding-top:16px;gap:14px">
+@@ANTIGO@@
+    <button class="btn sec" onclick="nAntigo()">Voltar ao visual antigo</button>
+    <button class="btn verm" onclick="sair()">Sair do acesso</button>
+  </div>
+</section>
