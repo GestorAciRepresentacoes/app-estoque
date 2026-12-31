@@ -85,3 +85,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFC5
 #reservaMsg:empty,#fotoGrande:empty{display:none}
 #reservaMsg input{border:0;border-radius:14px;background:#F1F3F9}
 #vendAbas button{flex:1}
+.n-olho{width:44px;height:44px;border:0;background:none;color:#5A6278;display:inline-flex;align-items:center;justify-content:center;border-radius:14px;flex-shrink:0}
+.topo .n-olho{color:#fff}
+.n-vb{border:0;background:none;padding:0;width:100%;text-align:left;color:#14192B;display:flex;flex-direction:column;gap:14px;font-size:15px}
+/* faturamento escondido nas telas de vendas e metas */
+.n-oculto #vendCont>*,.n-oculto #vpRes>*,.n-oculto #mtCont .mt-topo>*,.n-oculto #mtCont .mt-sv{display:none!important}
+.n-oculto #vendCont::before,.n-oculto #vpRes::before,.n-oculto #mtCont .mt-topo::before{content:"Valores escondidos. Toque no olho para mostrar.";display:block;padding:28px 18px;text-align:center;font-size:15px;color:#5A6278;background:#fff;border-radius:22px}
+.n-oculto #mtCont .mt-topo::before{background:none;color:#fff;padding:8px 0}
