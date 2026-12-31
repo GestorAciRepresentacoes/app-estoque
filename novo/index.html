@@ -3119,9 +3119,8 @@ function nItens(){
     d.blq.pendentes.forEach(function(x){ l.push({ g: 'Acessos', tag: 'Celular novo', q: x.quando ? quando(x.quando) : '', t: 'Aprovar celular de ' + x.nome, x: 'Entrou com o PIN certo. Aparelho: ' + aparelho(x.ua) + '.', b: [['Aprovar', function(){ nLibera(x, 'aprovar'); }], ['Recusar', function(){ if (confirm('Recusar o celular de ' + x.nome + '?')) nLibera(x, 'recusar'); }]] }); });
     if (d.blq.lista.length) l.push({ g: 'Acessos', tag: 'Bloqueado', q: '', t: nPl(d.blq.lista.length, 'celular bloqueado', 'celulares bloqueados'), x: 'Errou o PIN 3 vezes.', b: [['Ver', abrirAdmin]] });
   }
-  var ids = {}; (d.ped || []).forEach(function(p){ (ids[p.id] = ids[p.id] || []).push(p); });
-  Object.keys(ids).forEach(function(id){ var it = ids[id], p = it[0], f = it.filter(function(x){ return x.marca; }).length;
-    l.push({ g: 'Estoque', tag: 'Pedido da loja', q: p.quando, t: nPl(it.length, 'produto para separar', 'produtos para separar'), x: pedNomeLoja(p.loja) + ', ' + p.quem + ', ' + (N_ORIG[p.origem] || 'pelo app') + '.' + (f ? ' ' + f + ' de ' + it.length + ' já marcados.' : ''), b: [['Separar', abrirPedidos]] }); });
+  nPedGrupos(d.ped).forEach(function(x){ var n = x.itens.length;
+    l.push({ g: 'Estoque', tag: 'Pedido da loja', q: x.quando, t: nPl(n, 'produto para separar', 'produtos para separar'), x: pedNomeLoja(x.loja) + ', ' + x.quem.join(', ') + ', ' + (N_ORIG[x.origem] || 'pelo app') + '.' + (x.marc ? ' ' + x.marc + ' de ' + n + ' já marcados.' : ''), b: [['Separar', abrirPedidos]] }); });
   if (d.pend) { var tot = d.pend.lojas.reduce(function(s, x){ return s + x.itens.length; }, 0), a = d.pend.aut, feita = a && a.pendentes && a.pendentes >= tot;
     d.pend.lojas.forEach(function(x){ if (!x.itens.length) return; var nm = x.itens.slice(0, 2).map(function(i){ return i.nome || i.codigo; }).join(', '), mais = x.itens.length - 2;
       l.push({ g: 'Estoque', tag: 'Transferência', q: feita ? 'autorizada ' + a.quando : '', t: nPl(x.itens.length, 'produto', 'produtos') + ' para a ' + x.nome, x: feita ? 'Já autorizada. Para lançar no Microvix, diga ao Claude: pode transferir.' : nm + (mais > 0 ? ' e mais ' + mais : '') + '.', b: [[feita || !USER.dono ? 'Ver os itens' : 'Ver e autorizar', abrirTransfAut]] }); }); }
@@ -3196,11 +3195,18 @@ function nDesenha(){
   nPendDesenha(l);
 }
 // início do Galpão: transferir em destaque, pedidos das lojas e o que já está na planilha
+// junta os pedidos das lojas por loja (cada reserva vira um pedido no servidor; antes aparecia uma linha por reserva)
+function nPedGrupos(ped){
+  var g = {}, ordem = [];
+  (ped || []).forEach(function(p){ var k = String(p.loja); if (!g[k]) { g[k] = { loja: p.loja, itens: [], quem: [], de: p.quando, ate: p.quando, origem: p.origem }; ordem.push(k); }
+    var x = g[k]; x.itens.push(p); if (p.quem && x.quem.indexOf(p.quem) < 0) x.quem.push(p.quem); x.ate = p.quando; });
+  return ordem.map(function(k){ var x = g[k]; x.marc = x.itens.filter(function(i){ return i.marca; }).length; x.quando = x.de === x.ate ? x.de : x.de + ' a ' + String(x.ate).split(' ').pop(); return x; });
+}
 function nGalpao(){
   var d = N.d, ids = {}, h = '<button class="n-cx sombra n-tr" onclick="abrirScan(\'transferir\')">'+nIc(NI.cam,'#12204A',44)+'<span><b>Transferir</b>Escaneie o produto e escolha a loja</span></button>';
-  (d.ped || []).forEach(function(p){ (ids[p.id] = ids[p.id] || []).push(p); }); var k = Object.keys(ids);
-  h += '<div class="n-sec"><h2>Pedidos das lojas</h2>' + (k.length ? '<div class="n-lista">' + k.map(function(id){ var it = ids[id], p = it[0], f = it.filter(function(x){ return x.marca; }).length;
-    return '<button class="n-it" onclick="abrirPedidos()"><b style="background:#FFEFC4;color:#6E4E00">'+it.length+'</b><span>'+esc(pedNomeLoja(p.loja))+'<small>'+esc(p.quando)+', '+esc(p.quem)+(f ? ', '+f+' de '+it.length+' marcados' : '')+'</small></span></button>'; }).join('') + '</div>'
+  var k = nPedGrupos(d.ped);
+  h += '<div class="n-sec"><h2>Pedidos das lojas</h2>' + (k.length ? '<div class="n-lista">' + k.map(function(x){ var n = x.itens.length;
+    return '<button class="n-it" onclick="abrirPedidos()"><b style="background:#FFEFC4;color:#6E4E00">'+n+'</b><span>'+esc(pedNomeLoja(x.loja))+'<small>'+esc(nPl(n, 'produto', 'produtos'))+' · '+esc(x.quando)+', '+esc(x.quem.join(', '))+(x.marc ? ', '+x.marc+' de '+n+' marcados' : '')+'</small></span></button>'; }).join('') + '</div>'
     : '<div class="n-cx n-esp">'+(d.ped ? 'Nenhum pedido esperando.' : N.erro.ped ? 'Não consegui ver os pedidos. Toque em atualizar.' : 'Conferindo…')+'</div>') + '</div>';
   var ls = d.pend ? d.pend.lojas.filter(function(x){ return x.itens.length; }) : [];
   h += '<div class="n-sec"><h2>Já na planilha</h2>' + (ls.length ? '<button class="n-cx" style="gap:10px" onclick="abrirTransfAut()">' + ls.map(function(x){ return '<span class="n-lin"><span style="font-size:16px;font-weight:500">'+esc(x.nome)+'</span><b style="font-size:17px">'+nPl(x.itens.length, 'produto', 'produtos')+'</b></span>'; }).join('') + '<span class="n-esp" style="font-size:14px">Esperando a transferência no Microvix</span></button>'
