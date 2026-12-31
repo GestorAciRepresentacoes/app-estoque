@@ -174,6 +174,10 @@ label{font-size:13px;font-weight:600;color:#374151}
         <div class="ico" style="background:#B45309"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg></div>
         <div><b>Pontos da equipe</b><span class="muted">Só você vê</span></div>
       </button>
+      <button class="tile" id="tilePres" style="display:none" onclick="abrirPres()">
+        <div class="ico" style="background:#0E7490"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="18" cy="9" r="2.5"/><path d="M16.5 14.2c2.8.3 5 2.3 5 5.3"/></svg></div>
+        <div><b>Presença</b><span class="muted">Quem está na loja agora</span></div>
+      </button>
       <button class="tile" id="tileConf" onclick="abrirConferencia()">
         <div class="ico" style="background:#0D9488"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="M9 13l2 2 4-4"/></svg></div>
         <div><b>Conferência</b><span class="muted">Confere a mercadoria com a nota</span></div>
@@ -377,6 +381,11 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="cpVoltaForm()">‹</button><h1 id="cpFTit">Pôr no pedido</h1></div>
   <div class="conteudo" id="cpForm"></div>
 </section>
+<section id="tPres" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Presença</h1></div>
+  <div class="conteudo" id="presCont"></div>
+</section>
+
 <section id="tPt" class="tela">
   <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Pontos da equipe</h1></div>
   <div class="conteudo" id="ptCont"></div>
@@ -555,6 +564,7 @@ function irPainel(){
   document.getElementById('tileMetas').style.display = USER.metas ? '' : 'none';
   ['tileRh', 'tileCr'].forEach(function(id){ document.getElementById(id).style.display = USER.novos ? '' : 'none'; });
   ['tilePt', 'tileCp'].forEach(function(id){ document.getElementById(id).style.display = USER.dono ? '' : 'none'; });
+  document.getElementById('tilePres').style.display = podeFech() ? '' : 'none';   // presença: só Kaique e Amanda
   var setor = document.getElementById('setorTxt');
   if (perfilLoja()) {   // acesso Supervisor: só Consultar, Quebra, Chegou no Galpão e Lista escolar
     ['tileTransf', 'tileBal', 'tileConf', 'tileVendas', 'tileSemV', 'tileRel', 'cardPend'].forEach(function(id){ document.getElementById(id).style.display = 'none'; });
@@ -1566,6 +1576,49 @@ function abrirPt(mes){
         (x.geral ? '<div class="muted">Acesso geral: não dá para saber quem foi</div>' : '') +
         '<div class="relGrid"><span>Contou</span><b>'+fmt(q.contou)+'</b><span>Corrigiu</span><b>'+fmt(q.corrigiu)+'</b><span>Pediu</span><b>'+fmt(q.pediu)+'</b><span>Quebras</span><b>'+fmt(q.quebra)+'</b><span>Dias completos</span><b>'+fmt(q.dia)+'</b><span>Fotos</span><b>'+fmt(q.foto||0)+'</b></div></div>'; });
     h += '<div class="card"><b>Como soma</b><div class="muted" style="line-height:1.7;margin-top:6px">Contar um produto do dia: '+p.contou+'<br>Corrigir, com o Linx conferido: '+p.corrigiu+'<br>Terminar a sua lista do dia: '+p.dia+'<br>Produto do Repor hoje que o Galpão separou: '+p.pediu+'<br>Quebra com foto: '+p.quebra+(p.foto?'<br>Primeira foto de um produto: '+p.foto:'')+'</div></div>';
+    el.innerHTML = h;
+  }).catch(function(e){ el.innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
+}
+
+// ---------- presença da equipe (Kaique e Amanda) ----------
+var PRES_ST = {
+  trabalhando: ['🟢', 'Trabalhando', '#F0FDF4', '#166534'],
+  intervalo:   ['🟡', 'No intervalo', '#FEFCE8', '#854D0E'],
+  saiu:        ['⚪', 'Já saiu', '#F3F4F6', '#374151'],
+  nao_chegou:  ['🔴', 'Não chegou', '#FEF2F2', '#991B1B'],
+  aguardando:  ['🕒', 'Ainda no horário', '#EFF6FF', '#1E3A8A'],
+  folga:       ['💤', 'Folga', '#F5F3FF', '#5B21B6'],
+  sem_escala:  ['❔', 'Sem escala hoje', '#F9FAFB', '#6B7280']
+};
+var PRES_ORDEM = ['nao_chegou', 'trabalhando', 'intervalo', 'aguardando', 'saiu', 'folga', 'sem_escala'];
+function abrirPres(){
+  tela('tPres'); var el = document.getElementById('presCont'); el.innerHTML = '<div class="muted">Vendo quem está na loja…</div>';
+  srv('presencaEquipe', PIN).then(function(r){
+    var h = '<div class="mt-lin" style="margin:0 4px 10px"><span class="muted">'+(r.atualizado ? 'Atualizado às '+esc(r.atualizado.slice(-5))+' (a cada 10 min)' : 'Ainda sem dados')+'</span><button class="btn sec" style="height:36px;width:auto;padding:0 14px;font-size:14px" onclick="abrirPres()">Atualizar</button></div>';
+    if (!r.lista.length) {
+      el.innerHTML = h + '<div class="card" style="text-align:center;line-height:1.5">A presença começa a aparecer com as batidas de ponto de janeiro (das 6h às 22h).<br><span class="muted">Precisa da escala lançada no RHiD e da coluna Loja preenchida na planilha de ponto.</span></div>';
+      return;
+    }
+    var lojas = {}; r.lista.forEach(function(x){ (lojas[x.loja] = lojas[x.loja] || []).push(x); });
+    Object.keys(lojas).sort().forEach(function(loja){
+      var l = lojas[loja].sort(function(a, b){ return PRES_ORDEM.indexOf(a.status) - PRES_ORDEM.indexOf(b.status) || a.nome.localeCompare(b.nome); });
+      var esc_ = l.filter(function(x){ return x.status !== 'folga' && x.status !== 'sem_escala'; }).length;
+      var pres = l.filter(function(x){ return x.status === 'trabalhando' || x.status === 'intervalo'; }).length;
+      var falta = l.filter(function(x){ return x.status === 'nao_chegou'; }).length;
+      h += '<div class="card" style="margin-bottom:10px"><div class="mt-lin"><b style="font-size:17px">'+esc(loja)+'</b><b style="font-size:17px">'+pres+' de '+esc_+' <span class="muted" style="font-weight:400">presentes</span></b></div>' +
+        (falta ? '<div class="sug" style="background:#FEF2F2;color:#991B1B">🔴 '+falta+' não '+(falta === 1 ? 'chegou' : 'chegaram')+' ainda</div>' : '');
+      l.forEach(function(x){
+        var s = PRES_ST[x.status] || PRES_ST.sem_escala, det = '';
+        if (x.status === 'trabalhando') det = 'desde '+x.desde;
+        else if (x.status === 'intervalo') det = 'saiu às '+x.desde;
+        else if (x.status === 'saiu') det = 'às '+x.desde;
+        else if (x.status === 'nao_chegou') det = 'entrada '+x.entrada+' · '+x.atraso+' min';
+        else if (x.status === 'aguardando') det = 'entra às '+x.entrada;
+        var nome = x.nome.toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); });
+        h += '<div class="mt-lin" style="padding:9px 10px;margin-top:6px;border-radius:10px;background:'+s[2]+';color:'+s[3]+'"><span>'+s[0]+' <b>'+esc(nome)+'</b></span><span style="font-size:13px;text-align:right">'+s[1]+(det ? '<br>'+esc(det) : '')+'</span></div>';
+      });
+      h += '</div>';
+    });
     el.innerHTML = h;
   }).catch(function(e){ el.innerHTML = '<div class="erro">'+esc(e)+'</div>'; });
 }
