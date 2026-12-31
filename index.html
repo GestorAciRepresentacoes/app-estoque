@@ -2170,7 +2170,7 @@ function pedItem(x, rep){
   var ok = x.marca.indexOf('OK') === 0, esg = x.marca.indexOf('ESGOTOU') === 0;
   return '<div style="border-top:1px solid #F3F4F6;padding:10px 0;'+(ok?'background:#F0FDF4;':esg?'background:#FEF2F2;':'')+'">' +
     '<div style="display:flex;gap:12px;align-items:flex-start"><div data-pf="'+esc(x.cod)+'" style="flex-shrink:0">'+pfBox(x.cod)+'</div><div style="flex:1;min-width:0">' +
-    '<div style="font-size:14px;font-weight:700;overflow-wrap:anywhere;'+(ok||esg?'text-decoration:line-through;color:#6B7280':'')+'">'+esc(x.nome)+'</div><div class="muted" style="font-size:12px">'+esc(x.cb)+(x.marca ? ' · '+esc(x.marca) : '')+'</div>' +
+    '<div style="font-size:14px;font-weight:700;overflow-wrap:anywhere;'+(ok||esg?'text-decoration:line-through;color:#6B7280':'')+'">'+esc(x.nome)+'</div><div data-fo="'+esc(x.cod)+'" style="font-size:13px;color:#1D4ED8;font-weight:600;overflow-wrap:anywhere">'+foTxt(x.cod)+'</div><div class="muted" style="font-size:12px">'+esc(x.cb)+(x.marca ? ' · '+esc(x.marca) : '')+'</div>' +
     (rep ? '<div style="color:#92400E;background:#FEF3C7;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:600;margin-top:6px">⚠️ Pedido '+rep.length+' vezes ('+rep.map(fmt).join(' + ')+'). Confirme com a loja.</div>' : '') + '</div></div>' +
     (x.marca ? '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><b style="color:'+(ok?'#15803D':'#B91C1C')+'">'+(ok ? '✓ '+fmt(x.q)+' pegos' : 'Esgotou')+'</b><button onclick="pedMarcar('+x.row+',\'\')" style="border:0;background:none;color:#1D4ED8;font-size:14px;height:44px;padding:0 8px">desfazer</button></div>' :
     '<div style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="number" inputmode="numeric" aria-label="Quantidade" id="pq_'+x.row+'" value="'+esc(x.dig === undefined ? x.q : x.dig)+'" onfocus="this.select()" oninput="pedDigita('+x.row+',this.value)" style="width:70px;height:44px;text-align:center;border:1.5px solid #D1D5DB;border-radius:10px;font-size:18px;font-weight:700">' +
@@ -2239,13 +2239,31 @@ function pfBox(cod){
     : '<button class="foto" onclick="pfTirar(\''+esc(cod)+'\')" style="'+st+'border:1.5px dashed #9CA3AF;background:#fff;color:#374151"><span style="font-size:18px">📷</span><span>Adicionar foto</span></button>';
   return b + (e ? '<div role="status" style="width:76px;font-size:11px;text-align:center;margin-top:3px">'+(e === 'indo' ? 'Enviando…' : e === 'ok' ? '<b style="color:#166534">Salva ✓</b>' : '<button onclick="pfSobe(\''+esc(cod)+'\')" style="border:0;background:none;color:#B91C1C;font-size:12px;font-weight:700;min-height:44px;padding:0">Não subiu. Repetir</button>')+'</div>' : '');
 }
+// fornecedor da última nota de compra: busca só o que aparece na tela, 3 por vez, e guarda no celular por 7 dias
+var FO = { m: null, fila: [], indo: {}, n: 0 };
+function foMapa(){ if (!FO.m) { try { FO.m = JSON.parse(guardado('fornProd') || '{}') || {}; } catch (e) { FO.m = {}; } } return FO.m; }
+function foTem(cod){ var f = foMapa()[cod]; return f && Date.now() - f.t < (f.n ? 7 : 1) * 86400000 ? f : null; }
+function foTxt(cod){ var f = foTem(cod); return !f ? '<span class="muted" style="font-weight:400">Fornecedor…</span>' : f.n ? '🏭 ' + esc(f.n) : '<span class="muted" style="font-weight:400">Fornecedor não encontrado</span>'; }
+function foPinta(cod, h){ document.querySelectorAll('#pedConteudo [data-fo]').forEach(function(d){ if (d.dataset.fo === String(cod)) d.innerHTML = h || foTxt(cod); }); }
+function foPede(cod){ if (foTem(cod) || FO.indo[cod]) return; FO.indo[cod] = 1; FO.fila.push(cod); foAnda(); }
+function foAnda(){
+  while (FO.n < 3 && FO.fila.length) (function(cod){
+    FO.n++;
+    srv('infoCompra', PIN, cod, false).then(function(c){ return c || srv('infoCompra', PIN, cod, true); })   // sem nota em 6 meses: procura nas antigas
+      .then(function(c){
+        var m = foMapa(), v = Date.now() - 7 * 86400000; Object.keys(m).forEach(function(k){ if (m[k].t < v) delete m[k]; });
+        m[cod] = { n: (c && c.fornecedor) || '', t: Date.now() }; guardar('fornProd', JSON.stringify(m)); foPinta(cod);
+      }).catch(function(){ foPinta(cod, '&nbsp;'); })
+      .then(function(){ delete FO.indo[cod]; FO.n--; foAnda(); });
+  })(FO.fila.shift());
+}
 function pfPinta(cod){ document.querySelectorAll('#pedConteudo [data-pf]').forEach(function(d){ if (d.dataset.pf === String(cod)) d.innerHTML = pfBox(cod); }); }
 function pfObservar(){
   if (PF.obs) PF.obs.disconnect();
   var l = document.querySelectorAll('#pedConteudo [data-pf]');
-  if (!window.IntersectionObserver) { PF.obs = null; l.forEach(function(d){ pfPede(d.dataset.pf); }); return; }
-  PF.obs = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting) { PF.obs.unobserve(e.target); pfPede(e.target.dataset.pf); } }); }, { rootMargin: '300px' });
-  l.forEach(function(d){ if (!PF.fotos[d.dataset.pf] && !PF.sem[d.dataset.pf]) PF.obs.observe(d); });
+  if (!window.IntersectionObserver) { PF.obs = null; l.forEach(function(d){ pfPede(d.dataset.pf); foPede(d.dataset.pf); }); return; }
+  PF.obs = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting) { PF.obs.unobserve(e.target); pfPede(e.target.dataset.pf); foPede(e.target.dataset.pf); } }); }, { rootMargin: '300px' });
+  l.forEach(function(d){ var c = d.dataset.pf; if ((!PF.fotos[c] && !PF.sem[c]) || !foTem(c)) PF.obs.observe(d); });
 }
 function pfPede(cod){
   if (PF.fotos[cod] || PF.sem[cod] || PF.indo[cod]) return;
@@ -2273,7 +2291,7 @@ function pfZoom(cod){   // abre já com a miniatura e troca pela grande quando c
   var x = PED.filter(function(p){ return String(p.cod) === String(cod); })[0] || {}, z = document.createElement('div');
   z.id = 'pfZ'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Foto do produto'); z.onclick = pfFecha;
   z.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(11,15,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px';
-  z.innerHTML = '<img alt="'+esc(x.nome)+'" src="data:image/jpeg;base64,'+PF.fotos[cod]+'" style="width:100%;max-width:560px;max-height:70vh;object-fit:contain;background:#fff;border-radius:14px"><b style="color:#fff;text-align:center">'+esc(x.nome)+'</b><div style="color:#D1D5DB;font-size:14px">'+esc(x.cb)+'</div><button class="btn sec" style="max-width:560px">Fechar</button>';
+  z.innerHTML = '<img alt="'+esc(x.nome)+'" src="data:image/jpeg;base64,'+PF.fotos[cod]+'" style="width:100%;max-width:560px;max-height:70vh;object-fit:contain;background:#fff;border-radius:14px"><b style="color:#fff;text-align:center">'+esc(x.nome)+'</b><div style="color:#D1D5DB;font-size:14px;text-align:center">'+(foTem(cod) && foTem(cod).n ? esc(foTem(cod).n)+' · ' : '')+esc(x.cb)+'</div><button class="btn sec" style="max-width:560px">Fechar</button>';
   document.body.appendChild(z);
   var img = z.querySelector('img');
   if (PF.pend[cod]) { img.src = 'data:image/jpeg;base64,' + PF.pend[cod][0]; return; }
