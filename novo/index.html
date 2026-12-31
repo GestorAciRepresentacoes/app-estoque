@@ -222,6 +222,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFC5
 .n-pf{height:128px;border-radius:14px;background:#EEF1F9;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;font-size:12px;color:#5A6278;overflow:hidden}
 .n-pt{display:flex;flex-direction:column;gap:3px;padding:0 4px;flex:1;font-size:13px;color:#5A6278}.n-pt h2{margin:0;font-size:15px;font-weight:500!important;line-height:1.3;color:#14192B;overflow-wrap:anywhere}.n-pt b{font-size:18px;color:#14192B}
 .n-st{display:flex;align-items:center;background:#E9EDF8;border-radius:14px;height:46px}.n-st button{width:46px;height:46px;border:0;background:none;font-size:24px;color:#12204A}.n-st input{flex:1;min-width:0;width:0;height:46px;border:0;background:none;text-align:center;font-size:18px;font-weight:600;color:#14192B;padding:0;-moz-appearance:textfield}.n-st input::-webkit-inner-spin-button{display:none}
+.n-tr{flex-direction:row;align-items:center;gap:16px;background:#FFC52E;color:#12204A;padding:26px 20px;font-size:15px}.n-tr b{display:block;font-size:24px;margin-bottom:3px}
+.n-gal #tPed .conteudo{padding-bottom:116px}
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
@@ -244,7 +246,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFC5
     <div class="n-ola"><img src="../icon-192.png" alt=""><div style="flex:1;min-width:0"><h1>Olá, <span id="nomeUser"></span></h1><p id="nQuem"></p></div>
       <button class="n-qd" aria-label="Atualizar" onclick="nCarrega(true)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.300-4M4 5v4h4M4 13a8 8 0 0 0 14.300 4M20 19v-4h-4"/></svg></button></div>
     <div class="n-busca"><form onsubmit="nBusca();return false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.600-3.600"/></svg><input id="nQ" type="search" enterkeyhint="search" autocomplete="off" aria-label="Buscar produto" placeholder="Nome, código ou referência"></form>
-      <button class="n-scan" aria-label="Escanear" onclick="abrirScan('consultar')"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/></svg></button></div>
+      <button class="n-scan" aria-label="Escanear" onclick="abrirScan(nGal() ? 'transferir' : 'consultar')"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/></svg></button></div>
   </div>
   <div class="n-main sobe" id="nInicio"></div>
 </section>
@@ -626,7 +628,7 @@ var pinDig = '';
 })();
 function pintarPin(){ document.querySelectorAll('#dots span').forEach(function(s,i){ s.classList.toggle('f', i<pinDig.length); }); }
 function tentarPin(p){
-  srv('entrar', p).then(function(u){ load(false); PIN=p; USER=u; guardar('pin',p); if (!u.dono) { guardar('visualNovo', null); location.replace('../'); return; }  document.getElementById('pinErro').textContent=''; irPainel(); })
+  srv('entrar', p).then(function(u){ load(false); PIN=p; USER=u; guardar('pin',p); if (!usaNovo(u)) { guardar('visualNovo', null); location.replace('../'); return; }  document.getElementById('pinErro').textContent=''; irPainel(); })
   .catch(function(m){
     load(false);
     if (m === 'AGUARDANDO') { guardar('pin', p); return; }
@@ -2753,7 +2755,8 @@ function desenharAcessos(){
 
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('../sw.js').catch(function(){}); }
 
-// visual 2.0 (pasta novo/, gerada por tools/novo.py): por enquanto só o dono
+// visual 2.0 (pasta novo/, gerada por tools/novo.py): quem já usa. Para liberar mais gente, acrescentar o nome aqui
+function usaNovo(u){ return !!u && (u.dono || ['Galpão'].indexOf(u.nome) >= 0); }
 function irNovo(){ guardar('visual', null); guardar('visualNovo', '1'); location.replace('novo/'); }
 (function(){
   var p = guardado('pin');
@@ -3033,18 +3036,22 @@ function taRender(){
 // ===================== VISUAL 2.0 (gerado por tools/novo.py; as funções são as mesmas do app antigo) =====================
 var N = { d: {}, t: {}, erro: {} };
 function nIc(d, c, s){ return '<svg aria-hidden="true" width="'+(s||26)+'" height="'+(s||26)+'" viewBox="0 0 24 24" fill="none" stroke="'+(c||'currentColor')+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="'+d+'"/></svg>'; }
-var NI = { casa:'m4 11 8-7 8 7v9h-5v-6H9v6H4z', graf:'M4 20h16M7 16v-5M12 16V5M17 16V9', cam:'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6', lista:'M9 6h11M9 12h11M9 18h11M4 6l1 1 1.500-2M4 12l1 1 1.500-2M4 18l1 1 1.500-2', mais:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
+var NI = { lupa:'M11 4a7 7 0 1 0 .1 0M20 20l-4-4', casa:'m4 11 8-7 8 7v9h-5v-6H9v6H4z', graf:'M4 20h16M7 16v-5M12 16V5M17 16V9', cam:'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6', lista:'M9 6h11M9 12h11M9 18h11M4 6l1 1 1.500-2M4 12l1 1 1.500-2M4 18l1 1 1.500-2', mais:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
   troca:'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4', carro:'M3 4h2.500l2.200 11h10.600L20.500 7.500H6.300M9 19a1 1 0 1 0 .1 0M17 19a1 1 0 1 0 .1 0', bal:'M12 3v18M7 21h10M5 7h14M5 7l-3 7a3.500 3.500 0 0 0 6 0L5 7ZM19 7l-3 7a3.500 3.500 0 0 0 6 0l-3-7Z', doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4', caixa:'m12 3 8 4.500v9L12 21l-8-4.500v-9L12 3ZM4 7.500l8 4.500 8-4.500M12 12v9',
   gente:'M9 5a3 3 0 1 0 .1 0M3.500 19c0-3.500 2.500-5.500 5.500-5.500s5.500 2 5.500 5.500M16 6a2.500 2.500 0 1 1 0 5M17 14c2 .5 3.500 2.200 3.500 5', alvo:'M12 4a8 8 0 1 0 .1 0M12 8.500a3.500 3.500 0 1 0 .1 0M12 12l7-7M16.500 5H19v2.500' };
 function nAntigo(){ guardar('visual', 'antigo'); guardar('visualNovo', null); location.replace('../'); }
 
 // barra de baixo
 var nNav = document.createElement('nav'); nNav.className = 'n-nav'; nNav.setAttribute('aria-label', 'Principal');
-nNav.innerHTML = [['tPainel','Início','casa','irPainel()'],['tVendas','Vendas','graf','abrirVendasDia()'],['','Escanear','cam',"abrirScan('consultar')"],['tPendN','Pendências','lista',"nPendencias('Tudo')"],['tMais','Mais','mais','nMais()']]
-  .map(function(b){ return '<button data-t="'+b[0]+'" class="'+(b[0]?'':'n-cam')+'" onclick="'+b[3]+'">'+(b[0]?nIc(NI[b[2]],'',24):'<span>'+nIc(NI[b[2]],'',28)+'</span>')+b[1]+'</button>'; }).join('');
+function nGal(){ return !!USER && USER.nome === 'Galpão'; }   // Galpão (Daniel): o app dele é, na prática, só transferência
+function nNavMonta(){
+  nNav.innerHTML = (nGal() ? [['tPainel','Início','casa','irPainel()'],['tPed','Pedidos','lista','abrirPedidos()'],['','Transferir','cam',"abrirScan('transferir')"],['x','Consultar','lupa',"abrirScan('consultar')"],['tMais','Mais','mais','nMais()']]
+    : [['tPainel','Início','casa','irPainel()'],['tVendas','Vendas','graf','abrirVendasDia()'],['','Escanear','cam',"abrirScan('consultar')"],['tPendN','Pendências','lista',"nPendencias('Tudo')"],['tMais','Mais','mais','nMais()']])
+    .map(function(b){ return '<button data-t="'+b[0]+'" class="'+(b[0]?'':'n-cam')+'" onclick="'+b[3]+'">'+(b[0]?nIc(NI[b[2]],'',24):'<span>'+nIc(NI[b[2]],'',28)+'</span>')+b[1]+'</button>'; }).join('');
+}
 document.body.appendChild(nNav);
 var telaBase = tela;
-tela = function(id){ telaBase(id); nNav.classList.toggle('on', !!USER && ['tPainel','tVendas','tPendN','tMais'].indexOf(id) >= 0); nNav.querySelectorAll('button').forEach(function(b){ var on = b.dataset.t === id; b.classList.toggle('sel', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); };
+tela = function(id){ telaBase(id); nNav.classList.toggle('on', !!USER && !(id === 'tPed' && !nGal()) && (nGal() ? ['tPainel','tPed','tMais'] : ['tPainel','tVendas','tPendN','tMais']).indexOf(id) >= 0); nNav.querySelectorAll('button').forEach(function(b){ var on = b.dataset.t === id; b.classList.toggle('sel', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); };
 Object.assign(NI, { taca:'M7 3h10l-1 8a4 4 0 0 1-8 0L7 3ZM12 15v5M8 21h8M12 3l-1.500 3.500L13 8l-1 3', nota:'M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 .1 0M6 10v4M18 10v4', estrela:'M12 3.500l2.600 5.300 5.900.8-4.300 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.500 9.600l5.900-.8z', relogio:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2', cadeado:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3' });
 // [grupo, [nome, ícone, cor, função, botão antigo que diz se este acesso vê (ou uma função), aviso]]
 var N_MENU = [
@@ -3065,16 +3072,17 @@ function nMais(){
 // a tela antiga decide quais botões cada acesso vê; as buscas dela não rodam aqui, porque o início novo faz as próprias
 var irPainelAntigo = irPainel;
 irPainel = function(){
+  nNavMonta(); document.body.classList.toggle('n-gal', nGal());
   var s = srv, b = mostrarOfertaBio; srv = function(){ return new Promise(function(){}); }; mostrarOfertaBio = function(){};
   try { irPainelAntigo(); } finally { srv = s; mostrarOfertaBio = b; }
   ['cardAdmin','cardPed','cardPend','linkQuebra'].forEach(function(id){ document.getElementById(id).style.display = 'none'; });
   document.getElementById('tileAdmin').style.display = USER.dono || USER.libera ? '' : 'none';
-  document.getElementById('nQuem').textContent = USER.admin || USER.dono ? 'Gerência, todas as lojas' : (vitLojaFixa() ? pedNomeLoja(vitLojaFixa()) : 'Top Mix');
+  document.getElementById('nQuem').textContent = nGal() ? 'Estoque Central' : USER.admin || USER.dono ? 'Gerência, todas as lojas' : (vitLojaFixa() ? pedNomeLoja(vitLojaFixa()) : 'Top Mix');
   mostrarOfertaBio(); nDesenha(); nCarrega(false);
 };
 function nBusca(){
   var v = document.getElementById('nQ').value.trim(); if (!v) return;
-  modo = 'consultar'; document.getElementById('scanTitulo').textContent = 'Consultar estoque'; document.getElementById('resultados').innerHTML = ''; document.getElementById('scanErro').innerHTML = '';
+  modo = nGal() ? 'transferir' : 'consultar'; document.getElementById('scanTitulo').textContent = nGal() ? 'Transferir para loja' : 'Consultar estoque'; document.getElementById('resultados').innerHTML = ''; document.getElementById('scanErro').innerHTML = '';
   document.getElementById('leitor').innerHTML = '<div class="aviso-cam">Para escanear, toque em <b>Ligar câmera</b>.</div>'; pintarRepetir(); tela('tScan');
   document.getElementById('busca').value = v; document.getElementById('nQ').value = ''; buscarCampo();
 }
@@ -3177,6 +3185,7 @@ function nEquipe(){
 }
 function nDesenha(){
   if (!USER) return;
+  if (nGal()) { nGalpao(); return; }
   var l = nItens(), x = nPendTexto(l), h = nVendas(), vis = function(id){ var e = document.getElementById(id); return e && e.style.display !== 'none'; };
   h += '<div class="n-sec" style="gap:4px"><div class="n-lin" style="min-height:44px"><h2>Esperando você</h2><button class="n-link" onclick="nPendencias(\'Tudo\')">Ver todas</button></div>' + (l.length ? nResumo(l) : '<div class="n-cx n-esp">'+esc(x)+'</div>') + '</div>';
   h += nEquipe();
@@ -3185,6 +3194,19 @@ function nDesenha(){
   if (vis('tileVit')) h += '<button class="n-am" onclick="abrirVitrine()">'+nIc(NI.caixa,'',34)+'<span style="flex:1"><b>Chegou no Galpão</b>Notas dos últimos 7 dias</span><i>Ver</i></button>';
   document.getElementById('nInicio').innerHTML = h;
   nPendDesenha(l);
+}
+// início do Galpão: transferir em destaque, pedidos das lojas e o que já está na planilha
+function nGalpao(){
+  var d = N.d, ids = {}, h = '<button class="n-cx sombra n-tr" onclick="abrirScan(\'transferir\')">'+nIc(NI.cam,'#12204A',44)+'<span><b>Transferir</b>Escaneie o produto e escolha a loja</span></button>';
+  (d.ped || []).forEach(function(p){ (ids[p.id] = ids[p.id] || []).push(p); }); var k = Object.keys(ids);
+  h += '<div class="n-sec"><h2>Pedidos das lojas</h2>' + (k.length ? '<div class="n-lista">' + k.map(function(id){ var it = ids[id], p = it[0], f = it.filter(function(x){ return x.marca; }).length;
+    return '<button class="n-it" onclick="abrirPedidos()"><b style="background:#FFEFC4;color:#6E4E00">'+it.length+'</b><span>'+esc(pedNomeLoja(p.loja))+'<small>'+esc(p.quando)+', '+esc(p.quem)+(f ? ', '+f+' de '+it.length+' marcados' : '')+'</small></span></button>'; }).join('') + '</div>'
+    : '<div class="n-cx n-esp">'+(d.ped ? 'Nenhum pedido esperando.' : N.erro.ped ? 'Não consegui ver os pedidos. Toque em atualizar.' : 'Conferindo…')+'</div>') + '</div>';
+  var ls = d.pend ? d.pend.lojas.filter(function(x){ return x.itens.length; }) : [];
+  h += '<div class="n-sec"><h2>Já na planilha</h2>' + (ls.length ? '<button class="n-cx" style="gap:10px" onclick="abrirTransfAut()">' + ls.map(function(x){ return '<span class="n-lin"><span style="font-size:16px;font-weight:500">'+esc(x.nome)+'</span><b style="font-size:17px">'+nPl(x.itens.length, 'produto', 'produtos')+'</b></span>'; }).join('') + '<span class="n-esp" style="font-size:14px">Esperando a transferência no Microvix</span></button>'
+    : '<div class="n-cx n-esp">'+(d.pend ? 'Nada esperando transferência.' : N.erro.pend ? 'Não consegui ler a planilha. Toque em atualizar.' : 'Conferindo…')+'</div>') + '</div>';
+  h += '<button class="n-am" onclick="abrirVitrine()">'+nIc(NI.caixa,'',34)+'<span style="flex:1"><b>Chegou no Galpão</b>Notas dos últimos 7 dias</span><i>Ver</i></button>';
+  document.getElementById('nInicio').innerHTML = h;
 }
 function nPendencias(f){ if (f) N.fil = f; tela('tPendN'); nDesenha(); nCarrega(false); }
 
@@ -3222,6 +3244,7 @@ mostrarProduto = function(){
   if (USER.dono && !p.offline) h += '<button class="btn" id="cpBt" style="background:#0F766E" onclick="cpDoProduto()"'+(p.extraPend?' disabled':'')+'>'+(p.extraPend?'Buscando fornecedor…':'Pôr no pedido de compra')+'</button>';
   if (USER.so !== 'consulta' && !loja) h += '<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>';
   var res = USER.so !== 'consulta' && USER.nome !== 'Galpão' && !p.offline && p.lojas[0] && p.lojas[0].qtd > 0;
+  if (nGal()) res = false;
   h += '<div class="n-pe">' + (res ? '<button class="btn sec" style="flex:1" onclick="reservarProduto()">Reservar</button>' : '') + '<button class="btn" style="flex:1.500;display:flex;align-items:center;justify-content:center;gap:10px" onclick="abrirScan(\'consultar\')">'+nIc(NI.cam,'#FFC52E',22)+'Escanear outro</button></div>';
   document.getElementById('prodConteudo').innerHTML = h;
   if (rm && rm.children.length) document.getElementById('reservaMsg').replaceWith(rm);

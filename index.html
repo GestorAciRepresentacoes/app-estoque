@@ -497,7 +497,7 @@ var pinDig = '';
 })();
 function pintarPin(){ document.querySelectorAll('#dots span').forEach(function(s,i){ s.classList.toggle('f', i<pinDig.length); }); }
 function tentarPin(p){
-  srv('entrar', p).then(function(u){ load(false); PIN=p; USER=u; guardar('pin',p); if (u.dono && guardado('visual') !== 'antigo') { irNovo(); return; } document.getElementById('pinErro').textContent=''; irPainel(); })
+  srv('entrar', p).then(function(u){ load(false); PIN=p; USER=u; guardar('pin',p); if (usaNovo(u) && guardado('visual') !== 'antigo') { irNovo(); return; } document.getElementById('pinErro').textContent=''; irPainel(); })
   .catch(function(m){
     load(false);
     if (m === 'AGUARDANDO') { guardar('pin', p); return; }
@@ -566,7 +566,7 @@ function irPainel(){
   ['tileRh', 'tileCr'].forEach(function(id){ document.getElementById(id).style.display = USER.novos ? '' : 'none'; });
   ['tilePt', 'tileCp'].forEach(function(id){ document.getElementById(id).style.display = USER.dono ? '' : 'none'; });
   document.getElementById('tilePres').style.display = podeFech() ? '' : 'none';   // presença: só Kaique e Amanda
-  document.getElementById('btNovo').style.display = USER.dono ? '' : 'none';
+  document.getElementById('btNovo').style.display = usaNovo(USER) ? '' : 'none';
   var setor = document.getElementById('setorTxt');
   if (perfilLoja()) {   // acesso Supervisor: só Consultar, Quebra, Chegou no Galpão e Lista escolar
     ['tileTransf', 'tileBal', 'tileConf', 'tileVendas', 'tileSemV', 'tileRel', 'cardPend'].forEach(function(id){ document.getElementById(id).style.display = 'none'; });
@@ -2625,7 +2625,8 @@ function desenharAcessos(){
 
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function(){}); }
 
-// visual 2.0 (pasta novo/, gerada por tools/novo.py): por enquanto só o dono
+// visual 2.0 (pasta novo/, gerada por tools/novo.py): quem já usa. Para liberar mais gente, acrescentar o nome aqui
+function usaNovo(u){ return !!u && (u.dono || ['Galpão'].indexOf(u.nome) >= 0); }
 function irNovo(){ guardar('visual', null); guardar('visualNovo', '1'); location.replace('novo/'); }
 (function(){
   if (guardado('visualNovo')) { location.replace('novo/'); return; }
