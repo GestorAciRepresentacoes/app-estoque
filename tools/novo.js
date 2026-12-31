@@ -13,7 +13,22 @@ nNav.innerHTML = [['tPainel','Início','casa','irPainel()'],['tVendas','Vendas',
 document.body.appendChild(nNav);
 var telaBase = tela;
 tela = function(id){ telaBase(id); nNav.classList.toggle('on', !!USER && ['tPainel','tVendas','tPendN','tMais'].indexOf(id) >= 0); nNav.querySelectorAll('button').forEach(function(b){ var on = b.dataset.t === id; b.classList.toggle('sel', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); };
-function nMais(){ tela('tMais'); }
+Object.assign(NI, { taca:'M7 3h10l-1 8a4 4 0 0 1-8 0L7 3ZM12 15v5M8 21h8M12 3l-1.500 3.500L13 8l-1 3', nota:'M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 .1 0M6 10v4M18 10v4', estrela:'M12 3.500l2.600 5.300 5.900.8-4.300 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.500 9.600l5.900-.8z', relogio:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2', cadeado:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3' });
+// [grupo, [nome, ícone, cor, função, botão antigo que diz se este acesso vê (ou uma função), aviso]]
+var N_MENU = [
+  ['Estoque', [['Consultar','cam','#1F56C4',"abrirScan('consultar')"], ['Transferir','troca','#1F56C4',"abrirScan('transferir')",'tileTransf'], ['Repor hoje','troca','#1E7B3E','abrirRh()','tileRh'], ['Contagem rápida','lista','#1E7B3E','abrirCr()','tileCr'], ['Balanço','bal','#B54B0B','abrirBalancos()','tileBal'], ['Quebra','taca','#C4321F',"abrirScan('quebra')",'tileQuebra']]],
+  ['Galpão e compras', [['Chegou no Galpão','caixa','#1E7B3E','abrirVitrine()','tileVit'], ['Pedidos das lojas','lista','#1F56C4','abrirPedidos()',function(){ return vitPodeSeparar(); }], ['Conferir nota','doc','#1E7B3E','abrirConferencia()','tileConf'], ['Compras','carro','#0F766E','abrirCp()','tileCp','Só você']]],
+  ['Vendas e equipe', [['Vendas','graf','#1F56C4','abrirVendasDia()','tileVendas'], ['Fechar caixa','nota','#1E7B3E','abrirFechamento()',function(){ return podeFech(); },'Você e Amanda'], ['Metas da equipe','alvo','#A31D5D','abrirMetas()','tileMetas'], ['Pontos no app','estrela','#B54B0B','abrirPt()','tilePt','Só você'], ['Presença','relogio','#1F56C4','abrirPres()','tilePres','Você e Amanda'], ['Sem venda','relogio','#5A6278','abrirSemVenda()','tileSemV']]],
+  ['Clientes', [['Lista escolar','doc','#1F56C4','abrirLista()','tileLista']]],
+  ['Administração', [['Acessos e celulares','cadeado','#12204A','abrirAdmin()','tileAdmin'], ['Relatórios','graf','#5A6278','abrirRelatorios()','tileRel']]]
+];
+function nMais(){
+  document.getElementById('nMaisLista').innerHTML = N_MENU.map(function(g){
+    var l = g[1].filter(function(b){ return !b[4] || (typeof b[4] === 'function' ? b[4]() : document.getElementById(b[4]).style.display !== 'none'); });
+    return l.length ? '<section class="n-g"><h2>'+g[0]+'</h2><div>' + l.map(function(b){ return '<button onclick="'+b[3]+'">'+nIc(NI[b[1]], b[2])+'<span>'+b[0]+(b[5] && USER.dono ? '<small>'+b[5]+'</small>' : '')+'</span></button>'; }).join('') + '</div></section>' : '';
+  }).join('');
+  tela('tMais');
+}
 
 // a tela antiga decide quais botões cada acesso vê; as buscas dela não rodam aqui, porque o início novo faz as próprias
 var irPainelAntigo = irPainel;

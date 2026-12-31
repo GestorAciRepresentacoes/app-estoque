@@ -13,9 +13,13 @@
   <div class="n-main" id="nPend" style="padding-top:16px"></div>
 </section>
 <section id="tMais" class="tela">
-  <div class="n-topo baixo"><div style="display:flex;align-items:center;gap:4px"><button class="voltar" aria-label="Voltar" onclick="irPainel()">‹</button><h1 style="margin:0;font-size:24px">Todas as funções</h1></div><span id="setorTxt" hidden></span></div>
-  <div class="n-main" style="padding-top:16px;gap:14px">
+  <div class="n-topo baixo" style="padding-top:calc(28px + env(safe-area-inset-top))"><button class="voltar" hidden onclick="irPainel()">‹</button><h1 style="margin:0;font-size:26px;line-height:1.2">Todas as funções</h1><span id="setorTxt" hidden></span></div>
+  <div class="n-main" style="padding-top:16px;gap:18px">
+    <div id="nMaisLista" style="display:flex;flex-direction:column;gap:18px"></div>
+    <!-- botões do app antigo: escondidos, só dizem o que cada acesso pode ver -->
+    <div id="nVelho">
 @@ANTIGO@@
+    </div>
     <button class="btn sec" onclick="nAntigo()">Voltar ao visual antigo</button>
     <button class="btn verm" onclick="sair()">Sair do acesso</button>
   </div>
