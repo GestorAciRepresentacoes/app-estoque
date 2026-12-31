@@ -209,6 +209,19 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFC5
 .n-oculto #vendCont>*,.n-oculto #vpRes>*,.n-oculto #mtCont .mt-topo>*,.n-oculto #mtCont .mt-sv{display:none!important}
 .n-oculto #vendCont::before,.n-oculto #vpRes::before,.n-oculto #mtCont .mt-topo::before{content:"Valores escondidos. Toque no olho para mostrar.";display:block;padding:28px 18px;text-align:center;font-size:15px;color:#5A6278;background:#fff;border-radius:22px}
 .n-oculto #mtCont .mt-topo::before{background:none;color:#fff;padding:8px 0}
+.n-filtros{display:flex;gap:6px}.n-filtros button{flex:1 1 auto;height:44px;padding:0 8px;border:0;border-radius:14px;font-size:14px;font-weight:500;background:#24356B;color:#fff}.n-filtros button.sel{background:#FFC52E;color:#12204A}
+.n-pc{background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}.n-pc h2{font-size:17px;line-height:1.3;overflow-wrap:anywhere}.n-pc p{margin:3px 0 0;font-size:15px;line-height:1.4;color:#5A6278;overflow-wrap:anywhere}
+.n-pc button{flex:1;height:46px;border:0;border-radius:14px;background:#12204A;color:#fff;font-size:15px;font-weight:600}.n-pc button.dois{flex:0 1 auto;padding:0 18px;background:#E4EAF8;color:#12204A;font-weight:500}
+.n-tag{font-size:13px;font-weight:600;padding:5px 10px;border-radius:9px}
+#nVitTopo{background:#12204A;color:#fff;padding:0 16px 18px;display:flex;flex-direction:column;gap:10px}
+.n-vt{font-size:14px;color:#C3CCE6}
+.n-seg{display:grid;gap:4px;background:#24356B;border-radius:16px;padding:4px}.n-seg button{height:44px;border:0;border-radius:12px;background:none;color:#fff;font-size:15px;font-weight:500;padding:0 4px}.n-seg button.sel{background:#FFC52E;color:#12204A}
+.n-vd{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:400;color:#C3CCE6;white-space:nowrap}.n-vd input{flex:1;min-width:0;height:44px;border:0;border-radius:14px;padding:0 12px;background:#fff;color:#14192B;font-size:15px}
+.n-nota{border:0;border-radius:20px;background:#fff;color:#5A6278;padding:16px;display:flex;flex-direction:column;gap:5px;text-align:left;font-size:14px;width:100%}.n-nota b{font-size:17px;color:#14192B;min-width:0;overflow-wrap:anywhere}
+.n-prod{background:#fff;border-radius:20px;padding:10px 10px 12px;display:flex;flex-direction:column;gap:9px;min-width:0}.n-prod.sel{box-shadow:inset 0 0 0 2px #1F56C4}
+.n-pf{height:128px;border-radius:14px;background:#EEF1F9;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;font-size:12px;color:#5A6278;overflow:hidden}
+.n-pt{display:flex;flex-direction:column;gap:3px;padding:0 4px;flex:1;font-size:13px;color:#5A6278}.n-pt h2{margin:0;font-size:15px;font-weight:500!important;line-height:1.3;color:#14192B;overflow-wrap:anywhere}.n-pt b{font-size:18px;color:#14192B}
+.n-st{display:flex;align-items:center;background:#E9EDF8;border-radius:14px;height:46px}.n-st button{width:46px;height:46px;border:0;background:none;font-size:24px;color:#12204A}.n-st input{flex:1;min-width:0;width:0;height:46px;border:0;background:none;text-align:center;font-size:18px;font-weight:600;color:#14192B;padding:0;-moz-appearance:textfield}.n-st input::-webkit-inner-spin-button{display:none}
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
@@ -236,8 +249,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFC5
   <div class="n-main sobe" id="nInicio"></div>
 </section>
 <section id="tPendN" class="tela">
-  <div class="n-topo baixo"><div style="display:flex;align-items:center;gap:4px"><button class="voltar" aria-label="Voltar" onclick="irPainel()">‹</button><div><h1 style="margin:0;font-size:24px">Pendências</h1><div id="nPendTxt" style="font-size:15px;color:#C3CCE6;margin-top:4px"></div></div></div></div>
-  <div class="n-main" id="nPend" style="padding-top:16px"></div>
+  <div class="n-topo baixo" style="padding-top:calc(28px + env(safe-area-inset-top))"><button class="voltar" hidden onclick="irPainel()">‹</button>
+    <div class="n-lin"><div><h1 style="margin:0;font-size:26px;line-height:1.2">Pendências</h1><div id="nPendTxt" aria-live="polite" style="font-size:15px;color:#C3CCE6;margin-top:4px"></div></div>
+      <button class="n-qd" aria-label="Atualizar" onclick="nCarrega(true)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.300-4M4 5v4h4M4 13a8 8 0 0 0 14.300 4M20 19v-4h-4"/></svg></button></div>
+    <div class="n-filtros" id="nPendFil"></div></div>
+  <div class="n-main" id="nPend" style="padding-top:16px;gap:12px"></div>
 </section>
 <section id="tMais" class="tela">
   <div class="n-topo baixo" style="padding-top:calc(28px + env(safe-area-inset-top))"><button class="voltar" hidden onclick="irPainel()">‹</button><h1 style="margin:0;font-size:26px;line-height:1.2">Todas as funções</h1><span id="setorTxt" hidden></span></div>
@@ -3024,7 +3040,7 @@ function nAntigo(){ guardar('visual', 'antigo'); guardar('visualNovo', null); lo
 
 // barra de baixo
 var nNav = document.createElement('nav'); nNav.className = 'n-nav'; nNav.setAttribute('aria-label', 'Principal');
-nNav.innerHTML = [['tPainel','Início','casa','irPainel()'],['tVendas','Vendas','graf','abrirVendasDia()'],['','Escanear','cam',"abrirScan('consultar')"],['tPendN','Pendências','lista','nPendencias()'],['tMais','Mais','mais','nMais()']]
+nNav.innerHTML = [['tPainel','Início','casa','irPainel()'],['tVendas','Vendas','graf','abrirVendasDia()'],['','Escanear','cam',"abrirScan('consultar')"],['tPendN','Pendências','lista',"nPendencias('Tudo')"],['tMais','Mais','mais','nMais()']]
   .map(function(b){ return '<button data-t="'+b[0]+'" class="'+(b[0]?'':'n-cam')+'" onclick="'+b[3]+'">'+(b[0]?nIc(NI[b[2]],'',24):'<span>'+nIc(NI[b[2]],'',28)+'</span>')+b[1]+'</button>'; }).join('');
 document.body.appendChild(nNav);
 var telaBase = tela;
@@ -3074,24 +3090,63 @@ function nCarrega(f){
   if (USER.admin) nPega('vendas', 5, f, ['vendasDia', PIN]);
   if (vitPodeSeparar()) nPega('ped', 1, f, ['vitrinePedidos', PIN]);
   if (USER.dono || USER.libera) nPega('blq', 1, f, ['bloqueios', PIN]);
-  if (!perfilLoja()) nPega('pend', 1, f, ['pendentes', PIN]);
-  if (USER.admin) nPega('lista', 3, f, ['listaAssoc', PIN]);
+  if (!perfilLoja() && USER.so !== 'consulta') nPega('pend', 1, f, ['transfResumo', PIN]);
+  if (USER.admin) nPega('lista', 3, f, ['listaEnviadas', PIN]);
+  if (podeFech()) nPega('caixa', 30, f, ['fechamentos', PIN, nOntem()]);
   if (podeFech()) nPega('pres', 5, f, ['presencaEquipe', PIN]);
   if (USER.metas) nPega('metas', 5, f, ['metas', PIN, 'dia', '']);
 }
 function nPl(n, um, varios){ return n + ' ' + (n === 1 ? um : varios); }
+function nOntem(){ var d = new Date(hojeIso() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
+var N_COR = { Listas: ['#FFE4DF', '#A82A18'], Estoque: ['#FFEFC4', '#6E4E00'], Caixa: ['#DFE9FF', '#1A479F'], Acessos: ['#E4EAF8', '#12204A'] };
+var N_ORIG = { 'Repor hoje': 'pelo Repor hoje', 'Consulta': 'pela Consulta', 'Vitrine': 'pelo Chegou no Galpão' };
+// cada pendência: grupo, etiqueta, quando, título, texto e até dois botões [nome, função]
 function nItens(){
-  var l = [], d = N.d, p;
-  if (d.lista && d.lista.novas) l.push([d.lista.novas, 'Lista de pai para responder', 'Enviada pela página ou pelo WhatsApp', 'abrirEnviadas()', '#FFE4DF', '#A82A18']);
-  if (d.ped && d.ped.length) l.push([d.ped.length, 'Pedidos das lojas', nPl(d.ped.length, 'produto para separar', 'produtos para separar') + ' no Galpão', 'abrirPedidos()', '#FFEFC4', '#6E4E00']);
-  if (d.pend && (p = d.pend.top1 + d.pend.top2 + d.pend.rio)) l.push([p, 'Transferências para autorizar', [['top1','Top Mix 1'],['top2','Top Mix 02'],['rio','Top Disco']].filter(function(x){ return d.pend[x[0]]; }).map(function(x){ return x[1] + ': ' + d.pend[x[0]]; }).join(', '), 'abrirTransfAut()', '#DFE9FF', '#1A479F']);
-  if (d.blq && (p = d.blq.lista.length + d.blq.pendentes.length + (d.blq.travado ? 1 : 0))) l.push([p, 'Celular ou acesso para liberar', d.blq.travado ? 'Novos acessos estão travados' : nPl(d.blq.pendentes.length, 'esperando', 'esperando') + ', ' + nPl(d.blq.lista.length, 'bloqueado', 'bloqueados'), 'abrirAdmin()', '#E4EAF8', '#12204A']);
+  var l = [], d = N.d;
+  (d.lista || []).filter(function(x){ return x.situacao === 'Nova'; }).forEach(function(x){
+    var tel = String(x.contato || '').replace(/\D/g, ''); if (tel && tel.length <= 11) tel = '55' + tel;
+    l.push({ g: 'Listas', tag: 'Lista escolar', q: x.quando, t: [x.escola, x.serie].filter(Boolean).join(', '), x: 'Mandou a lista e espera o orçamento.' + (x.contato ? ' Contato: ' + x.contato + '.' : ''), b: [['Ver a lista', abrirEnviadas]].concat(tel ? [['WhatsApp', function(){ window.open('https://wa.me/' + tel, '_blank', 'noopener'); }]] : []) }); });
+  if (d.blq) {
+    if (d.blq.travado) l.push({ g: 'Acessos', tag: 'Trava de segurança', q: '', t: 'Novos acessos estão travados', x: 'Houve muitas tentativas de PIN erradas.', b: [['Ver e liberar', abrirAdmin]] });
+    d.blq.pendentes.forEach(function(x){ l.push({ g: 'Acessos', tag: 'Celular novo', q: x.quando ? quando(x.quando) : '', t: 'Aprovar celular de ' + x.nome, x: 'Entrou com o PIN certo. Aparelho: ' + aparelho(x.ua) + '.', b: [['Aprovar', function(){ nLibera(x, 'aprovar'); }], ['Recusar', function(){ if (confirm('Recusar o celular de ' + x.nome + '?')) nLibera(x, 'recusar'); }]] }); });
+    if (d.blq.lista.length) l.push({ g: 'Acessos', tag: 'Bloqueado', q: '', t: nPl(d.blq.lista.length, 'celular bloqueado', 'celulares bloqueados'), x: 'Errou o PIN 3 vezes.', b: [['Ver', abrirAdmin]] });
+  }
+  var ids = {}; (d.ped || []).forEach(function(p){ (ids[p.id] = ids[p.id] || []).push(p); });
+  Object.keys(ids).forEach(function(id){ var it = ids[id], p = it[0], f = it.filter(function(x){ return x.marca; }).length;
+    l.push({ g: 'Estoque', tag: 'Pedido da loja', q: p.quando, t: nPl(it.length, 'produto para separar', 'produtos para separar'), x: pedNomeLoja(p.loja) + ', ' + p.quem + ', ' + (N_ORIG[p.origem] || 'pelo app') + '.' + (f ? ' ' + f + ' de ' + it.length + ' já marcados.' : ''), b: [['Separar', abrirPedidos]] }); });
+  if (d.pend) { var tot = d.pend.lojas.reduce(function(s, x){ return s + x.itens.length; }, 0), a = d.pend.aut, feita = a && a.pendentes && a.pendentes >= tot;
+    d.pend.lojas.forEach(function(x){ if (!x.itens.length) return; var nm = x.itens.slice(0, 2).map(function(i){ return i.nome || i.codigo; }).join(', '), mais = x.itens.length - 2;
+      l.push({ g: 'Estoque', tag: 'Transferência', q: feita ? 'autorizada ' + a.quando : '', t: nPl(x.itens.length, 'produto', 'produtos') + ' para a ' + x.nome, x: feita ? 'Já autorizada. Para lançar no Microvix, diga ao Claude: pode transferir.' : nm + (mais > 0 ? ' e mais ' + mais : '') + '.', b: [[feita || !USER.dono ? 'Ver os itens' : 'Ver e autorizar', abrirTransfAut]] }); }); }
+  if (d.caixa) d.caixa.lojas.forEach(function(x){
+    var vai = function(){ abrirFechamento(nOntem()); };
+    x.caixas.forEach(function(c){ if (c.sit !== 'dif' || c.conferido) return; l.push({ g: 'Caixa', tag: 'Fechamento', q: 'ontem', t: 'Caixa de ' + c.quem + ' com diferença', x: x.nome + ': ' + (c.totDif < 0 ? 'faltam ' : c.totDif > 0 ? 'sobram ' : 'formas de pagamento trocadas') + (c.totDif ? brl(Math.abs(c.totDif)) : '') + '.', b: [['Conferir', vai]] }); });
+    x.alertas.forEach(function(c){ l.push({ g: 'Caixa', tag: 'Fechamento', q: 'ontem', t: 'Venda sem fechamento de ' + c.quem, x: x.nome + ': ' + brl(c.valor) + (c.fechou ? ' depois do último fechamento.' : ' sem fechar o caixa.'), b: [['Conferir', vai]] }); }); });
   return l;
 }
-function nLista(l){ return '<div class="n-lista">' + l.map(function(i){ return '<button class="n-it" onclick="'+i[3]+'"><b style="background:'+i[4]+';color:'+i[5]+'">'+fmt(i[0])+'</b><span>'+esc(i[1])+'<small>'+esc(i[2])+'</small></span></button>'; }).join('') + '</div>'; }
-function nFaltaPend(){ return ['lista','ped','pend','blq'].filter(function(k){ return N.t[k] && !N.d[k] && !N.erro[k]; }).length; }
-function nErroPend(){ return ['lista','ped','pend','blq'].some(function(k){ return N.erro[k]; }); }
+function nLibera(x, acao){ load(true); srv('liberar', PIN, x.chave, acao).then(function(b){ load(false); N.d.blq = b; nDesenha(); }).catch(function(m){ load(false); alert(m); nPega('blq', 0, true, ['bloqueios', PIN]); }); }
+var N_PEND = ['lista','ped','pend','blq','caixa'];
+function nFaltaPend(){ return N_PEND.filter(function(k){ return N.t[k] && !N.d[k] && !N.erro[k]; }).length; }
+function nErroPend(){ return N_PEND.some(function(k){ return N.erro[k]; }); }
 function nPendTexto(l){ return l.length ? '' : nFaltaPend() ? 'Conferindo o que espera você…' : nErroPend() ? 'Não consegui conferir tudo. Toque em atualizar.' : 'Tudo resolvido por aqui.'; }
+// resumo do início: uma linha por assunto
+function nResumo(l){
+  var n = function(g){ return l.filter(function(i){ return i.g === g; }); }, h = [], a;
+  if ((a = n('Listas')).length) h.push(['Listas', a.length, a.length === 1 ? 'Lista de pai sem resposta' : 'Listas de pais sem resposta', a[0].t]);
+  if ((a = n('Estoque')).length) { var p = a.filter(function(i){ return i.tag === 'Pedido da loja'; }).length, t = a.length - p; h.push(['Estoque', a.length, 'Estoque para resolver', [p ? nPl(p, 'pedido para separar', 'pedidos para separar') : '', t ? nPl(t, 'envio na planilha', 'envios na planilha') : ''].filter(Boolean).join(' e ')]); }
+  if ((a = n('Caixa')).length) h.push(['Caixa', a.length, 'Caixa para conferir', 'Fechamento de ontem']);
+  if ((a = n('Acessos')).length) h.push(['Acessos', a.length, a.length === 1 ? a[0].t : 'Acessos para resolver', a.length === 1 ? a[0].tag : 'Celulares esperando você']);
+  return '<div class="n-lista">' + h.map(function(i){ var c = N_COR[i[0]]; return '<button class="n-it" onclick="nPendencias(\''+i[0]+'\')"><b style="background:'+c[0]+';color:'+c[1]+'">'+i[1]+'</b><span>'+esc(i[2])+'<small>'+esc(i[3])+'</small></span></button>'; }).join('') + '</div>';
+}
+function nPendDesenha(l){
+  var f = N.fil || 'Tudo', v = l.filter(function(i){ return f === 'Tudo' || i.g === f; }); N.ac = [];
+  document.getElementById('nPendTxt').textContent = l.length ? nPl(l.length, 'coisa espera você', 'coisas esperam você') + (nFaltaPend() ? ', ainda conferindo…' : '') : nPendTexto(l);
+  document.getElementById('nPendFil').innerHTML = ['Tudo','Listas','Estoque','Caixa','Acessos'].map(function(x){ return '<button aria-pressed="'+(x===f)+'" class="'+(x===f?'sel':'')+'" onclick="N.fil=\''+x+'\';nDesenha()">'+x+'</button>'; }).join('');
+  document.getElementById('nPend').innerHTML = v.slice(0, 30).map(function(i){ var c = N_COR[i.g];
+    return '<article class="n-pc"><div class="n-lin"><span class="n-tag" style="background:'+c[0]+';color:'+c[1]+'">'+esc(i.tag)+'</span><span style="font-size:14px;color:#5A6278">'+esc(i.q || '')+'</span></div><div><h2>'+esc(i.t)+'</h2><p>'+esc(i.x)+'</p></div><div style="display:flex;gap:10px">' +
+      i.b.map(function(b, k){ N.ac.push(b[1]); return '<button class="'+(k?'dois':'')+'" onclick="N.ac['+(N.ac.length-1)+']()">'+esc(b[0])+'</button>'; }).join('') + '</div></article>'; }).join('') +
+    (v.length > 30 ? '<div class="n-esp" style="text-align:center">E mais '+(v.length-30)+'</div>' : '') +
+    (v.length ? '' : '<div style="padding:56px 20px;text-align:center"><b style="font-size:19px">'+(l.length ? 'Nada em ' + f : nFaltaPend() ? 'Conferindo…' : nErroPend() ? 'Não consegui conferir tudo' : 'Tudo resolvido por aqui')+'</b><div class="n-esp" style="margin-top:6px">'+(nErroPend() && !nFaltaPend() ? 'Toque em atualizar, no topo.' : 'O que precisar de você aparece aqui.')+'</div></div>');
+}
 // olhinho: esconde o faturamento; a escolha fica guardada neste celular
 var N_OLHO = 'M2.500 12s3.500-6.500 9.500-6.500 9.500 6.500 9.500 6.500-3.500 6.500-9.500 6.500S2.500 12 2.500 12zM12 9a3 3 0 1 0 .1 0', N_OLHO_X = 'M4 4l16 16M9.500 5.900A9.500 9.500 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-3 3.700M6.300 7.800A16.500 16.500 0 0 0 2.500 12s3.500 6.500 9.500 6.500a9.300 9.300 0 0 0 4-.9M10 10a3 3 0 0 0 4 4';
 function nOculto(){ return guardado('ocultaV') === '1'; }
@@ -3123,16 +3178,15 @@ function nEquipe(){
 function nDesenha(){
   if (!USER) return;
   var l = nItens(), x = nPendTexto(l), h = nVendas(), vis = function(id){ var e = document.getElementById(id); return e && e.style.display !== 'none'; };
-  h += '<div class="n-sec" style="gap:4px"><div class="n-lin" style="min-height:44px"><h2>Esperando você</h2><button class="n-link" onclick="nPendencias()">Ver todas</button></div>' + (l.length ? nLista(l) : '<div class="n-cx n-esp">'+esc(x)+'</div>') + '</div>';
+  h += '<div class="n-sec" style="gap:4px"><div class="n-lin" style="min-height:44px"><h2>Esperando você</h2><button class="n-link" onclick="nPendencias(\'Tudo\')">Ver todas</button></div>' + (l.length ? nResumo(l) : '<div class="n-cx n-esp">'+esc(x)+'</div>') + '</div>';
   h += nEquipe();
   var a = [['tileTransf','troca','#1F56C4','Transferir',"abrirScan('transferir')"],['tileCp','carro','#0F766E','Compras','abrirCp()'],['tileBal','bal','#B54B0B','Balanço','abrirBalancos()'],['tileConf','doc','#1E7B3E','Conferir','abrirConferencia()']].filter(function(b){ return vis(b[0]); });
   if (a.length) h += '<div class="n-sec"><h2>Fazer agora</h2><div class="n-4">' + a.map(function(b){ return '<button onclick="'+b[4]+'">'+nIc(NI[b[1]],b[2])+b[3]+'</button>'; }).join('') + '</div></div>';
   if (vis('tileVit')) h += '<button class="n-am" onclick="abrirVitrine()">'+nIc(NI.caixa,'',34)+'<span style="flex:1"><b>Chegou no Galpão</b>Notas dos últimos 7 dias</span><i>Ver</i></button>';
   document.getElementById('nInicio').innerHTML = h;
-  document.getElementById('nPendTxt').textContent = l.length ? nPl(l.length, 'assunto espera você', 'assuntos esperam você') : x;
-  document.getElementById('nPend').innerHTML = (l.length ? nLista(l) : '') + (podeFech() ? '<button class="n-cx" onclick="abrirFechamento()"><b style="font-size:16px">Fechamento de caixa</b><span class="n-esp">Conferir os caixas das lojas</span></button>' : '') + '<button class="btn sec" onclick="nCarrega(true)">Atualizar</button>';
+  nPendDesenha(l);
 }
-function nPendencias(){ tela('tPendN'); nDesenha(); nCarrega(false); }
+function nPendencias(f){ if (f) N.fil = f; tela('tPendN'); nDesenha(); nCarrega(false); }
 
 // ---------- produto ----------
 var mostrarProdutoAntigo = mostrarProduto;
@@ -3174,6 +3228,56 @@ mostrarProduto = function(){
   projetar(); tela('tProduto'); pintarFoto(); if (mesma) window.scrollTo(0, y);
 };
 function nTransferir(aba, q){ lojaSel = aba; guardar('lojaSel', aba); modo = 'transferir'; mostrarProduto(); var i = document.getElementById('qtd'); if (i) { i.value = q; digitou(); i.scrollIntoView({ block: 'center' }); } }
+
+// ---------- Chegou no Galpão ----------
+document.querySelector('#tVit .topo').insertAdjacentHTML('afterend', '<div id="nVitTopo"></div>');
+function nVitTopo(){
+  var el = document.getElementById('nVitTopo'), hoje = (VIT.dados && VIT.dados.hoje) || hojeIso(), fixa = vitLojaFixa();
+  var seg = function(l){ return '<div class="n-seg" style="grid-template-columns:repeat('+l.length+',minmax(0,1fr))">' + l.map(function(b){ return '<button class="'+(b[1]?'sel':'')+'" aria-pressed="'+!!b[1]+'" onclick="'+b[2]+'">'+b[0]+'</button>'; }).join('') + '</div>'; };
+  var h = fixa ? '<div class="n-vt">Reservando para a '+esc(pedNomeLoja(fixa))+'</div>' : '<div class="n-vt">'+(VIT.loja ? 'Reservando para' : 'Escolha a loja que vai receber')+'</div>' + seg(VIT_LOJAS.map(function(l){ return [l[1], VIT.loja === l[0], "nVitLoja('"+l[0]+"')"]; }));
+  if (!VIT.nota) { var min = new Date(Date.parse(hoje + 'T12:00:00Z') - 29 * 86400000).toISOString().slice(0, 10);
+    h += '<div class="n-vt">Data de entrada</div>' + seg([['Hoje', VIT.dia === hoje, "vitFiltro(7,'"+hoje+"')"]].concat([7,15,30].map(function(d){ return [d + ' dias', !VIT.dia && VIT.dias === d, 'vitFiltro('+d+",'')"]; }))) +
+      '<label class="n-vd">Ou um dia<input type="date" id="vitData" min="'+min+'" max="'+hoje+'" value="'+esc(VIT.dia || '')+'"'+(VIT.dados ? '' : ' disabled')+' onchange="vitEscolherDia(this.value)"></label>'; }
+  el.innerHTML = h;
+}
+function nVitLoja(l){ VIT.loja = l; guardar('vitLoja', l); if (VIT.dados) vitRender(); else nVitTopo(); }
+var vitFiltroAntigo = vitFiltro; vitFiltro = function(a, b){ vitFiltroAntigo(a, b); nVitTopo(); };
+var abrirVitrineAntigo = abrirVitrine; abrirVitrine = function(){ VIT.dados = null; abrirVitrineAntigo(); nVitTopo(); };
+vitRender = function(){
+  if (!VIT_TIMER) VIT_TIMER = setInterval(vitAtualizar, 40000);
+  var el = document.getElementById('vitConteudo'), r = VIT.dados, h = '', aberta = null; VIT.aba = 'escolher';
+  var notas = r.notas.filter(function(n){ return !VIT.dia || n.iso === VIT.dia; });
+  if (VIT.nota) notas.forEach(function(n){ if (vitId(n) === VIT.nota) aberta = n; });
+  if (!aberta) {
+    VIT.nota = '';
+    if (vitPodeSeparar() && VIT.pedidos.length) h += '<button class="n-am" style="padding:14px 16px" onclick="abrirPedidos()"><span style="flex:1"><b>Pedidos das lojas</b>'+nPl(VIT.pedidos.length, 'produto para separar', 'produtos para separar')+'</span><i>Ver</i></button>';
+    h += notas.map(function(n){ var e = 0, d = 0; n.itens.forEach(function(it){ if (VIT.qtd[it.cod]) e++; if (vitDisp(it) > 0) d++; });
+      return '<button class="n-nota" data-n="'+esc(vitId(n))+'"><span class="n-lin" style="align-items:baseline"><b>'+esc(n.forn)+'</b><span style="white-space:nowrap">entrada '+esc(String(n.data).slice(0, 5))+'</span></span><span>NF '+esc(n.nf)+', '+nPl(n.itens.length, 'produto', 'produtos')+', '+d+' com saldo</span>' + (n.loja ? '<span>Lançada na '+esc(n.loja)+'</span>' : '') + (e ? '<span style="font-weight:600;color:#1B6B37">'+nPl(e, 'escolhido', 'escolhidos')+'</span>' : '') + '</button>'; }).join('');
+    if (!notas.length) h += '<p class="n-esp" style="margin:40px 20px;text-align:center">Nenhuma nota com entrada '+(VIT.dia ? 'nesta data' : 'nos últimos '+r.dias+' dias')+'.</p>';
+  } else {
+    h += '<div class="n-lin"><b style="font-size:16px;min-width:0;overflow-wrap:anywhere">'+esc(aberta.forn)+', NF '+esc(aberta.nf)+'</b><button class="btn sec" style="width:auto;height:44px;padding:0 14px;font-size:14px;flex-shrink:0" onclick="VIT.nota=\'\';vitRender();window.scrollTo(0,0)">Todas as notas</button></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">' + aberta.itens.map(vitCard).join('') + '</div>';
+  }
+  el.innerHTML = h; nVitTopo(); vitBarra();
+  el.querySelectorAll('[data-n]').forEach(function(c){ c.onclick = function(){ VIT.nota = c.dataset.n; vitRender(); window.scrollTo(0, 0); }; });
+  if (aberta) vitCarregarFotos([aberta]);
+};
+vitCard = function(it){
+  var disp = vitDisp(it), q = Math.min(VIT.qtd[it.cod] || 0, disp), c = esc(it.cod), ped = Object.keys(it.ped || {}).filter(function(l){ return it.ped[l]; }).map(function(l){ return pedNomeLoja(l) + ' pediu ' + fmt(it.ped[l]); });
+  return '<article class="n-prod'+(q?' sel':'')+'"'+(disp > 0 ? '' : ' style="opacity:.65"')+'><div id="vf_'+c+'" class="n-pf">'+(VIT.fotos[it.cod] ? '<img src="data:image/jpeg;base64,'+VIT.fotos[it.cod]+'" alt="" style="max-width:100%;max-height:120px;object-fit:contain">' : it.foto ? '…' : nIc(NI.caixa,'#8A97B8',40)+'<span>Sem foto</span>')+'</div>' +
+    '<div class="n-pt"><h2>'+esc(it.nome)+'</h2>'+(it.pv ? '<b>'+brl(it.pv)+'</b>' : '')+'<span>'+(it.chegou ? 'Chegou '+fmt(it.chegou)+', livres ' : 'Livres ')+fmt(disp)+'</span><span style="font-size:12px">'+esc(it.cb)+'</span>'+(ped.length ? '<span style="color:#8A4200">'+esc(ped.join(', '))+'</span>' : '')+'</div>' +
+    (disp > 0 ? '<div class="n-st"><button aria-label="Tirar um" onclick="vitMuda(\''+c+'\',-1)">−</button><input type="number" inputmode="numeric" aria-label="Quantidade" value="'+q+'" onfocus="this.select()" onchange="vitDefine(\''+c+'\',this.value)"><button aria-label="Colocar mais" onclick="vitMuda(\''+c+'\',1)">+</button></div>' : '<div class="n-st" style="justify-content:center;background:#FFE4DF;color:#A82A18;font-weight:600;font-size:15px">Esgotado</div>') + '</article>';
+};
+vitBarra = function(){
+  var b = document.getElementById('vitBarra'), k = Object.keys(VIT.qtd), un = k.reduce(function(s, c){ return s + VIT.qtd[c]; }, 0);
+  if (!k.length) { b.style.display = 'none'; return; }
+  b.style.display = 'flex'; b.style.alignItems = 'center'; b.style.gap = '14px';
+  b.innerHTML = '<div aria-live="polite" style="flex:1"><b style="font-size:17px">'+nPl(un, 'peça', 'peças')+'</b><div style="font-size:14px;color:#5A6278">'+nPl(k.length, 'produto', 'produtos')+(VIT.loja ? ' para a '+esc(pedNomeLoja(VIT.loja)) : ', escolha a loja')+'</div></div><button class="btn" id="vitEnviar" style="width:auto;padding:0 22px;background:#FFC52E;color:#12204A">Enviar pedido</button>';
+  document.getElementById('vitEnviar').onclick = vitEnviar;
+};
+// resolveu algo em qualquer tela: a pendência daquele assunto é conferida de novo ao voltar
+var N_MUDA = { transfAutorizar:['pend'], adicionar:['pend'], adicionarVarios:['pend'], desfazer:['pend'], vitrineEnviar:['ped','pend'], vitrineSeparar:['ped','pend'], vitrineMarcar:['ped'], vitrineCancelar:['ped'], vitrinePedir:['ped'], marcarEnviada:['lista'], conferirFechamento:['caixa'], liberar:['blq'] };
+var srvBase = srv;
+srv = function(fn){ var p = srvBase.apply(null, arguments), k = N_MUDA[fn]; return k ? p.then(function(r){ k.forEach(function(x){ N.t[x] = 0; }); return r; }) : p; };
 </script>
 </body>
 </html>
