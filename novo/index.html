@@ -337,6 +337,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFC5
         <div class="ico" style="background:#0F766E"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg></div>
         <div><b>Calculadora de preço</b><span class="muted">Margem e markup</span></div>
       </button>
+      <button class="tile" id="tileFam" style="display:none" onclick="abrirGrupos()">
+        <div class="ico" style="background:#1F56C4"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></div>
+        <div><b>Grupos de produtos</b><span class="muted">Cores do mesmo produto</span></div>
+      </button>
       <button class="tile" id="tileRel" style="display:none" onclick="abrirRelatorios()">
         <div class="ico" style="background:#7C3AED"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
         <div><b>Relatórios</b><span class="muted">Quebras por fornecedor</span></div>
@@ -521,6 +525,14 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFC5
 <section id="tCp" class="tela">
   <div class="topo"><button class="voltar" style="color:#1F56C4" onclick="CP.abre ? (CP.abre = '', cpRender()) : irPainel()">‹</button><h1 id="cpTit">Compras</h1></div>
   <div class="conteudo" id="cpCont"></div>
+</section>
+<section id="tGrupos" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1F56C4" onclick="irPainel()">‹</button><h1>Grupos de produtos</h1></div>
+  <div class="conteudo" id="fmCont"></div>
+</section>
+<section id="tGrupo" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1F56C4" onclick="fgVolta()">‹</button><h1>Grupo</h1></div>
+  <div class="conteudo" id="fgCont"></div>
 </section>
 <section id="tShow" class="tela">
   <div class="topo"><button class="voltar" style="color:#1F56C4" onclick="irPainel()">‹</button><h1>Modo showroom</h1></div>
@@ -724,7 +736,7 @@ function irPainel(){
   ['tileTransf', 'tileQuebra', 'cardPend', 'tileLista', 'tileBal', 'tileVit'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
   if (USER.nome === 'Galpão') document.getElementById('tileLista').style.display = 'none';
   document.getElementById('linkQuebra').style.display = 'none';
-  ['tileRel', 'tileCalc'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
+  ['tileRel', 'tileCalc', 'tileFam'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
   ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
   document.getElementById('tileMetas').style.display = USER.metas ? '' : 'none';
   ['tileRh', 'tileCr'].forEach(function(id){ document.getElementById(id).style.display = USER.novos ? '' : 'none'; });
@@ -843,6 +855,7 @@ function ajTexto(id){
   if (id === 'tBalI' || m === 'bal') return ['Contar as peças', ['Escolha quanto cada bipe soma: 1 peça ou a caixa.', 'Toque em <b>Escanear peças</b> e vá bipando.', 'Confira a lista e corrija se precisar.'], 'Cada bipe já fica salvo. Pode parar e continuar depois.'];
   if (id === 'tLista' || id === 'tListaItem' || m === 'lista') return ['Lista escolar', ['Toque em um item <b>Pendente</b>.', 'Marque os produtos que a loja vende para ele.', 'Toque em <b>Salvar</b>.'], 'Acabou na loja? Abra o item e toque em <b>Produto em falta</b>.'];
   if (id === 'tShow' || m === 'show') return ['Modo showroom', ['Bipe o produto. Não tem código? Fotografe.', 'Já tem? Aparece o estoque e a última compra. É novo? Tire a foto.', 'Ponha o preço por peça e a quantidade e salve.'], 'Sem internet, fica no celular e sobe sozinho. Depois, peça ao Claude: "completa os produtos novos".'];
+  if (id === 'tGrupos' || id === 'tGrupo') return ['Grupos de produtos', ['Abra um grupo sugerido.', 'Desmarque o que não é e marque o que faltou.', 'Toque em <b>Confirmar grupo</b>.'], 'Assim o app soma as vendas de todas as cores na hora de comprar.'];
   if (id === 'tCalc') return ['Calculadora de preço', ['Digite o custo do produto.', 'Preencha o preço, o markup ou a margem.', 'Veja o lucro e arredonde o preço.'], '<b>Markup</b> é o lucro sobre o custo. <b>Margem</b> é o lucro sobre a venda. Dobrar o custo dá markup de 100% e margem de 50%.'];
   return ['Conferir nota', ['Toque na nota que chegou.', 'Escaneie as peças ou toque em <b>Veio tudo</b>.', 'Toque em <b>Concluir conferência</b>.'], 'Não achou a nota? Toque em <b>Buscar notas novas</b>.'];
 }
@@ -854,7 +867,7 @@ function ajAbre(id){
   document.body.appendChild(d); d.querySelector('button').focus();
 }
 function ajFecha(){ var d = document.getElementById('aj'); if (d) d.remove(); }
-['tScan','tProduto','tVit','tPed','tBal','tBalI','tConf','tConfN','tLista','tListaItem','tCalc','tShow'].forEach(function(id){
+['tScan','tProduto','tVit','tPed','tBal','tBalI','tConf','tConfN','tLista','tListaItem','tCalc','tShow','tGrupos','tGrupo'].forEach(function(id){
   var b = document.createElement('button'); b.className = 'aj-b'; b.textContent = '!'; b.setAttribute('aria-label', 'Como usar esta tela'); b.onclick = function(){ ajAbre(id); };
   document.querySelector('#' + id + ' .topo').appendChild(b);
 });
@@ -1045,6 +1058,7 @@ function mostrarProduto(){
     (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : ''))+'</div></div>'+ (modo === 'consultar' && calcPHtml() ? '<div class="card" style="padding:4px 16px 14px">'+calcPHtml()+'</div>' : '') +
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>'+(perfilLoja()?'Estoque':'Estoque por loja')+'</b>'+(perfilLoja()?'':'<span class="muted">Total <b style="color:#14192B">'+(p.total===null?'—':fmt(p.total))+'</b></span>')+'</div>'+lojas+'</div>';
   if (modo === 'consultar' && USER.so !== 'consulta' && USER.nome !== 'Galpão' && !p.offline && p.lojas[0] && p.lojas[0].qtd > 0) html += '<button class="btn" style="background:#1E7B3E;height:50px" onclick="reservarProduto()">📦 Reservar para '+(vitLojaFixa() ? esc(pedNomeLoja(vitLojaFixa())) : 'uma loja')+'</button><div id="reservaMsg"></div>';
+  if (modo === 'consultar' && USER.admin && !p.offline) html += '<button class="btn sec" style="height:50px" onclick="abrirGrupo(produto.codProduto,\'tProduto\')">Ver todas as cores</button>';
   if (modo === 'consultar' && USER.dono && !p.offline) html += '<button class="btn" id="cpBt" style="background:#0F766E;height:50px" onclick="cpDoProduto()"'+(p.extraPend?' disabled':'')+'>'+(p.extraPend?'🛒 Buscando fornecedor…':'🛒 Pôr no pedido de compra')+'</button>';
   if (modo !== 'quebra' && modo !== 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>' + (p.extraPend ? '<div id="extraPend" class="card muted" style="text-align:center">⏳ Carregando giro, reposição e última compra…</div>' : cardGiro() + cardReposicao() + cardCompra());
   if (modo === 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>';
@@ -1867,7 +1881,7 @@ function shDesenha(){
   else {
     var e = SH.ed, campos = '<div class="linha"><label style="flex:1;min-width:0">Preço por peça<input id="shP" class="campo" style="margin-top:6px;height:56px;font-size:21px;font-weight:700" inputmode="decimal" placeholder="0,00" autocomplete="off" oninput="shConta()"></label><label style="flex:1;min-width:0">Quantidade<input id="shQ" class="campo" style="margin-top:6px;height:56px;font-size:21px;font-weight:700" type="text" inputmode="numeric" placeholder="0" autocomplete="off" oninput="SH.ed.mexeu=1;shConta()"></label></div><div id="shCta"></div>';
     h += '<div class="card" style="display:flex;flex-direction:column;gap:10px">';
-    if (e.p) h += '<div style="display:flex;gap:12px;align-items:center"><div id="shMini" style="flex:none"></div><div style="min-width:0"><span class="tag" style="margin:0;background:#DCFCE7;color:#166534">Já tenho</span><b style="display:block;font-size:17px;line-height:1.3;margin-top:4px;overflow-wrap:anywhere">'+esc(e.p.nome)+'</b><div class="muted" style="font-size:13px">'+[e.p.ref, e.p.codBarra].filter(Boolean).map(esc).join(' · ')+'</div></div></div><div id="shInfo"></div>' + campos;
+    if (e.p) h += '<div style="display:flex;gap:12px;align-items:center"><div id="shMini" style="flex:none"></div><div style="min-width:0"><span class="tag" style="margin:0;background:#DCFCE7;color:#166534">Já tenho</span><b style="display:block;font-size:17px;line-height:1.3;margin-top:4px;overflow-wrap:anywhere">'+esc(e.p.nome)+'</b><div class="muted" style="font-size:13px">'+[e.p.ref, e.p.codBarra].filter(Boolean).map(esc).join(' · ')+'</div></div></div><div id="shInfo"></div>' + campos + '<div id="shCores"></div>';
     else h += '<div><span class="tag" style="margin:0;background:#EDE9FE;color:#5B21B6">Produto novo</span>'+(e.cb ? '<div class="muted" style="margin-top:6px">'+(e.semVer ? 'Sem internet para conferir o código <b>'+esc(e.cb)+'</b>. Anote assim mesmo: quando o sinal voltar, o app vê se você já tem.' : 'O código <b>'+esc(e.cb)+'</b> não existe no Microvix.')+'</div>' : '')+'</div><div id="shFt"></div>' +
       '<button class="btn sec" id="shBtF" style="height:64px" onclick="document.getElementById(\'shFi\').click()">Fotografar produto ou etiqueta</button><input type="file" id="shFi" accept="image/*" capture="environment" style="display:none" onchange="shFoto(this)">' + campos +
       '<details id="shDet"'+(e.nome ? ' open' : '')+'><summary style="font-size:15px;font-weight:600;color:#1F56C4;padding:8px 0">Nome, código ou observação (opcional)</summary><div style="display:flex;flex-direction:column;gap:8px"><input id="shN" class="campo" aria-label="Nome do produto" placeholder="Nome do produto" autocomplete="off" value="'+esc(e.nome || '')+'"><input id="shB" class="campo" aria-label="Referência ou código de barras" placeholder="Referência ou código de barras" autocomplete="off" value="'+esc(e.cb || '')+'"><input id="shO" class="campo" aria-label="Observação" placeholder="Ex.: cores sortidas" autocomplete="off"></div></details>';
@@ -1889,6 +1903,7 @@ function shConsulta(codigo, codProduto){
     produto = p; p.extraPend = !p.offline; SH.foto = SH.mini = ''; SH.ed = { p: p, via: 'scan' }; tela('tShow'); shDesenha(); window.scrollTo(0, 0);
     var vivo = function(){ return SH.ed && SH.ed.p === p; };
     srv('vitrineFotos', PIN, [p.codProduto]).then(function(m){ var b = m && m[p.codProduto]; if (!b) return; var src = 'data:image/jpeg;base64,' + b, im = new Image(); im.onload = function(){ var k = 96 / Math.max(im.width, im.height), cv = document.createElement('canvas'); cv.width = im.width * k; cv.height = im.height * k; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); if (vivo()) { SH.mini = cv.toDataURL('image/jpeg', 0.7); document.getElementById('shMini').innerHTML = '<img alt="" src="'+src+'" style="width:72px;height:72px;object-fit:contain;border-radius:10px;background:#F4F6FB">'; } }; im.src = src; }).catch(function(){});
+    if (!p.offline) shCores();
     if (!p.offline) srv('consultaExtra', PIN, p.codProduto, p.lojas).then(function(x){ p.repo = x.repo || null; p.giro = x.giro || null; p.compra = x.compra || null; }).catch(function(){}).then(function(){ p.extraPend = false; if (vivo()) { shInfo(); shConta(); } });
   }).catch(function(m){
     if (meu !== CONS_SEQ) return; load(false);
@@ -1918,7 +1933,7 @@ function shConta(){
     if (x) {
       var u = x.extraPend ? 0 : shUlt(x), sf = p * (1 + (cf.ipi || 0) / 100), d = u ? Math.round((sf / u - 1) * 100) : 0, m = x.precoVenda ? Math.round((x.precoVenda / c - 1) * 100) : null;
       if (u) h += '<div class="sug '+(d > 0 ? 'c' : 'ok')+'" style="margin:0 0 6px"><b>'+(d > 0 ? d+'% mais caro' : d < 0 ? -d+'% mais barato' : 'Mesmo preço')+'</b> que a última compra</div>';
-      h += '<div class="sug t" style="margin:0">'+(c !== p ? 'Custo com IPI e frete: <b>'+brl(c)+'</b><br>' : '')+(m !== null ? 'Vendendo a '+brl(x.precoVenda)+': markup de <b style="color:'+(m >= 100 ? '#166534' : '#B45309')+'">'+m+'%</b><br>' : '')+(m === null || m < 100 ? 'Para 100% de markup: <b>'+brl(c * 2)+'</b><br>' : '')+(q ? 'Este produto: <b>'+brl(c * q)+'</b>' : '')+'</div>';
+      h += '<div class="sug t" style="margin:0">'+(c !== p ? 'Custo com IPI e frete: <b>'+brl(c)+'</b><br>' : '')+(m !== null ? 'Vendendo a '+brl(x.precoVenda)+': markup de <b style="color:'+(m >= 100 ? '#166534' : '#B45309')+'">'+m+'%</b><br>' : '')+(m === null || m < 100 ? 'Para 100% de markup: <b>'+brl(c * 2)+'</b><br>' : '')+(shCorTot() ? 'Todas as cores, '+fmt(q + shCorTot())+' peças: <b>'+brl(c * (q + shCorTot()))+'</b>' : q ? 'Este produto: <b>'+brl(c * q)+'</b>' : '')+'</div>';
     } else h = '<div class="sug t" style="margin:0">'+(c !== p ? 'Custo com IPI e frete: <b>'+brl(c)+'</b><br>' : '')+'Venda com markup de 100%: <b>'+brl(c * 2)+'</b>'+(q ? '<br>Este produto: <b>'+brl(c * q)+'</b>' : '')+'</div>';
   }
   document.getElementById('shCta').innerHTML = h;
@@ -1947,14 +1962,17 @@ function shFoto(inp){
 }
 function shSalva(prox){
   var g = function(i){ var e = document.getElementById(i); return e ? e.value.trim() : ''; }, e = SH.ed, x = e.p, p = cpNum(g('shP')), q = shQtd(), nome = x ? x.nome : g('shN'), cod = g('shB'), er = document.getElementById('shErro');
-  var falta = SH.lendo ? 'A foto ainda está sendo preparada. Toque de novo em um segundo.' : !x && !SH.foto && !nome ? 'Tire a foto ou escreva o nome do produto.' : q < 1 ? 'Informe a quantidade de peças.' : '';
+  var falta = SH.lendo ? 'A foto ainda está sendo preparada. Toque de novo em um segundo.' : !x && !SH.foto && !nome ? 'Tire a foto ou escreva o nome do produto.' : q < 1 && !shCorTot() ? 'Informe a quantidade de peças.' : '';
   if (falta) { er.innerHTML = '<div class="erro">'+falta+'</div>'; return; }
+  var outras = (e.cores || []).map(function(i){ return { i: i, q: shCorQ(i.cod) }; }).filter(function(y){ return y.q > 0; });
   var d = new Date(), z = function(n){ return ('0' + n).slice(-2); }, k = d.getTime() + '' + Math.floor(100 + Math.random() * 900), c = shCfg(), cu = shCusto(p), barra = /^\d{8,14}$/.test(cod), v = function(n){ return String(n).replace('.', ','); };
   var it = { forn: guardado('cpVisita'), q: q, cod: x ? String(x.codProduto) : '', ult: x && !x.extraPend ? shUlt(x) : 0, nome: nome || 'FALTA COMPLETAR ' + z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()), ref: x ? x.ref || '' : barra ? '' : cod, cb: x ? x.codBarra || '' : barra ? cod : '', preco: cu, venda: x ? 0 : cu * 2, cx: 0, foto: x ? '' : SH.foto,
     obs: '#' + k + [p ? 'Preço ' + brl(p) + (c.ipi ? ' + IPI ' + v(c.ipi) + '%' : '') + (c.fr ? ' + frete ' + v(c.fr) + '%' : '') : '', g('shO')].filter(Boolean).map(function(t){ return ' · ' + t; }).join('') };   // #k: marca para não gravar duas vezes se a resposta se perder
-  var novo = { k: k, it: it, mini: SH.mini, tent: 0, ver: !!(e.semVer && cod) }; SH.fila.push(novo); SH.foto = SH.mini = SH.aviso = ''; SH.ed = null;
+  var novo = { k: k, it: it, mini: SH.mini, tent: 0, ver: !!(e.semVer && cod) }, lote = q > 0 ? [novo] : [];
+  outras.forEach(function(y, n){ var t = JSON.parse(JSON.stringify(it)), k2 = (+d + n + 1) + '' + Math.floor(100 + Math.random() * 900); t.q = y.q; t.cod = y.i.cod; t.nome = y.i.nome; t.ref = ''; t.cb = y.i.cb || ''; t.ult = y.i.custo || 0; t.obs = t.obs.replace('#' + k, '#' + k2); lote.push({ k: k2, it: t, mini: '', tent: 0, ver: false }); });
+  SH.fila = SH.fila.concat(lote); SH.foto = SH.mini = SH.aviso = ''; SH.ed = null;
   if (prox && e.via === 'foto') shNovo('', '', 'foto'); else if (prox) shBipa(); else { shDesenha(); window.scrollTo(0, 0); }
-  shBanco(function(s){ return s.put(novo); }).catch(function(){ alert('O celular não deixou guardar este produto. Não feche o app até ele aparecer como "no pedido".'); }).then(shSobe);
+  shBanco(function(s){ lote.forEach(function(x){ s.put(x); }); }).catch(function(){ alert('O celular não deixou guardar este produto. Não feche o app até ele aparecer como "no pedido".'); }).then(shSobe);
 }
 function shApaga(k){ SH.fila = SH.fila.filter(function(i){ return i.k !== k; }); return shBanco(function(s){ return s.delete(k); }).catch(function(){}); }
 function shTira(k){ if (SH.atual === k) { alert('Este produto está subindo agora. Se precisar, tire pelo pedido completo.'); return; } if (confirm('Tirar este produto?')) shApaga(k).then(shTopo); }
@@ -1977,6 +1995,71 @@ function shSobe(){
 }
 window.addEventListener('online', shSobe); setInterval(function(){ if (SH.fila.length) shSobe(); }, 30000);
 function shLimpa(o){ return String(o || '').replace(/#\d{14,}( · )?/, ''); }   // tira a marca interna do texto que aparece
+
+// ---------- grupos de produtos: mesmo produto em várias cores (gerência) ----------
+var FM = { lista: null, aba: 'sug', filtro: '', d: null, marc: {}, volta: '', extra: [] };
+function fmMes(v90){ var n = v90 / 3; return n >= 10 || n === Math.round(n) ? fmt(Math.round(n)) : n.toFixed(1).replace('.', ','); }
+function abrirGrupos(){
+  tela('tGrupos'); if (FM.lista) fmLista(); else document.getElementById('fmCont').innerHTML = '<div class="muted">Montando a relação de grupos…</div>';
+  srv('famLista', PIN).then(function(l){ FM.lista = l; if (!FM.viu) { FM.viu = 1; FM.aba = l.salvos.length ? 'salvos' : 'sug'; } fmLista(); }).catch(function(m){ if (!FM.lista) document.getElementById('fmCont').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function fmLista(){
+  var el = document.getElementById('fmCont'), l = FM.lista, tab = function(k, t, n){ return '<button class="'+(FM.aba === k ? 'sel' : '')+'" onclick="FM.aba=\''+k+'\';fmLista()">'+t+' ('+fmt(n)+')</button>'; };
+  el.innerHTML = '<input id="fmBusca" class="campo" type="search" placeholder="Procurar grupo" aria-label="Procurar grupo" autocomplete="off" value="'+esc(FM.filtro)+'" oninput="FM.filtro=this.value;fmItens()"><div class="opcoes" style="grid-template-columns:1fr 1fr">'+tab('salvos', 'Confirmados', l.salvos.length)+tab('sug', 'Sugeridos', l.sugeridos.length)+'</div><div id="fmItens"></div>'; fmItens();
+}
+function fmItens(){
+  var l = FM.aba === 'salvos' ? FM.lista.salvos : FM.lista.sugeridos, f = semAc(FM.filtro), v = l.filter(function(x){ return f.split(/\s+/).every(function(p){ return semAc(x.nome).indexOf(p) >= 0; }); });
+  document.getElementById('fmItens').innerHTML = '<div class="muted" style="margin:0 4px 8px">'+(FM.aba === 'salvos' ? 'Grupos que você conferiu.' : 'O app juntou pelo nome. Abra para conferir e salvar.')+' Vendas da Top Mix 1 e da Top Mix 02, do que mais vende para o que menos vende.</div>' +
+    (v.length ? v.slice(0, 80).map(function(x){ return '<button class="card" style="border:0;width:100%;text-align:left;color:#14192B;font-size:15px;margin-bottom:8px;display:flex;gap:10px;align-items:center" onclick="abrirGrupo(\''+esc(x.cod)+'\',\'tGrupos\')"><div style="flex:1;min-width:0"><b style="overflow-wrap:anywhere">'+esc(x.nome)+'</b><div class="muted" style="font-size:13px">'+fmt(x.n)+' produtos · '+fmt(x.v30)+' nos últimos 30 dias</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:19px">'+fmMes(x.v90)+'</b><div class="muted" style="font-size:12px">por mês</div></div></button>'; }).join('') + (v.length > 80 ? '<div class="muted" style="text-align:center">Mostrando 80 de '+fmt(v.length)+'. Use a busca para achar os outros.</div>' : '') : '<div class="card" style="text-align:center">'+(FM.filtro ? 'Nenhum grupo com esse nome.' : FM.aba === 'salvos' ? 'Nenhum grupo confirmado ainda. Veja os sugeridos.' : 'Nenhuma sugestão.')+'</div>');
+}
+function semAc(t){ return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+function abrirGrupo(cod, volta){
+  FM.volta = volta || 'tGrupos'; FM.d = null; FM.extra = []; tela('tGrupo'); window.scrollTo(0, 0); var el = document.getElementById('fgCont'); el.innerHTML = '<div class="muted">Juntando as cores e o estoque…</div>';
+  srv('famAbrir', PIN, cod).then(function(d){ FM.d = d; FM.cod = cod; FM.marc = {}; d.itens.forEach(function(i){ FM.marc[i.cod] = true; }); fgDesenha(); }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function fgVolta(){ if (FM.volta === 'tGrupos') abrirGrupos(); else if (FM.volta === 'tShow') { tela('tShow'); shCores(); } else if (FM.volta === 'tProduto') tela('tProduto'); else irPainel(); }
+function fgTodos(){ return FM.d.itens.concat(FM.d.parecidos, FM.extra); }
+function fgDesenha(){
+  var d = FM.d, nome = document.getElementById('fgNome'), lin = function(i){ return '<label style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #F1F3F9;font-weight:400"><input type="checkbox" style="width:24px;height:24px;flex:none"'+(FM.marc[i.cod] ? ' checked' : '')+' onchange="FM.marc[\''+i.cod+'\']=this.checked;fgSoma()"><span style="flex:1;min-width:0"><b style="display:block;font-size:15px;overflow-wrap:anywhere">'+esc(i.nome)+'</b><span class="muted" style="font-size:13px">Vendeu '+fmt(i.v90)+' em 90 dias · '+fmt(i.v30)+' em 30'+(i.est !== undefined ? ' · tenho '+(i.est === null ? '?' : fmt(i.est)) : '')+'</span></span></label>'; };
+  document.getElementById('fgCont').innerHTML = '<div id="fgTopo"></div><div class="card"><label for="fgNome">Nome do grupo</label><input id="fgNome" class="campo" autocomplete="off" value="'+esc(nome ? nome.value : d.nome)+'">'+d.itens.map(lin).join('')+'</div>' +
+    (d.parecidos.length || FM.extra.length ? '<div class="card"><b>Também é do grupo?</b><div class="muted">Marque o que faltou.</div>'+FM.extra.concat(d.parecidos).map(lin).join('')+'</div>' : '') +
+    '<div class="card"><label for="fgB">Procurar outro produto</label><div class="linha"><input id="fgB" class="campo" type="search" placeholder="Nome ou código" autocomplete="off" onkeydown="if(event.key===\'Enter\')fgProcura()"><button class="btn sec" style="width:auto;padding:0 16px" onclick="fgProcura()">Procurar</button></div><div id="fgR"></div></div>' +
+    '<div id="fgErro"></div><button class="btn" id="fgOk" onclick="fgSalva()">'+(d.salvo ? 'Salvar mudanças' : 'Confirmar grupo')+'</button><button class="btn sec" onclick="fgSozinhos()">'+(d.salvo ? 'Desfazer o grupo' : 'Não é um grupo')+'</button>'; fgSoma();
+}
+function fgSoma(){
+  var v = fgTodos().filter(function(i){ return FM.marc[i.cod]; }), s = function(k){ return v.reduce(function(a, i){ return a + (i[k] || 0); }, 0); }, sem = v.some(function(i){ return i.est === undefined || i.est === null; }), sug = s('sug'), c = function(t, n){ return '<div><div class="muted" style="font-size:13px">'+t+'</div><b style="font-size:20px">'+n+'</b></div>'; };
+  document.getElementById('fgTopo').innerHTML = '<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'+c('Produtos', fmt(v.length))+c('Vendo por mês', fmMes(s('v90')))+c('Últimos 30 dias', fmt(s('v30')))+c('Tenho'+(sem ? ' (parcial)' : ''), fmt(s('est')))+'</div>'+(sug ? '<div class="sug t">Para '+FM.d.dias+' dias, pela média de 90 dias, falta comprar <b>'+fmt(sug)+'</b>.</div>' : '')+(FM.d.salvo ? '' : '<div class="sug c">'+(FM.d.so ? 'Você marcou este produto como sozinho.' : 'Sugestão do app. Confira e confirme.')+'</div>')+'</div>';
+}
+function fgProcura(){
+  var v = document.getElementById('fgB').value.trim(), r = document.getElementById('fgR'); if (v.length < 3) { r.innerHTML = '<div class="muted">Escreva pelo menos 3 letras.</div>'; return; } r.innerHTML = '<div class="muted">Procurando…</div>';
+  srv('buscarNome', PIN, v).then(function(l){ var tem = {}; fgTodos().forEach(function(i){ tem[i.cod] = 1; }); FM.ach = (l || []).filter(function(x){ return !tem[String(x.codProduto)]; }).slice(0, 15); r.innerHTML = FM.ach.length ? FM.ach.map(function(x, i){ return '<button class="resultado" onclick="fgJunta('+i+')"><b>'+esc(x.nome)+'</b><br><span class="muted">Tocar para juntar</span></button>'; }).join('') : '<div class="muted">Nada novo com esse nome.</div>'; }).catch(function(m){ r.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function fgJunta(i){ var x = FM.ach[i], c = String(x.codProduto); FM.extra.unshift({ cod: c, nome: x.nome, v30: 0, v90: 0 }); FM.marc[c] = true; fgDesenha(); }
+function fgGrava(cods, fora, msg){
+  var b = document.getElementById('fgOk'); b.disabled = true; b.textContent = 'Salvando…';
+  srv('famSalvar', PIN, FM.d.id, document.getElementById('fgNome').value.trim(), cods, fora).then(function(){ FM.lista = null; fgVolta(); }).catch(function(m){ b.disabled = false; b.textContent = 'Salvar'; document.getElementById('fgErro').innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function fgSalva(){
+  var t = fgTodos(), cods = t.filter(function(i){ return FM.marc[i.cod]; }).map(function(i){ return i.cod; }), fora = FM.d.itens.filter(function(i){ return !FM.marc[i.cod]; }).map(function(i){ return i.cod; });
+  if (cods.length < 2) { document.getElementById('fgErro').innerHTML = '<div class="erro">Marque pelo menos 2 produtos. Se não for um grupo, use o botão de baixo.</div>'; return; } fgGrava(cods, fora);
+}
+function fgSozinhos(){ if (confirm(FM.d.salvo ? 'Desfazer este grupo? Cada produto volta a contar sozinho.' : 'Estes produtos não formam um grupo? O app para de sugerir.')) fgGrava([], FM.d.itens.map(function(i){ return i.cod; })); }
+// outras cores dentro do cartão do showroom: quantidade de cada uma, num salvar só
+function shCores(){
+  var e = SH.ed, el = document.getElementById('shCores'); if (!e || !e.p || !el || e.p.offline) return; var cod = String(e.p.codProduto), guarda = {}; (e.cores || []).forEach(function(i){ var q = document.getElementById('shc_' + i.cod); if (q && q.value) guarda[i.cod] = q.value; });
+  if (!e.cores) el.innerHTML = '<div class="muted" style="font-size:13px">Juntando as outras cores…</div>';
+  srv('famAbrir', PIN, cod).then(function(d){
+    if (SH.ed !== e) return; el = document.getElementById('shCores'); if (!el) return; var it = d.itens, o = it.filter(function(i){ return i.cod !== cod; }), s = function(k){ return it.reduce(function(a, i){ return a + (i[k] || 0); }, 0); }; e.cores = o;
+    if (!o.length) { el.innerHTML = d.parecidos.length ? '<button class="btn sec" style="height:44px;font-size:14px" onclick="abrirGrupo(\''+cod+'\',\'tShow\')">Tem outras cores? Juntar</button>' : ''; return; }
+    el.innerHTML = '<div style="border-top:1px solid #E0E4EF;padding-top:12px"><b style="font-size:16px;overflow-wrap:anywhere">'+esc(d.nome)+'</b><div class="muted">Todas as '+fmt(it.length)+' cores juntas</div><div style="display:flex;gap:18px;margin:8px 0"><div><div class="muted" style="font-size:13px">Vendo por mês</div><b style="font-size:20px">'+fmMes(s('v90'))+'</b></div><div><div class="muted" style="font-size:13px">Últimos 30 dias</div><b style="font-size:20px">'+fmt(s('v30'))+'</b></div><div><div class="muted" style="font-size:13px">Tenho</div><b style="font-size:20px">'+fmt(s('est'))+'</b></div></div>' +
+      (s('sug') ? '<div class="sug t">Para '+d.dias+' dias, falta comprar <b>'+fmt(s('sug'))+'</b> do grupo.<button class="btn sec" style="height:44px;font-size:14px;margin-top:8px" onclick="shSug()">Preencher a sugestão</button></div>' : '') + '<div style="font-weight:600;margin-top:10px">Comprar outras cores, pelo mesmo preço</div>' +
+      o.map(function(i){ return '<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #F1F3F9;font-weight:400"><span style="flex:1;min-width:0"><b style="display:block;font-size:14px;overflow-wrap:anywhere">'+esc(i.nome)+'</b><span class="muted" style="font-size:13px">Vendeu '+fmt(i.v90)+' em 90 dias · tenho '+(i.est === null ? '?' : fmt(i.est))+'</span></span><input id="shc_'+i.cod+'" class="campo" style="width:76px;flex:none;height:48px;text-align:center;font-weight:700" type="text" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="Quantidade de '+esc(i.nome)+'" value="'+esc(guarda[i.cod] || '')+'" oninput="shConta()"></label>'; }).join('') +
+      '<button class="btn sec" style="height:44px;font-size:14px;margin-top:10px" onclick="abrirGrupo(\''+cod+'\',\'tShow\')">'+(d.salvo ? 'Mudar o grupo' : 'Conferir o grupo')+'</button></div>'; e.meu = it.filter(function(i){ return i.cod === cod; })[0]; shConta();
+  }).catch(function(){ if (SH.ed === e && !e.cores) { var x = document.getElementById('shCores'); if (x) x.innerHTML = ''; } });
+}
+function shSug(){ var e = SH.ed, q = document.getElementById('shQ'); if (e.meu) { q.value = e.meu.sug || ''; e.mexeu = 1; } e.cores.forEach(function(i){ document.getElementById('shc_' + i.cod).value = i.sug || ''; }); shConta(); }
+function shCorQ(cod){ var i = document.getElementById('shc_' + cod); return i ? parseInt(i.value.replace(/\D/g, ''), 10) || 0 : 0; }
+function shCorTot(){ return ((SH.ed && SH.ed.cores) || []).reduce(function(s, i){ return s + shCorQ(i.cod); }, 0); }
 
 // ---------- pontos da equipe ----------
 function abrirPt(mes){
@@ -3338,7 +3421,7 @@ function taRender(){
 // ===================== VISUAL 2.0 (gerado por tools/novo.py; as funções são as mesmas do app antigo) =====================
 var N = { d: {}, t: {}, erro: {} };
 function nIc(d, c, s){ return '<svg aria-hidden="true" width="'+(s||26)+'" height="'+(s||26)+'" viewBox="0 0 24 24" fill="none" stroke="'+(c||'currentColor')+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="'+d+'"/></svg>'; }
-var NI = { calc:'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01', lupa:'M11 4a7 7 0 1 0 .1 0M20 20l-4-4', casa:'m4 11 8-7 8 7v9h-5v-6H9v6H4z', graf:'M4 20h16M7 16v-5M12 16V5M17 16V9', cam:'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6', lista:'M9 6h11M9 12h11M9 18h11M4 6l1 1 1.500-2M4 12l1 1 1.500-2M4 18l1 1 1.500-2', mais:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
+var NI = { grupo:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', calc:'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01', lupa:'M11 4a7 7 0 1 0 .1 0M20 20l-4-4', casa:'m4 11 8-7 8 7v9h-5v-6H9v6H4z', graf:'M4 20h16M7 16v-5M12 16V5M17 16V9', cam:'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6', lista:'M9 6h11M9 12h11M9 18h11M4 6l1 1 1.500-2M4 12l1 1 1.500-2M4 18l1 1 1.500-2', mais:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
   troca:'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4', carro:'M3 4h2.500l2.200 11h10.600L20.500 7.500H6.300M9 19a1 1 0 1 0 .1 0M17 19a1 1 0 1 0 .1 0', bal:'M12 3v18M7 21h10M5 7h14M5 7l-3 7a3.500 3.500 0 0 0 6 0L5 7ZM19 7l-3 7a3.500 3.500 0 0 0 6 0l-3-7Z', doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4', caixa:'m12 3 8 4.500v9L12 21l-8-4.500v-9L12 3ZM4 7.500l8 4.500 8-4.500M12 12v9',
   gente:'M9 5a3 3 0 1 0 .1 0M3.500 19c0-3.500 2.500-5.500 5.500-5.500s5.500 2 5.500 5.500M16 6a2.500 2.500 0 1 1 0 5M17 14c2 .5 3.500 2.200 3.500 5', alvo:'M12 4a8 8 0 1 0 .1 0M12 8.500a3.500 3.500 0 1 0 .1 0M12 12l7-7M16.500 5H19v2.500' };
 function nAntigo(){ guardar('visual', 'antigo'); guardar('visualNovo', null); location.replace('../'); }
@@ -3359,7 +3442,7 @@ Object.assign(NI, { taca:'M7 3h10l-1 8a4 4 0 0 1-8 0L7 3ZM12 15v5M8 21h8M12 3l-1
 // [grupo, [nome, ícone, cor, função, botão antigo que diz se este acesso vê (ou uma função), aviso]]
 var N_MENU = [
   ['Estoque', [['Consultar','cam','#1F56C4',"abrirScan('consultar')"], ['Transferir','troca','#1F56C4',"abrirScan('transferir')",'tileTransf'], ['Repor hoje','troca','#1E7B3E','abrirRh()','tileRh'], ['Contagem rápida','lista','#1E7B3E','abrirCr()','tileCr'], ['Balanço','bal','#B54B0B','abrirBalancos()','tileBal'], ['Quebra','taca','#C4321F',"abrirScan('quebra')",'tileQuebra']]],
-  ['Galpão e compras', [['Chegou no Galpão','caixa','#1E7B3E','abrirVitrine()','tileVit'], ['Pedidos das lojas','lista','#1F56C4','abrirPedidos()',function(){ return vitPodeSeparar(); }], ['Conferir nota','doc','#1E7B3E','abrirConferencia()','tileConf'], ['Modo showroom','cam','#0F766E','abrirShow()','tileCp','Só você'], ['Compras','carro','#0F766E','abrirCp()','tileCp','Só você'], ['Calculadora de preço','calc','#0F766E','abrirCalc()','tileCalc']]],
+  ['Galpão e compras', [['Chegou no Galpão','caixa','#1E7B3E','abrirVitrine()','tileVit'], ['Pedidos das lojas','lista','#1F56C4','abrirPedidos()',function(){ return vitPodeSeparar(); }], ['Conferir nota','doc','#1E7B3E','abrirConferencia()','tileConf'], ['Modo showroom','cam','#0F766E','abrirShow()','tileCp','Só você'], ['Compras','carro','#0F766E','abrirCp()','tileCp','Só você'], ['Calculadora de preço','calc','#0F766E','abrirCalc()','tileCalc'], ['Grupos de produtos','grupo','#1F56C4','abrirGrupos()','tileFam']]],
   ['Vendas e equipe', [['Vendas','graf','#1F56C4','abrirVendasDia()','tileVendas'], ['Fechar caixa','nota','#1E7B3E','abrirFechamento()',function(){ return podeFech(); },'Você e Amanda'], ['Metas da equipe','alvo','#A31D5D','abrirMetas()','tileMetas'], ['Pontos no app','estrela','#B54B0B','abrirPt()','tilePt','Só você'], ['Presença','relogio','#1F56C4','abrirPres()','tilePres','Você e Amanda'], ['Sem venda','relogio','#5A6278','abrirSemVenda()','tileSemV']]],
   ['Clientes', [['Lista escolar','doc','#1F56C4','abrirLista()','tileLista']]],
   ['Administração', [['Acessos e celulares','cadeado','#12204A','abrirAdmin()','tileAdmin'], ['Relatórios','graf','#5A6278','abrirRelatorios()','tileRel']]]
@@ -3564,6 +3647,7 @@ mostrarProduto = function(){
   }
   h += '<div id="reservaMsg"></div><div id="fotoGrade" class="card" style="padding:12px;display:none"></div><div id="fotoGrande"></div>';
   h += p.extraPend ? '<div id="extraPend" class="card muted" style="text-align:center">Carregando giro e última compra…</div>' : cardGiro() + (p.repo && p.repo.comprar > 0 ? '<div class="sug c" style="margin:0">Para '+p.repo.dias+' dias, falta comprar <b>'+fmt(p.repo.comprar)+'</b>'+(p.compra && p.compra.fornecedor ? ' de '+esc(p.compra.fornecedor) : '')+'.</div>' : '') + cardCompra();
+  if (USER.admin && !p.offline) h += '<button class="btn sec" onclick="abrirGrupo(produto.codProduto,\'tProduto\')">Ver todas as cores</button>';
   if (USER.dono && !p.offline) h += '<button class="btn" id="cpBt" style="background:#0F766E" onclick="cpDoProduto()"'+(p.extraPend?' disabled':'')+'>'+(p.extraPend?'Buscando fornecedor…':'Pôr no pedido de compra')+'</button>';
   if (USER.so !== 'consulta' && !loja) h += '<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>';
   var res = USER.so !== 'consulta' && USER.nome !== 'Galpão' && !p.offline && p.lojas[0] && p.lojas[0].qtd > 0;
