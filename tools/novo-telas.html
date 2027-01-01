@@ -9,14 +9,14 @@
   <div class="n-main sobe" id="nInicio"></div>
 </section>
 <section id="tPendN" class="tela">
-  <div class="n-topo baixo" style="padding-top:calc(28px + env(safe-area-inset-top))"><button class="voltar" hidden onclick="irPainel()">‹</button>
+  <div class="n-topo baixo" style="padding-top:calc(28px + env(safe-area-inset-top))"><button class="voltar" hidden onclick="volta()">‹</button>
     <div class="n-lin"><div><h1 style="margin:0;font-size:26px;line-height:1.2">Pendências</h1><div id="nPendTxt" aria-live="polite" style="font-size:15px;color:#C3CCE6;margin-top:4px"></div></div>
       <button class="n-qd" aria-label="Atualizar" onclick="nCarrega(true)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.300-4M4 5v4h4M4 13a8 8 0 0 0 14.300 4M20 19v-4h-4"/></svg></button></div>
     <div class="n-filtros" id="nPendFil"></div></div>
   <div class="n-main" id="nPend" style="padding-top:16px;gap:12px"></div>
 </section>
 <section id="tMais" class="tela">
-  <div class="n-topo baixo" style="padding-top:calc(28px + env(safe-area-inset-top))"><button class="voltar" hidden onclick="irPainel()">‹</button><h1 style="margin:0;font-size:26px;line-height:1.2">Todas as funções</h1><span id="setorTxt" hidden></span></div>
+  <div class="n-topo baixo" style="padding-top:calc(28px + env(safe-area-inset-top))"><button class="voltar" hidden onclick="volta()">‹</button><h1 style="margin:0;font-size:26px;line-height:1.2">Todas as funções</h1><span id="setorTxt" hidden></span></div>
   <div class="n-main" style="padding-top:16px;gap:18px">
     <div id="nMaisLista" style="display:flex;flex-direction:column;gap:18px"></div>
     <!-- botões do app antigo: escondidos, só dizem o que cada acesso pode ver -->

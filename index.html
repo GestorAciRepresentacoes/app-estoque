@@ -243,7 +243,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 <!-- SCANNER -->
 <section id="tScan" class="tela">
   <div class="topo dark">
-    <button class="voltar" onclick="modo==='show' ? abrirShow() : modo==='bal' ? (pararCamera(), abrirBalanco(BAL.id)) : modo==='conf' ? (pararCamera(), mostrarConfNota()) : (modo==='lista' ? (pararCamera(), tela('tListaItem')) : irPainel())">‹</button>
+    <button class="voltar" onclick="modo==='show' ? abrirShow() : modo==='bal' ? (pararCamera(), abrirBalanco(BAL.id)) : modo==='conf' ? (pararCamera(), mostrarConfNota()) : (modo==='lista' ? (pararCamera(), tela('tListaItem')) : volta())">‹</button>
     <h1 id="scanTitulo">Consultar estoque</h1>
   </div>
   <div id="leitor"></div>
@@ -268,7 +268,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 <!-- PRODUTO -->
 <section id="tProduto" class="tela">
   <div class="topo">
-    <button class="voltar" style="color:#1D4ED8" onclick="abrirScan(modo)">‹</button>
+    <button class="voltar" style="color:#1D4ED8" onclick="volta('tScan', function(){ abrirScan(modo); })">‹</button>
     <h1>Produto</h1>
     <span class="muted" id="horaCons"></span>
   </div>
@@ -310,7 +310,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 
 <section id="tAdmin" class="tela">
   <div class="topo">
-    <button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button>
+    <button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button>
     <h1>Acessos e celulares</h1>
   </div>
   <div class="conteudo" id="adminConteudo"></div>
@@ -318,7 +318,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 
 <section id="tRel" class="tela">
   <div class="topo">
-    <button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button>
+    <button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button>
     <h1>Relatórios</h1>
   </div>
   <div class="conteudo" id="relLista"></div>
@@ -326,7 +326,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 
 <section id="tRelQ" class="tela">
   <div class="topo">
-    <button class="voltar" style="color:#1D4ED8" onclick="abrirQuebras()">‹</button>
+    <button class="voltar" style="color:#1D4ED8" onclick="volta('tQuebras', function(){ abrirQuebras(); })">‹</button>
     <h1 id="relTit">Fornecedor</h1>
   </div>
   <div class="conteudo" id="relItens"></div>
@@ -334,7 +334,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 
 
 <section id="tConf" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Conferência de nota</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Conferência de nota</h1></div>
   <div class="conteudo" id="confLista"></div>
 </section>
 <section id="tConfN" class="tela">
@@ -342,60 +342,60 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="conteudo" id="confItens"></div>
 </section>
 <section id="tLista" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Lista escolar</h1><a class="muted" href="lista/" target="_blank" rel="noopener">Ver página ›</a></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Lista escolar</h1><a class="muted" href="lista/" target="_blank" rel="noopener">Ver página ›</a></div>
   <div class="conteudo" id="leCont"></div>
 </section>
 <section id="tListaItem" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirLista(true)">‹</button><h1 id="leTit">Item</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta('tLista', function(){ abrirLista(true); })">‹</button><h1 id="leTit">Item</h1></div>
   <div class="conteudo" id="leItem"></div>
 </section>
 <section id="tListaEnv" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirLista(true)">‹</button><h1>Listas enviadas</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta('tLista', function(){ abrirLista(true); })">‹</button><h1>Listas enviadas</h1></div>
   <div class="conteudo" id="leEnv"></div>
 </section>
 <section id="tTransfAut" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Transferências pendentes</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Transferências pendentes</h1></div>
   <div class="conteudo" id="taCont"></div>
 </section>
 <section id="tVendas" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Vendas do dia</h1><span class="muted" id="vendHora"></span></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Vendas do dia</h1><span class="muted" id="vendHora"></span></div>
   <div id="vendAbas" class="opcoes" style="display:none;padding:10px 16px 0;margin:0"><button id="abaVend" class="sel" onclick="abrirVendasDia()">Vendas</button><button id="abaComp" onclick="abrirComparativo()">Ano passado</button><button id="abaFech" onclick="abrirFechamento()">Fechamento de caixa</button></div>
   <div class="conteudo" id="vendCont"></div>
 </section>
 <section id="tMetas" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Metas da equipe</h1><span class="muted" id="mtHora"></span></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Metas da equipe</h1><span class="muted" id="mtHora"></span></div>
   <div class="conteudo" id="mtCont"></div>
 </section>
 <section id="tMetaP" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirMetas(MT.per,MT.ref)">‹</button><h1>Meta da vendedora</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta('tMetas', function(){ abrirMetas(MT.per,MT.ref); })">‹</button><h1>Meta da vendedora</h1></div>
   <div class="conteudo" id="mpCont"></div>
 </section>
 <section id="tMetaD" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirMetas(MT.per,MT.ref)">‹</button><h1>Definir metas</h1><span class="muted">Top Mix 02</span></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta('tMetas', function(){ abrirMetas(MT.per,MT.ref); })">‹</button><h1>Definir metas</h1><span class="muted">Top Mix 02</span></div>
   <div class="conteudo" id="mdCont"></div>
 </section>
 <section id="tSemV" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Produtos sem venda</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Produtos sem venda</h1></div>
   <div class="conteudo" id="semvCont"></div>
 </section>
 
 <section id="tRh" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Repor hoje</h1><button class="btn sec" style="width:auto;height:40px;padding:0 14px;font-size:14px" onclick="abrirRh(true)">Atualizar</button></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Repor hoje</h1><button class="btn sec" style="width:auto;height:40px;padding:0 14px;font-size:14px" onclick="abrirRh(true)">Atualizar</button></div>
   <div class="conteudo" id="rhCont" style="padding-bottom:110px"></div>
   <div id="rhBarra" style="display:none;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E5E7EB;padding:12px 16px;z-index:20;max-width:600px;margin:0 auto"></div>
 </section>
 <section id="tCr" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="CR.abre ? (CR.abre = 0, crRender()) : irPainel()">‹</button><h1>Contagem rápida</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="CR.abre ? (CR.abre = 0, crRender()) : volta()">‹</button><h1>Contagem rápida</h1></div>
   <div class="conteudo" id="crCont"></div>
   <input type="file" id="crFi" accept="image/*" capture="environment" style="display:none" onchange="crFotoEscolhida(this)">
 </section>
 
 <section id="tCp" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="CP.abre ? (CP.abre = '', cpRender()) : irPainel()">‹</button><h1 id="cpTit">Compras</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="CP.abre ? (CP.abre = '', cpRender()) : volta()">‹</button><h1 id="cpTit">Compras</h1></div>
   <div class="conteudo" id="cpCont"></div>
 </section>
 <section id="tGrupos" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Grupos de produtos</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Grupos de produtos</h1></div>
   <div class="conteudo" id="fmCont"></div>
 </section>
 <section id="tGrupo" class="tela">
@@ -403,7 +403,7 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="conteudo" id="fgCont"></div>
 </section>
 <section id="tShow" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Modo showroom</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Modo showroom</h1></div>
   <div class="conteudo" id="shCont"></div>
 </section>
 <section id="tCpF" class="tela">
@@ -411,32 +411,32 @@ label{font-size:13px;font-weight:600;color:#374151}
   <div class="conteudo" id="cpForm"></div>
 </section>
 <section id="tPres" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Presença</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Presença</h1></div>
   <div class="conteudo" id="presCont"></div>
 </section>
 
 <section id="tPt" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Pontos da equipe</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Pontos da equipe</h1></div>
   <div class="conteudo" id="ptCont"></div>
 </section>
 
 <section id="tVit" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="if (VIT.nota) { VIT.nota = ''; vitRender(); } else irPainel()">‹</button><h1>Chegou no Galpão</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="if (VIT.nota) { VIT.nota = ''; vitRender(); } else volta()">‹</button><h1>Chegou no Galpão</h1></div>
   <div class="conteudo" id="vitConteudo" style="padding-bottom:110px"></div>
   <div id="vitBarra" style="display:none;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E5E7EB;padding:12px 16px;z-index:20;max-width:600px;margin:0 auto"></div>
 </section>
 <section id="tPed" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Pedidos das lojas</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Pedidos das lojas</h1></div>
   <div class="conteudo" id="pedConteudo"></div>
   <input type="file" id="pfFi" accept="image/*" capture="environment" style="display:none" onchange="pfEscolhida(this)">
 </section>
 <section id="tMP" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="if (MP.aberto) { MP.aberto = ''; mpRender(); } else abrirConferencia()">‹</button><h1>Meus pedidos</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="if (MP.aberto) { MP.aberto = ''; mpRender(); } else volta('tConf', function(){ abrirConferencia(); })">‹</button><h1>Meus pedidos</h1></div>
   <div class="conteudo" id="mpConteudo"></div>
   <input type="file" id="mpArquivo" accept="application/pdf,image/*,.doc,.docx,.xls,.xlsx,.txt" style="display:none">
 </section>
 <section id="tVP" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>Vendas por produto</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta('tRel', function(){ abrirRelatorios(); })">‹</button><h1>Vendas por produto</h1></div>
   <div class="conteudo">
     <div class="card" style="display:flex;gap:8px;align-items:center"><input type="date" id="vpDia" class="campo" style="margin:0;flex:1" onchange="carregarVP()"><button class="btn" style="width:auto;margin:0;padding:0 16px" onclick="carregarVP()">Ver</button></div>
     <div class="opcoes" id="vpLoja"><button data-l="" class="sel">As duas</button><button data-l="top1">Top Mix 1</button><button data-l="top2">Top Mix 02</button></div>
@@ -446,16 +446,16 @@ label{font-size:13px;font-weight:600;color:#374151}
   </div>
 </section>
 <section id="tRepo" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>Reposição por fornecedor</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta('tRel', function(){ abrirRelatorios(); })">‹</button><h1>Reposição por fornecedor</h1></div>
   <div class="conteudo" id="repoLista"></div>
 </section>
 <section id="tRepoF" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRepo()">‹</button><h1 id="repoTit">Fornecedor</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta('tRepo', function(){ abrirRepo(); })">‹</button><h1 id="repoTit">Fornecedor</h1></div>
   <div class="conteudo" id="repoItens"></div>
 </section>
 
 <section id="tQuebras" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirRelatorios()">‹</button><h1>📁 Quebras</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta('tRel', function(){ abrirRelatorios(); })">‹</button><h1>📁 Quebras</h1></div>
   <div class="conteudo" id="qbLista"></div>
 </section>
 
@@ -474,11 +474,11 @@ label{font-size:13px;font-weight:600;color:#374151}
   </div>
 </section>
 <section id="tBal" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="irPainel()">‹</button><h1>Balanço</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta()">‹</button><h1>Balanço</h1></div>
   <div class="conteudo" id="balLista"></div>
 </section>
 <section id="tBalI" class="tela">
-  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="abrirBalancos()">‹</button><h1 id="balTit">Balanço</h1></div>
+  <div class="topo"><button class="voltar" style="color:#1D4ED8" onclick="volta('tBal', function(){ abrirBalancos(); })">‹</button><h1 id="balTit">Balanço</h1></div>
   <div class="conteudo" id="balItens"></div>
 </section>
 <div class="carregando" id="carregando"><div>Consultando…</div></div>
@@ -493,7 +493,27 @@ function guardar(k,v){ try { v===null ? localStorage.removeItem(k) : localStorag
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function fmt(n){ return Number(n).toLocaleString('pt-BR',{maximumFractionDigits:2}); }
 function brl(n){ return Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
-function tela(id){ document.querySelectorAll('.tela').forEach(function(t){t.classList.remove('on');}); document.getElementById(id).classList.add('on'); window.scrollTo(0,0); }
+// caminho percorrido: o "‹" e o Voltar do celular usam isto para ir à tela anterior, e não direto ao início
+var CAM = [], CAM_FORA = { tPin: 1, tBio: 1, tBloqueado: 1, tFeito: 1, tCpF: 1 };   // telas de passagem não entram no caminho
+function camMarca(id){
+  var at = document.querySelector('.tela.on'), ult = CAM[CAM.length - 1]; if (at && ult && ult.id === at.id) ult.y = window.scrollY;
+  if (CAM_FORA[id]) return; if (id === 'tPainel') CAM = [];
+  var k = id + (id === 'tProduto' || id === 'tScan' ? ':' + modo : ''), i = CAM.map(function(c){ return c.k; }).indexOf(k), e = i >= 0 ? CAM[i] : { k: k, id: id, y: 0 };
+  CAM = (i >= 0 ? CAM.slice(0, i) : CAM).concat([e]); e.modo = modo; if (id === 'tProduto') e.p = produto;
+}
+// pai/abrePai: tela de detalhe, que recarrega a lista de onde veio; se veio de outro lugar, volta para esse lugar
+function volta(pai, abrePai){
+  var at = document.querySelector('.tela.on'), n = CAM.length, ant = n && at && CAM[n - 1].id === at.id ? CAM[n - 2] : CAM[n - 1];
+  if (pai && (!ant || ant.id === pai)) { abrePai(); return; }
+  if (!ant || ant.id === 'tPainel') { irPainel(); return; }
+  pararCamera(); CAM = CAM.slice(0, CAM.indexOf(ant) + 1); var y = ant.y;
+  if (ant.id === 'tScan') { abrirScan(ant.modo); return; }
+  if (ant.id === 'tShow') { abrirShow(); return; }
+  if (ant.id === 'tCp') { abrirCp(); return; }
+  if (ant.id === 'tProduto') { modo = ant.modo; produto = ant.p; mostrarProduto(); } else tela(ant.id);
+  window.scrollTo(0, y);
+}
+function tela(id){ camMarca(id); document.querySelectorAll('.tela').forEach(function(t){t.classList.remove('on');}); document.getElementById(id).classList.add('on'); window.scrollTo(0,0); }
 // botão Voltar do celular: volta uma tela dentro do app (usa o "‹" da tela aberta); no Painel, sai do app
 (function(){
   try {
@@ -504,6 +524,7 @@ function tela(id){ document.querySelectorAll('.tela').forEach(function(t){t.clas
       var t = document.querySelector('.tela.on'), v = t && t.querySelector('.voltar');
       if (document.getElementById('carregando').classList.contains('on')) { history.pushState({ app: 1 }, ''); return; }
       if (v && t.id !== 'tPainel') { history.pushState({ app: 1 }, ''); v.click(); return; }
+      if (t && t.id === 'tFeito') { history.pushState({ app: 1 }, ''); irPainel(); return; }   // acabou de lançar: volta ao início, não ao formulário
       history.back();   // Painel ou tela de entrada: deixa o app fechar
     });
   } catch (e) {}
@@ -653,7 +674,7 @@ function abrirCalc(custo, pv, nome){
   document.getElementById('cRap').innerHTML = [80, 100, 120, 150].map(function(m){ return '<button style="height:44px" onclick="document.getElementById(\'cMk\').value=\'' + m + '\';calcFaz(\'mk\')">' + m + '%</button>'; }).join('');
   tela('tCalc'); calcFaz();
 }
-function calcSair(){ if (CALC.volta) tela(CALC.volta); else irPainel(); }
+function calcSair(){ volta(); }
 function calcPreco(v){ document.getElementById('cPv').value = calcTxt(v, 2); calcFaz('pv'); }
 function calcFaz(q){
   if (q) CALC.fixo = q;
@@ -1284,7 +1305,7 @@ function confLido(cb){
 }
 function sairConfNota(){
   confGuardar();   // a contagem fica salva neste celular; ao abrir a nota de novo, continua de onde parou
-  abrirConferencia();
+  volta('tConf', function(){ abrirConferencia(); });
 }
 function salvarConf(){
   var todos = confItens.concat(confExtras);
