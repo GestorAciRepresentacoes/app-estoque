@@ -638,7 +638,7 @@ var pinDig = '';
 })();
 function pintarPin(){ document.querySelectorAll('#dots span').forEach(function(s,i){ s.classList.toggle('f', i<pinDig.length); }); }
 function tentarPin(p){
-  srv('entrar', p).then(function(u){ load(false); PIN=p; USER=u; guardar('pin',p); if (!usaNovo(u)) { guardar('visualNovo', null); location.replace('../'); return; }  document.getElementById('pinErro').textContent=''; irPainel(); })
+  srv('entrar', p).then(function(u){ load(false); PIN=p; USER=u; guardar('pin',p); if (!usaNovo(u)) { guardar('visualNovo', null); location.replace('../'); return; } if (!u.dono) u.metas = false;  document.getElementById('pinErro').textContent=''; irPainel(); })
   .catch(function(m){
     load(false);
     if (m === 'AGUARDANDO') { guardar('pin', p); return; }
@@ -2797,7 +2797,7 @@ function desenharAcessos(){
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('../sw.js').catch(function(){}); }
 
 // visual 2.0 (pasta novo/, gerada por tools/novo.py): quem já usa. Para liberar mais gente, acrescentar o nome aqui
-function usaNovo(u){ return !!u && (u.dono || ['Galpão'].indexOf(u.nome) >= 0); }
+function usaNovo(u){ return !!u; }   // desde 01/01/2027, todos (quem tocou em "Voltar ao visual antigo" continua no antigo)
 function irNovo(){ guardar('visual', null); guardar('visualNovo', '1'); location.replace('novo/'); }
 (function(){
   var p = guardado('pin');
@@ -3087,12 +3087,13 @@ var nNav = document.createElement('nav'); nNav.className = 'n-nav'; nNav.setAttr
 function nGal(){ return !!USER && USER.nome === 'Galpão'; }   // Galpão (Daniel): o app dele é, na prática, só transferência
 function nNavMonta(){
   nNav.innerHTML = (nGal() ? [['tPainel','Início','casa','irPainel()'],['tPed','Pedidos','lista','abrirPedidos()'],['','Transferir','cam',"abrirScan('transferir')"],['x','Consultar','lupa',"abrirScan('consultar')"],['tMais','Mais','mais','nMais()']]
+    : perfilLoja() ? [['tPainel','Início','casa','irPainel()'],['x','Galpão','caixa','abrirVitrine()'],['','Escanear','cam',"abrirScan('consultar')"],['x','Quebra','taca',"abrirScan('quebra')"],['tMais','Mais','mais','nMais()']]
     : [['tPainel','Início','casa','irPainel()'],['tVendas','Vendas','graf','abrirVendasDia()'],['','Escanear','cam',"abrirScan('consultar')"],['tPendN','Pendências','lista',"nPendencias('Tudo')"],['tMais','Mais','mais','nMais()']])
     .map(function(b){ return '<button data-t="'+b[0]+'" class="'+(b[0]?'':'n-cam')+'" onclick="'+b[3]+'">'+(b[0]?nIc(NI[b[2]],'',24):'<span>'+nIc(NI[b[2]],'',28)+'</span>')+b[1]+'</button>'; }).join('');
 }
 document.body.appendChild(nNav);
 var telaBase = tela;
-tela = function(id){ telaBase(id); nNav.classList.toggle('on', !!USER && !(id === 'tPed' && !nGal()) && (nGal() ? ['tPainel','tPed','tMais'] : ['tPainel','tVendas','tPendN','tMais']).indexOf(id) >= 0); nNav.querySelectorAll('button').forEach(function(b){ var on = b.dataset.t === id; b.classList.toggle('sel', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); };
+tela = function(id){ telaBase(id); nNav.classList.toggle('on', !!USER && !(id === 'tPed' && !nGal()) && (nGal() ? ['tPainel','tPed','tMais'] : perfilLoja() ? ['tPainel','tMais'] : ['tPainel','tVendas','tPendN','tMais']).indexOf(id) >= 0); nNav.querySelectorAll('button').forEach(function(b){ var on = b.dataset.t === id; b.classList.toggle('sel', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); };
 Object.assign(NI, { taca:'M7 3h10l-1 8a4 4 0 0 1-8 0L7 3ZM12 15v5M8 21h8M12 3l-1.500 3.500L13 8l-1 3', nota:'M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 .1 0M6 10v4M18 10v4', estrela:'M12 3.500l2.600 5.300 5.900.8-4.300 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.500 9.600l5.900-.8z', relogio:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2', cadeado:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3' });
 // [grupo, [nome, ícone, cor, função, botão antigo que diz se este acesso vê (ou uma função), aviso]]
 var N_MENU = [
@@ -3137,7 +3138,7 @@ function nPega(k, min, forca, args){
 function nCarrega(f){
   if (N.quem !== USER.nome) { N = { d: {}, t: {}, erro: {}, quem: USER.nome }; f = true; nDesenha(); }
   if (USER.admin) nPega('vendas', 5, f, ['vendasDia', PIN]);
-  if (vitPodeSeparar()) nPega('ped', 1, f, ['vitrinePedidos', PIN]);
+  if (vitPodeSeparar() || perfilLoja()) nPega('ped', 1, f, ['vitrinePedidos', PIN]);
   if (USER.dono || USER.libera) nPega('blq', 1, f, ['bloqueios', PIN]);
   if (!perfilLoja() && USER.so !== 'consulta') nPega('pend', 1, f, ['transfResumo', PIN]);
   if (USER.admin) nPega('lista', 3, f, ['listaEnviadas', PIN]);
@@ -3164,7 +3165,7 @@ function nItens(){
     l.push({ g: 'Estoque', tag: 'Pedido da loja', q: x.quando, t: nPl(n, 'produto para separar', 'produtos para separar'), x: pedNomeLoja(x.loja) + ', ' + x.quem.join(', ') + ', ' + (N_ORIG[x.origem] || 'pelo app') + '.' + (x.marc ? ' ' + x.marc + ' de ' + n + ' já marcados.' : ''), b: [['Separar', abrirPedidos]] }); });
   if (d.pend) { var tot = d.pend.lojas.reduce(function(s, x){ return s + x.itens.length; }, 0), a = d.pend.aut, feita = a && a.pendentes && a.pendentes >= tot;
     d.pend.lojas.forEach(function(x){ if (!x.itens.length) return; var nm = x.itens.slice(0, 2).map(function(i){ return i.nome || i.codigo; }).join(', '), mais = x.itens.length - 2;
-      l.push({ g: 'Estoque', tag: 'Transferência', q: feita ? 'autorizada ' + a.quando : '', t: nPl(x.itens.length, 'produto', 'produtos') + ' para a ' + x.nome, x: feita ? 'Já autorizada. Para lançar no Microvix, diga ao Claude: pode transferir.' : nm + (mais > 0 ? ' e mais ' + mais : '') + '.', b: [[feita || !USER.dono ? 'Ver os itens' : 'Ver e autorizar', abrirTransfAut]] }); }); }
+      l.push({ g: 'Estoque', tag: 'Transferência', q: feita ? 'autorizada ' + a.quando : '', t: nPl(x.itens.length, 'produto', 'produtos') + ' para a ' + x.nome, x: feita ? (USER.dono ? 'Já autorizada. Para lançar no Microvix, diga ao Claude: pode transferir.' : 'Já autorizada, esperando o lançamento no Microvix.') : nm + (mais > 0 ? ' e mais ' + mais : '') + '.', b: [[feita || !USER.dono ? 'Ver os itens' : 'Ver e autorizar', abrirTransfAut]] }); }); }
   if (d.caixa) d.caixa.lojas.forEach(function(x){
     var vai = function(){ abrirFechamento(nOntem()); };
     x.caixas.forEach(function(c){ if (c.sit !== 'dif' || c.conferido) return; l.push({ g: 'Caixa', tag: 'Fechamento', q: 'ontem', t: 'Caixa de ' + c.quem + ' com diferença', x: x.nome + ': ' + (c.totDif < 0 ? 'faltam ' : c.totDif > 0 ? 'sobram ' : 'formas de pagamento trocadas') + (c.totDif ? brl(Math.abs(c.totDif)) : '') + '.', b: [['Conferir', vai]] }); });
@@ -3188,7 +3189,7 @@ function nResumo(l){
 function nPendDesenha(l){
   var f = N.fil || 'Tudo', v = l.filter(function(i){ return f === 'Tudo' || i.g === f; }); N.ac = [];
   document.getElementById('nPendTxt').textContent = l.length ? nPl(l.length, 'coisa espera você', 'coisas esperam você') + (nFaltaPend() ? ', ainda conferindo…' : '') : nPendTexto(l);
-  document.getElementById('nPendFil').innerHTML = ['Tudo','Listas','Estoque','Caixa','Acessos'].map(function(x){ return '<button aria-pressed="'+(x===f)+'" class="'+(x===f?'sel':'')+'" onclick="N.fil=\''+x+'\';nDesenha()">'+x+'</button>'; }).join('');
+  document.getElementById('nPendFil').innerHTML = ['Tudo','Listas','Estoque','Caixa','Acessos'].filter(function(x){ return x === 'Caixa' ? podeFech() : x === 'Acessos' ? USER.dono || USER.libera : true; }).map(function(x){ return '<button aria-pressed="'+(x===f)+'" class="'+(x===f?'sel':'')+'" onclick="N.fil=\''+x+'\';nDesenha()">'+x+'</button>'; }).join('');
   document.getElementById('nPend').innerHTML = v.slice(0, 30).map(function(i){ var c = N_COR[i.g];
     return '<article class="n-pc"><div class="n-lin"><span class="n-tag" style="background:'+c[0]+';color:'+c[1]+'">'+esc(i.tag)+'</span><span style="font-size:14px;color:#5A6278">'+esc(i.q || '')+'</span></div><div><h2>'+esc(i.t)+'</h2><p>'+esc(i.x)+'</p></div><div style="display:flex;gap:10px">' +
       i.b.map(function(b, k){ N.ac.push(b[1]); return '<button class="'+(k?'dois':'')+'" onclick="N.ac['+(N.ac.length-1)+']()">'+esc(b[0])+'</button>'; }).join('') + '</div></article>'; }).join('') +
@@ -3226,6 +3227,7 @@ function nEquipe(){
 function nDesenha(){
   if (!USER) return;
   if (nGal()) { nGalpao(); return; }
+  if (perfilLoja()) { nLoja(); return; }
   var l = nItens(), x = nPendTexto(l), h = nVendas(), vis = function(id){ var e = document.getElementById(id); return e && e.style.display !== 'none'; };
   h += '<div class="n-sec" style="gap:4px"><div class="n-lin" style="min-height:44px"><h2>Esperando você</h2><button class="n-link" onclick="nPendencias(\'Tudo\')">Ver todas</button></div>' + (l.length ? nResumo(l) : '<div class="n-cx n-esp">'+esc(x)+'</div>') + '</div>';
   h += nEquipe();
@@ -3253,6 +3255,19 @@ function nGalpao(){
   h += '<div class="n-sec"><h2>Já na planilha</h2>' + (ls.length ? '<button class="n-cx" style="gap:10px" onclick="abrirTransfAut()">' + ls.map(function(x){ return '<span class="n-lin"><span style="font-size:16px;font-weight:500">'+esc(x.nome)+'</span><b style="font-size:17px">'+nPl(x.itens.length, 'produto', 'produtos')+'</b></span>'; }).join('') + '<span class="n-esp" style="font-size:14px">Esperando a transferência no Microvix</span></button>'
     : '<div class="n-cx n-esp">'+(d.pend ? 'Nada esperando transferência.' : N.erro.pend ? 'Não consegui ler a planilha. Toque em atualizar.' : 'Conferindo…')+'</div>') + '</div>';
   h += '<button class="n-am" onclick="abrirVitrine()">'+nIc(NI.caixa,'',34)+'<span style="flex:1"><b>Chegou no Galpão</b>Notas dos últimos 7 dias</span><i>Ver</i></button>';
+  document.getElementById('nInicio').innerHTML = h;
+}
+// início das lojas: consultar e reservar, o que a loja já pediu ao Galpão e os atalhos que o acesso permite
+function nLoja(){
+  var d = N.d, lj = vitLojaFixa(), vis = function(id){ return document.getElementById(id).style.display !== 'none'; };
+  var h = '<button class="n-cx sombra n-tr" onclick="abrirScan(\'consultar\')">'+nIc(NI.cam,'#12204A',44)+'<span><b>Consultar</b>Veja preço e estoque e reserve do Galpão</span></button>';
+  var a = [['tileQuebra','taca','#C4321F','Quebra',"abrirScan('quebra')"],['tileLista','doc','#1F56C4','Lista escolar','abrirLista()'],['tileRh','troca','#1E7B3E','Repor hoje','abrirRh()'],['tileCr','lista','#1E7B3E','Contagem','abrirCr()']].filter(function(b){ return vis(b[0]); });
+  if (a.length) h += '<div class="n-sec"><h2>Fazer agora</h2><div class="n-4" style="grid-template-columns:repeat('+a.length+',minmax(0,1fr))">' + a.map(function(b){ return '<button onclick="'+b[4]+'">'+nIc(NI[b[1]],b[2])+b[3]+'</button>'; }).join('') + '</div></div>';
+  if (vis('tileVit')) h += '<button class="n-am" onclick="abrirVitrine()">'+nIc(NI.caixa,'',34)+'<span style="flex:1"><b>Chegou no Galpão</b>Veja as novidades e peça para a loja</span><i>Ver</i></button>';
+  var p = (d.ped || []).filter(function(x){ return x.loja === lj; }), max = N.tudo ? 200 : 5;
+  h += '<div class="n-sec"><h2>Pedidos ao Galpão</h2>' + (p.length ? '<div class="n-lista">' + p.slice(0, max).map(function(x){ var ok = String(x.marca || '').indexOf('OK') === 0, c = !x.marca ? ['#FFEFC4','#6E4E00','Esperando o Galpão'] : ok ? ['#DDF3E3','#14532B','Separado'] : ['#FFE4DF','#A82A18','Esgotou no Galpão'];
+    return '<div class="n-it"><b style="background:'+c[0]+';color:'+c[1]+'">'+fmt(x.q)+'</b><span>'+esc(x.nome)+'<small>'+c[2]+', '+esc(x.quem)+', '+esc(x.quando)+'</small></span></div>'; }).join('') + (p.length > max ? '<button class="n-it" style="justify-content:center;color:#1F56C4;font-size:15px;font-weight:500;min-height:52px" onclick="N.tudo=1;nDesenha()">Ver os '+p.length+' produtos</button>' : '') + '</div>'
+    : '<div class="n-cx n-esp">'+(d.ped ? 'Nenhum pedido esperando.' : N.erro.ped ? 'Não consegui ver os pedidos. Toque em atualizar.' : 'Conferindo…')+'</div>') + '</div>';
   document.getElementById('nInicio').innerHTML = h;
 }
 function nPendencias(f){ if (f) N.fil = f; tela('tPendN'); nDesenha(); nCarrega(false); }

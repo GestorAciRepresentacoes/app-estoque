@@ -22,7 +22,7 @@ r('<img src="icon-192.png"', '<img src="../icon-192.png"'); r('href="lista/"', '
 # quem ainda não usa o visual novo (usaNovo, no index.html) volta para o antigo
 r("if (usaNovo(u) && guardado('visual') !== 'antigo') { irNovo(); return; }", ''); r("  if (guardado('visualNovo')) { location.replace('novo/'); return; }\n", '')
 r("  document.getElementById('btNovo').style.display = usaNovo(USER) ? '' : 'none';\n", '')
-r("PIN=p; USER=u; guardar('pin',p);", "PIN=p; USER=u; guardar('pin',p); if (!usaNovo(u)) { guardar('visualNovo', null); location.replace('../'); return; }")
+r("PIN=p; USER=u; guardar('pin',p);", "PIN=p; USER=u; guardar('pin',p); if (!usaNovo(u)) { guardar('visualNovo', null); location.replace('../'); return; } if (!u.dono) u.metas = false;")   # metas: por enquanto só o dono vê no visual novo (pedido do Kaique, 01/01/2027)
 # cores
 for a, b in {'1D4ED8':'1F56C4','111827':'14192B','0B0F14':'12204A','1F2937':'24356B','374151':'3A4358','4B5563':'5A6278','6B7280':'5A6278','F3F4F6':'F1F3F9','E5E7EB':'E0E4EF','D1D5DB':'C9D0E2','F9FAFB':'F4F6FB','EFF6FF':'E9EDF8','16A34A':'1E7B3E','15803D':'1B6B37'}.items():
     s = re.sub('#' + a, '#' + b, s, flags=re.I)

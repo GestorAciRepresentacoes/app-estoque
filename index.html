@@ -2666,7 +2666,7 @@ function desenharAcessos(){
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function(){}); }
 
 // visual 2.0 (pasta novo/, gerada por tools/novo.py): quem já usa. Para liberar mais gente, acrescentar o nome aqui
-function usaNovo(u){ return !!u && (u.dono || ['Galpão'].indexOf(u.nome) >= 0); }
+function usaNovo(u){ return !!u; }   // desde 01/01/2027, todos (quem tocou em "Voltar ao visual antigo" continua no antigo)
 function irNovo(){ guardar('visual', null); guardar('visualNovo', '1'); location.replace('novo/'); }
 (function(){
   if (guardado('visualNovo')) { location.replace('novo/'); return; }
