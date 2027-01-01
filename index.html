@@ -2208,35 +2208,53 @@ function mpDetalhe(){
     return '<div style="padding:10px 14px;border-bottom:1px solid #F3F4F6"><div style="display:flex;justify-content:space-between;gap:8px"><span>'+esc(i.nome || i.ref)+'</span><b style="color:'+cor+';white-space:nowrap">'+fmt(i.veio)+'/'+fmt(i.q)+'</b></div>' +
       '<div class="muted" style="font-size:12px">'+esc([i.ref, i.cb].filter(Boolean).join(' · '))+(i.cod ? '' : ' · <span style="color:#B45309">sem cadastro no Microvix</span>')+(i.nfs.length ? ' · NF '+esc(i.nfs.join(', ')) : '')+'</div>'+(mpPrecoDif(i) ? '<div style="font-size:13px;color:#6D28D9;margin-top:2px">⚠️ Pedido '+brl(i.pPed)+' · Nota '+brl(i.pNf)+' ('+(i.pNf > i.pPed ? '+' : '')+(100 * (i.pNf - i.pPed) / i.pPed).toFixed(1).replace('.', ',')+'%)</div>' : '')+'</div>'; }).join('') : '<div class="muted" style="padding:14px">Nenhum item aqui.</div>') + '</div>';
   if (c.falta + c.parc) h += '<button class="btn" style="height:52px;margin-top:12px;background:#16A34A" onclick="mpCopiarFalta()">📋 Copiar lista do que falta</button><div id="mpCop"></div>';
-  h += '<button class="btn sec" style="height:52px;margin-top:10px" onclick="mpRelatorio()">📄 Gerar relatório (PDF)</button>';
+  h += '<button class="btn sec" style="height:52px;margin-top:10px" onclick="mpRelatorio()">📄 Comparativo pedido × nota (PDF)</button>';
   el.innerHTML = h;
   document.querySelectorAll('#mpConteudo [data-f]').forEach(function(b){ b.onclick = function(){ MP.filtro = b.dataset.f; mpDetalhe(); }; });
 }
+// comparativo pedido x nota x sistema (servidor: compraRelatorio)
+var MP_MK = 90;   // markup mínimo; abaixo disso entra no aviso
 function mpRelatorio(){
   var p = (MP.lista || []).filter(function(x){ return x.id === MP.aberto; })[0]; if (!p) return;
   var w = window.open('', '_blank'); if (!w) { alert('Libere as janelas (pop-up) para gerar o relatório.'); return; }
-  w.document.write('<p style="font-family:sans-serif">Montando o relatório…</p>');
-  var cods = p.itens.map(function(i){ return i.cod; }).filter(Boolean);
-  var monta = function(fotos){
-    var c = mpConta(p), dif = 0;
-    var linha = function(i, extra){ var f = fotos[i.cod];
-      return '<tr><td style="width:64px">'+(f ? '<img src="data:image/jpeg;base64,'+f+'" style="width:56px;height:56px;object-fit:contain">' : '')+'</td><td><b>'+esc(i.nome || i.ref)+'</b><br><small>'+esc([i.ref, i.cb].filter(Boolean).join(' · '))+'</small></td><td style="text-align:right;white-space:nowrap">'+extra+'</td></tr>'; };
-    var sec = function(tit, cor, lista, fn){ if (!lista.length) return ''; return '<h2 style="color:'+cor+'">'+tit+' ('+lista.length+')</h2><table>'+lista.map(fn).join('')+'</table>'; };
-    var falta = p.itens.filter(function(i){ return !i.veio; }), parc = p.itens.filter(function(i){ return i.veio > 0 && i.veio < i.q; }), ok = p.itens.filter(function(i){ return i.veio >= i.q; }), pr = p.itens.filter(mpPrecoDif);
-    pr.forEach(function(i){ dif += (i.pNf - i.pPed) * (i.veio || i.q); });
-    var h = '<html><head><meta charset="utf-8"><title>'+esc(p.forn)+' - chegou x não veio</title><style>body{font-family:Arial,sans-serif;margin:24px;color:#111}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #e5e7eb;padding:6px;vertical-align:middle;font-size:13px}h1{margin:0 0 4px}h2{margin:22px 0 6px;font-size:17px}.res{display:flex;gap:10px;margin:14px 0}.res div{flex:1;border:1px solid #e5e7eb;border-radius:8px;padding:8px;text-align:center}</style></head><body>' +
-      '<h1>'+esc(p.forn)+' — chegou x não veio</h1><div>'+esc(p.lojaNome)+(p.num ? ' · Pedido '+esc(p.num) : '')+' · '+esc(p.data)+'</div>' +
-      '<div class="res"><div><b>'+c.ok+'</b><br>Chegou</div><div><b>'+c.parc+'</b><br>Veio a menos</div><div><b>'+c.falta+'</b><br>Não veio</div><div><b>'+c.preco+'</b><br>Preço divergente</div></div>' +
-      sec('Não veio', '#B91C1C', falta, function(i){ return linha(i, 'Pedido '+fmt(i.q)); }) +
-      sec('Veio a menos', '#B45309', parc, function(i){ return linha(i, 'Veio '+fmt(i.veio)+' de '+fmt(i.q)+'<br><b>Faltam '+fmt(i.q - i.veio)+'</b>'); }) +
-      sec('Preço divergente', '#6D28D9', pr, function(i){ return linha(i, 'Pedido '+brl(i.pPed)+'<br>Nota '+brl(i.pNf)); }) +
-      (pr.length ? '<p><b>Diferença total de preço: '+brl(dif)+'</b></p>' : '') +
-      sec('Chegou', '#15803D', ok, function(i){ return linha(i, fmt(i.veio)+' un'+(i.nfs.length ? '<br><small>NF '+esc(i.nfs[0])+'</small>' : '')); }) +
-      '<p style="color:#6b7280;font-size:11px;margin-top:20px">Gerado pelo app Top Mix em '+new Date().toLocaleString('pt-BR')+'. Preços sem IPI/ST.</p><script>setTimeout(function(){ print(); }, 600);<\/script></body></html>';
-    w.document.open(); w.document.write(h); w.document.close();
-  };
-  if (!cods.length) { monta({}); return; }
-  srv('vitrineFotos', PIN, cods.slice(0, 80)).then(function(m){ monta(m || {}); }).catch(function(){ monta({}); });
+  w.document.write('<meta name="viewport" content="width=device-width"><p style="font-family:sans-serif;padding:20px">Montando o comparativo… pode levar até 1 minuto.</p>');
+  srv('compraRelatorio', PIN, p.id).then(function(r){
+    var cods = r.itens.map(function(i){ return i.cod; }).filter(Boolean), fotos = {}, lotes = [];
+    for (var i = 0; i < cods.length && i < 120; i += 24) lotes.push(cods.slice(i, i + 24));
+    return Promise.all(lotes.map(function(l){ return srv('vitrineFotos', PIN, l).then(function(m){ Object.keys(m || {}).forEach(function(c){ fotos[c] = m[c]; }); }).catch(function(){}); })).then(function(){ w.document.open(); w.document.write(mpRelHtml(r, fotos)); w.document.close(); });
+  }).catch(function(m){ w.document.open(); w.document.write('<p style="font-family:sans-serif;padding:20px">Não consegui montar o relatório. ' + esc(m) + '</p>'); w.document.close(); });
+}
+function mpRelHtml(r, fotos){
+  var its = r.itens, soma = function(l, f){ return l.reduce(function(s, i){ return s + f(i); }, 0); }, pl = function(n, a, b){ return fmt(n) + ' ' + (n === 1 ? a : b); };
+  var pedV = soma(its, function(i){ return i.q * i.pPed; }), ped = soma(its, function(i){ return i.q; }), veio = soma(its, function(i){ return Math.min(i.veio, i.q); }), tudoV = soma(its, function(i){ return i.veio * i.pNf; }), igualV = soma(its, function(i){ return i.veio * i.pPed; });
+  var falta = its.filter(function(i){ return !i.veio; }), parc = its.filter(function(i){ return i.veio > 0 && i.veio < i.q; }), mais = its.filter(function(i){ return i.veio > i.q; }), faltaV = soma(falta.concat(parc), function(i){ return (i.q - i.veio) * i.pPed; });
+  its.concat(r.extras).forEach(function(i){
+    var f = i.fat || 1; i.cNf = (i.pNf ? i.pNf + i.ipi + i.st : 0) / f; i.cPed = i.pPed ? (i.pPed + (i.ipi || 0) + (i.st || 0)) / f : i.cNf;   // custo por unidade de venda
+    i.mk = i.pv && i.cNf ? Math.round((i.pv / i.cPed - 1) * 100) : null; i.un = i.mk !== null && (i.fat === 0 || i.mk < -40 || i.mk > 500);   // não deu para saber quantas unidades vêm na embalagem
+  });
+  var dif = its.filter(mpPrecoDif), menor = dif.length && dif.length >= its.filter(function(i){ return i.veio; }).length * 0.8 && igualV && tudoV / igualV < 0.7;
+  var baixo = its.filter(function(i){ return i.mk !== null && !i.un && i.mk < MP_MK; }), conf = its.filter(function(i){ return i.un; });
+  var nm = function(i){ return '<b>' + esc(i.nome || i.ref) + '</b>' + (i.ref ? ' (ref. ' + esc(i.ref) + ')' : ''); };
+  var cx = function(cls, t, corpo){ return '<div class="cx ' + cls + '"><h3>' + t + '</h3>' + corpo + '</div>'; }, ul = function(l, f){ return '<ul>' + l.map(function(i){ return '<li>' + f(i) + '</li>'; }).join('') + '</ul>'; };
+  var nfs = r.notas.map(function(n){ return n.nf; }).join(', '), h = '';
+  h += cx('', 'Resumo', '<p>Pedido de ' + esc(r.data) + ': <b>' + pl(its.length, 'item', 'itens') + ', ' + pl(ped, 'peça', 'peças') + ', ' + brl(pedV) + '</b> (sem impostos).</p>' +
+    (r.notas.length ? '<p>' + r.notas.map(function(n){ return 'NF ' + esc(n.nf) + ', emitida em ' + esc(n.data) + ': ' + pl(n.pecas, 'peça', 'peças') + ', ' + brl(n.total) + ' com IPI e ST.'; }).join('<br>') + '</p><p>Chegaram <b>' + fmt(veio) + ' de ' + fmt(ped) + ' peças</b> do pedido.' + (faltaV ? ' Falta receber ' + brl(faltaV) + ' (preço do pedido).' : ' Veio tudo.') + '</p>' : '<p><b>Nenhuma nota deste pedido entrou no Microvix ainda.</b></p>') +
+    (r.falhas ? '<p class="al">Parte do estoque e dos preços não carregou. Gere de novo em alguns minutos.</p>' : ''));
+  if (r.notas.length && falta.length + parc.length) h += cx('am', 'Faltou (' + (falta.length + parc.length) + ')', ul(falta.concat(parc), function(i){ return nm(i) + ': ' + (i.veio ? 'vieram ' + fmt(i.veio) + ' de ' + fmt(i.q) + ', faltam ' + fmt(i.q - i.veio) : fmt(i.q) + ' un.') + (i.pPed ? ', ' + brl((i.q - i.veio) * i.pPed) : '') + (i.cod ? '' : ' (sem cadastro no Microvix)'); }));
+  if (mais.length || r.extras.length) h += cx('ro', 'Veio a mais ou fora do pedido (' + (mais.length + r.extras.length) + ')', ul(mais.concat(r.extras), function(i){ return i.q && i.veio ? nm(i) + ': pediu ' + fmt(i.q) + ', vieram ' + fmt(i.veio) : nm(i) + ' (cód. ' + esc(i.cod) + '): ' + pl(i.q, 'peça', 'peças') + ' na NF ' + esc(i.nf) + ', não está neste pedido'; }));
+  if (menor) h += cx('ve', 'Preço da nota abaixo do pedido', '<p>Nos itens que chegaram, a nota soma <b>' + brl(tudoV) + '</b> e o pedido, <b>' + brl(igualV) + '</b> (sem impostos). Confira o motivo com o fornecedor e com o contador.</p>');
+  else if (dif.length) h += cx('ve', 'Preço diferente (' + dif.length + ')', ul(dif, function(i){ return nm(i) + ': pedido ' + brl(i.pPed) + ', nota ' + brl(i.pNf) + ' (' + (i.pNf > i.pPed ? '+' : '') + (100 * (i.pNf - i.pPed) / i.pPed).toFixed(1).replace('.', ',') + '%)'; }) + '<p>Diferença total: <b>' + brl(soma(dif, function(i){ return (i.pNf - i.pPed) * i.veio; })) + '</b></p>');
+  else if (veio) h += cx('ok', 'Preço', '<p>Todos os preços da nota batem com o pedido.</p>');
+  if (baixo.length) h += cx('ve', 'Markup abaixo de ' + MP_MK + '% (' + baixo.length + ')', ul(baixo, function(i){ return nm(i) + ': custo ' + brl(i.cPed) + ', venda ' + brl(i.pv) + ', markup ' + i.mk + '%'; }));
+  else if (veio && its.some(function(i){ return i.mk !== null; })) h += cx('ok', 'Markup', '<p>Nenhum item abaixo de ' + MP_MK + '%.</p>');
+  if (conf.length) h += cx('am', 'Conferir a unidade (' + conf.length + ')', '<p>Não deu para saber quantas unidades vêm na embalagem da nota, então o markup destes ficou de fora.</p>' + ul(conf, function(i){ return nm(i) + ': custo ' + brl(i.cPed) + ', venda ' + brl(i.pv); }));
+  var m = function(v){ return v ? brl(v) : '—'; }, e = function(v){ return v === null || v === undefined ? '—' : fmt(v); };
+  var lin = function(i){ var st = !i.veio ? ['Não veio', 'z'] : i.veio < i.q ? ['Veio ' + fmt(i.veio), 'a'] : i.veio > i.q ? ['Veio ' + fmt(i.veio), 'r'] : [fmt(i.veio), ''];
+    return '<tr class="' + (i.veio ? '' : 'nv') + '"><td class="f">' + (fotos[i.cod] ? '<img alt="" src="data:image/jpeg;base64,' + fotos[i.cod] + '">' : '') + '</td><td class="n"><b>' + esc(i.nome || i.ref) + '</b><small>' + [i.ref ? 'ref. ' + esc(i.ref) : '', i.cod ? 'cód. ' + esc(i.cod) : 'sem cadastro', i.fat > 1 ? 'vem com ' + fmt(i.fat) : ''].filter(Boolean).join(' · ') + '</small></td><td>' + fmt(i.q) + '</td><td><span class="' + st[1] + '">' + st[0] + '</span></td><td>' + m(i.pPed) + '</td><td class="' + (mpPrecoDif(i) ? 'dif' : '') + '">' + m(i.pNf) + '</td><td>' + m(i.cNf) + '</td><td><b>' + m(i.veio ? i.cPed : 0) + '</b></td><td>' + m(i.pv) + '</td><td>' + (i.mk === null ? '—' : i.un ? '<span class="a">conferir</span>' : '<span class="' + (i.mk < MP_MK ? 'z' : 'g') + '">' + i.mk + '%</span>') + '</td><td>' + e(i.lojas) + '</td><td>' + e(i.gal) + '</td></tr>'; };
+  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(r.forn) + ' - pedido x nota</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Arial,sans-serif;margin:16px;color:#14192B;font-size:12px}.top{background:#12204A;color:#fff;border-radius:12px;padding:16px 20px;margin-bottom:10px}.top h1{margin:4px 0;font-size:24px}.top small{letter-spacing:1px;color:#FFC52E}.cx{border:1px solid #D5DAE6;border-radius:10px;padding:10px 14px;margin-bottom:8px;break-inside:avoid}.cx h3{margin:0 0 5px;font-size:14px}.cx p{margin:3px 0;line-height:1.45}.cx ul{margin:0;padding-left:18px;line-height:1.5}.am{background:#FFF9E5;border-color:#F2D46B}.ro{background:#F5F3FF;border-color:#C9BEF5}.ve{background:#FFF0ED;border-color:#F3B5A9}.ok{background:#EEFAF1;border-color:#A9DDB8}.al{color:#A82A18;font-weight:bold}.rol{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:6px}thead{display:table-header-group}th{font-size:10px;color:#5A6278;text-align:right;padding:6px 5px;border-bottom:2px solid #12204A}td{text-align:right;padding:5px;border-bottom:1px solid #E6E9F2;white-space:nowrap}tr{break-inside:avoid}th.n,td.n{text-align:left;white-space:normal;min-width:170px}td small{display:block;color:#5A6278;font-size:10px}td.f{width:38px;padding:3px}td.f img{width:32px;height:32px;object-fit:contain;display:block}.nv{background:#FFF9E5}.dif{color:#A82A18;font-weight:bold}td span{border-radius:20px}.g,.z,.a,.r{padding:2px 7px;font-weight:bold}.g{background:#DDF3E3;color:#14532B}.z{background:#FFE4DF;color:#A82A18}.a{background:#FFEFC4;color:#6E4E00}.r{background:#E9E4FD;color:#4B33A8}.pe{color:#5A6278;font-size:10px;line-height:1.5;margin-top:12px}.bt{position:fixed;right:16px;bottom:16px;border:0;border-radius:14px;background:#FFC52E;color:#12204A;font-size:16px;font-weight:bold;padding:14px 20px}@media print{.bt{display:none}body{margin:0}.rol{overflow:visible}}</style></head><body>' +
+    '<div class="top"><small>COMPARATIVO PEDIDO × NOTA × SISTEMA</small><h1>' + esc(r.forn) + (nfs ? ' · NF ' + esc(nfs) : '') + '</h1><div>' + esc(r.lojaNome) + (r.num ? ' · Pedido ' + esc(r.num) : '') + ' · ' + esc(r.data) + '</div></div>' + h +
+    '<div class="rol"><table><thead><tr><th></th><th class="n">PRODUTO</th><th>PEDIDO</th><th>VEIO</th><th>PREÇO PEDIDO</th><th>PREÇO NOTA</th><th>CUSTO UN. NOTA</th><th>CUSTO UN. PEDIDO</th><th>VENDA</th><th>MARKUP</th><th>EST. LOJAS</th><th>GALPÃO</th></tr></thead><tbody>' + its.map(lin).join('') + '</tbody></table></div>' +
+    '<p class="pe">Preço e quantidade: na embalagem do fornecedor. Custo un. da nota = preço da nota + IPI + ST, sem frete, dividido pelas unidades da embalagem. Custo un. do pedido = o mesmo, com o preço do pedido. Markup calculado sobre o custo do pedido. Venda: preço da Top Mix 02. Estoque das lojas: Top Mix 1 + Top Mix 02. Consultado no Microvix em ' + esc(r.hora) + '.</p><button class="bt" onclick="print()">Salvar em PDF</button></body></html>';
 }
 function mpCopiarFalta(){
   var p = (MP.lista || []).filter(function(x){ return x.id === MP.aberto; })[0]; if (!p) return;
