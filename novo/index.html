@@ -333,6 +333,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFC5
         <div class="ico" style="background:#BE185D"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13l8-8M16 5l3-3v3h3l-3 3h-3z"/></svg></div>
         <div><b>Metas da equipe</b><span class="muted">Top Mix 02</span></div>
       </button>
+      <button class="tile" id="tileCalc" style="display:none" onclick="abrirCalc()">
+        <div class="ico" style="background:#0F766E"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg></div>
+        <div><b>Calculadora de preço</b><span class="muted">Margem e markup</span></div>
+      </button>
       <button class="tile" id="tileRel" style="display:none" onclick="abrirRelatorios()">
         <div class="ico" style="background:#7C3AED"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
         <div><b>Relatórios</b><span class="muted">Quebras por fornecedor</span></div>
@@ -571,6 +575,20 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFC5
   <div class="conteudo" id="qbLista"></div>
 </section>
 
+<section id="tCalc" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1F56C4" onclick="calcSair()">‹</button><h1>Calculadora de preço</h1></div>
+  <div class="conteudo">
+    <div class="muted" id="cProd" style="margin:0 4px"></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px"><div style="min-width:0"><label for="cC">Custo do produto (R$)</label><input class="campo" id="cC" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" onfocus="this.select()" oninput="calcFaz()" style="font-size:22px;font-weight:700;height:58px"></div>
+      <details id="cDet"><summary style="font-size:15px;font-weight:600;color:#1F56C4;padding:8px 0">Somar frete, IPI, ST ou dividir a caixa</summary><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px"><div style="min-width:0"><label for="cFr">Frete (R$)</label><input class="campo" id="cFr" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" onfocus="this.select()" oninput="calcFaz()"></div><div style="min-width:0"><label for="cFp">ou frete (%)</label><input class="campo" id="cFp" type="text" inputmode="decimal" autocomplete="off" placeholder="0" onfocus="this.select()" oninput="calcFaz()"></div></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end"><div style="min-width:0"><label for="cIpi">IPI (%)</label><input class="campo" id="cIpi" type="text" inputmode="decimal" autocomplete="off" placeholder="0" onfocus="this.select()" oninput="calcFaz()"></div><div style="min-width:0"><label for="cSt">ST (R$)</label><input class="campo" id="cSt" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" onfocus="this.select()" oninput="calcFaz()"></div><div style="min-width:0"><label for="cUn">Un. na caixa</label><input class="campo" id="cUn" type="text" inputmode="decimal" autocomplete="off" placeholder="1" onfocus="this.select()" oninput="calcFaz()"></div></div><div class="muted" id="cReal" style="margin-top:8px"></div></details>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="muted">Preencha um dos três. Os outros se ajustam.</div><div style="min-width:0"><label for="cPv">Preço de venda (R$)</label><input class="campo" id="cPv" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" onfocus="this.select()" oninput="calcFaz('pv')" style="font-size:22px;font-weight:700;height:58px"></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end"><div style="min-width:0"><label for="cMk">Markup (%)</label><input class="campo" id="cMk" type="text" inputmode="decimal" autocomplete="off" placeholder="0" onfocus="this.select()" oninput="calcFaz('mk')"></div><div style="min-width:0"><label for="cMg">Margem (%)</label><input class="campo" id="cMg" type="text" inputmode="decimal" autocomplete="off" placeholder="0" onfocus="this.select()" oninput="calcFaz('mg')"></div></div>
+      <div class="opcoes" id="cRap" style="grid-template-columns:repeat(4,1fr)"></div>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px"><div style="min-width:0"><label for="cTx">Taxas sobre a venda (%), se quiser: cartão, imposto, marketplace</label><input class="campo" id="cTx" type="text" inputmode="decimal" autocomplete="off" placeholder="0" onfocus="this.select()" oninput="calcFaz()"></div><div id="cRes"></div></div>
+  </div>
+</section>
 <section id="tBal" class="tela">
   <div class="topo"><button class="voltar" style="color:#1F56C4" onclick="irPainel()">‹</button><h1>Balanço</h1></div>
   <div class="conteudo" id="balLista"></div>
@@ -701,7 +719,7 @@ function irPainel(){
   ['tileTransf', 'tileQuebra', 'cardPend', 'tileLista', 'tileBal', 'tileVit'].forEach(function(id){ document.getElementById(id).style.display = soConsulta ? 'none' : ''; });
   if (USER.nome === 'Galpão') document.getElementById('tileLista').style.display = 'none';
   document.getElementById('linkQuebra').style.display = 'none';
-  document.getElementById('tileRel').style.display = USER.admin ? '' : 'none';
+  ['tileRel', 'tileCalc'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
   ['tileVendas', 'tileSemV'].forEach(function(id){ document.getElementById(id).style.display = USER.admin ? '' : 'none'; });
   document.getElementById('tileMetas').style.display = USER.metas ? '' : 'none';
   ['tileRh', 'tileCr'].forEach(function(id){ document.getElementById(id).style.display = USER.novos ? '' : 'none'; });
@@ -734,6 +752,44 @@ function irPainel(){
   }).catch(function(){ document.getElementById('pendTxt').textContent='não consegui ler a planilha'; });
 }
 
+// ---------- calculadora de margem e markup (só gerência; não grava nada) ----------
+var CALC = { fixo: 'mk', volta: '' };   // fixo = o que a pessoa preencheu por último (pv, mk ou mg): não muda quando o custo muda
+function calcNum(id){ var s = document.getElementById(id).value.trim().replace(/[^\d.,-]/g, ''); if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.'); var n = parseFloat(s); return isNaN(n) ? 0 : n; }
+function calcTxt(n, casas){ return isFinite(n) ? n.toFixed(casas).replace('.', ',').replace(/,0$/, '') : ''; }
+function abrirCalc(custo, pv, nome){
+  CALC.volta = nome ? 'tProduto' : '';
+  if (nome || !document.getElementById('cC').value) {
+    ['cFr','cFp','cIpi','cSt','cUn','cTx','cMg','cPv'].forEach(function(id){ document.getElementById(id).value = ''; });
+    document.getElementById('cC').value = custo ? calcTxt(custo, 2) : ''; document.getElementById('cDet').open = false;
+    CALC.fixo = pv ? 'pv' : 'mk'; if (pv) document.getElementById('cPv').value = calcTxt(pv, 2); else document.getElementById('cMk').value = '100';
+  }
+  document.getElementById('cProd').textContent = nome || '';
+  document.getElementById('cRap').innerHTML = [80, 100, 120, 150].map(function(m){ return '<button style="height:44px" onclick="document.getElementById(\'cMk\').value=\'' + m + '\';calcFaz(\'mk\')">' + m + '%</button>'; }).join('');
+  tela('tCalc'); calcFaz();
+}
+function calcSair(){ if (CALC.volta) tela(CALC.volta); else irPainel(); }
+function calcPreco(v){ document.getElementById('cPv').value = calcTxt(v, 2); calcFaz('pv'); }
+function calcFaz(q){
+  if (q) CALC.fixo = q;
+  var el = function(id){ return document.getElementById(id); }, un = calcNum('cUn') || 1, sf = (calcNum('cC') * (1 + calcNum('cIpi') / 100) + calcNum('cSt')) / un, fr = (calcNum('cFr') + calcNum('cC') * calcNum('cFp') / 100) / un, c = sf + fr, pv = 0, f = CALC.fixo, r = el('cRes');
+  el('cReal').innerHTML = c > 0 ? 'Custo por unidade: <b>' + brl(c) + '</b>' + (fr > 0 ? ' (sem frete: ' + brl(sf) + ')' : '') : '';
+  var mg = calcNum('cMg');
+  if (f === 'mg' && mg >= 100) { el('cMk').value = el('cPv').value = ''; r.innerHTML = '<div class="erro">A margem é parte do preço de venda, então fica sempre abaixo de 100%. Para dobrar o custo, use markup de 100%.</div>'; return; }
+  if (c > 0) pv = f === 'pv' ? calcNum('cPv') : f === 'mg' ? c / (1 - mg / 100) : c * (1 + calcNum('cMk') / 100);
+  if (!(c > 0) || !(pv > 0)) { if (f !== 'pv') el('cPv').value = ''; if (f !== 'mk') el('cMk').value = ''; if (f !== 'mg') el('cMg').value = ''; r.innerHTML = '<div class="muted">Preencha o custo para ver o lucro.</div>'; return; }
+  if (f !== 'pv') { pv = Math.round(pv * 100) / 100; el('cPv').value = calcTxt(pv, 2); }
+  if (f !== 'mk') el('cMk').value = calcTxt((pv / c - 1) * 100, 1);
+  if (f !== 'mg') el('cMg').value = calcTxt((1 - c / pv) * 100, 1);
+  document.querySelectorAll('#cRap button').forEach(function(b){ b.className = Math.abs(parseFloat(b.textContent) - (pv / c - 1) * 100) < 0.5 ? 'sel' : ''; });
+  var tx = calcNum('cTx'), luc = pv - c, liq = pv * (1 - tx / 100) - c, cor = function(v){ return v < 0 ? '#B91C1C' : '#1B6B37'; };
+  var ln = function(t, v, k){ return '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:16px"><span>' + t + '</span><b' + (k ? ' style="color:' + k + '"' : '') + '>' + v + '</b></div>'; };
+  var h = ln('Lucro por unidade', brl(luc), cor(luc));
+  if (tx > 0) h += ln('Taxas', brl(pv * tx / 100)) + ln('Sobra depois das taxas', brl(liq) + ' (' + calcTxt(liq / pv * 100, 1) + '%)', cor(liq));
+  var ex = Math.max(1, Math.ceil(pv + 0.01 - 1e-9)) - 0.01;   // primeiro preço terminado em ,99 igual ou acima
+  if (ex - pv > 0.004) h += '<button class="btn sec" style="height:46px;font-size:15px;margin-top:8px" onclick="calcPreco(' + ex.toFixed(2) + ')">Arredondar para ' + brl(ex) + '</button>';
+  r.innerHTML = h;
+}
+
 // ---------- orientação de uso: botão "!" no topo das telas (até 3 passos e uma dica, conforme o acesso) ----------
 function ajTexto(id){
   var m = id === 'tScan' || id === 'tProduto' ? modo : '', fixa = vitLojaFixa();
@@ -748,6 +804,7 @@ function ajTexto(id){
   if (id === 'tBal') return ['Balanço', ['Chegou mercadoria? <b>Adicionar</b> soma ao estoque.', 'Contou a prateleira? <b>Ajustar</b> troca o estoque.', 'Escolha a loja e toque em <b>Começar</b>.'], 'O estoque só muda depois que a gerência importa no Microvix.'];
   if (id === 'tBalI' || m === 'bal') return ['Contar as peças', ['Escolha quanto cada bipe soma: 1 peça ou a caixa.', 'Toque em <b>Escanear peças</b> e vá bipando.', 'Confira a lista e corrija se precisar.'], 'Cada bipe já fica salvo. Pode parar e continuar depois.'];
   if (id === 'tLista' || id === 'tListaItem' || m === 'lista') return ['Lista escolar', ['Toque em um item <b>Pendente</b>.', 'Marque os produtos que a loja vende para ele.', 'Toque em <b>Salvar</b>.'], 'Acabou na loja? Abra o item e toque em <b>Produto em falta</b>.'];
+  if (id === 'tCalc') return ['Calculadora de preço', ['Digite o custo do produto.', 'Preencha o preço, o markup ou a margem.', 'Veja o lucro e arredonde o preço.'], '<b>Markup</b> é o lucro sobre o custo. <b>Margem</b> é o lucro sobre a venda. Dobrar o custo dá markup de 100% e margem de 50%.'];
   return ['Conferir nota', ['Toque na nota que chegou.', 'Escaneie as peças ou toque em <b>Veio tudo</b>.', 'Toque em <b>Concluir conferência</b>.'], 'Não achou a nota? Toque em <b>Buscar notas novas</b>.'];
 }
 function ajAbre(id){
@@ -758,7 +815,7 @@ function ajAbre(id){
   document.body.appendChild(d); d.querySelector('button').focus();
 }
 function ajFecha(){ var d = document.getElementById('aj'); if (d) d.remove(); }
-['tScan','tProduto','tVit','tPed','tBal','tBalI','tConf','tConfN','tLista','tListaItem'].forEach(function(id){
+['tScan','tProduto','tVit','tPed','tBal','tBalI','tConf','tConfN','tLista','tListaItem','tCalc'].forEach(function(id){
   var b = document.createElement('button'); b.className = 'aj-b'; b.textContent = '!'; b.setAttribute('aria-label', 'Como usar esta tela'); b.onclick = function(){ ajAbre(id); };
   document.querySelector('#' + id + ' .topo').appendChild(b);
 });
@@ -948,6 +1005,7 @@ function mostrarProduto(){
     (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : ''))+'</div></div>'+
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>'+(perfilLoja()?'Estoque':'Estoque por loja')+'</b>'+(perfilLoja()?'':'<span class="muted">Total <b style="color:#14192B">'+(p.total===null?'—':fmt(p.total))+'</b></span>')+'</div>'+lojas+'</div>';
   if (modo === 'consultar' && USER.so !== 'consulta' && USER.nome !== 'Galpão' && !p.offline && p.lojas[0] && p.lojas[0].qtd > 0) html += '<button class="btn" style="background:#1E7B3E;height:50px" onclick="reservarProduto()">📦 Reservar para '+(vitLojaFixa() ? esc(pedNomeLoja(vitLojaFixa())) : 'uma loja')+'</button><div id="reservaMsg"></div>';
+  if (modo === 'consultar' && USER.admin && p.custo > 0 && !p.offline) html += '<button class="btn sec" style="height:50px" onclick="abrirCalc(produto.custo, produto.precoVenda, produto.nome)">Calcular preço e margem</button>';
   if (modo === 'consultar' && USER.dono && !p.offline) html += '<button class="btn" id="cpBt" style="background:#0F766E;height:50px" onclick="cpDoProduto()"'+(p.extraPend?' disabled':'')+'>'+(p.extraPend?'🛒 Buscando fornecedor…':'🛒 Pôr no pedido de compra')+'</button>';
   if (modo !== 'quebra' && modo !== 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>' + (p.extraPend ? '<div id="extraPend" class="card muted" style="text-align:center">⏳ Carregando giro, reposição e última compra…</div>' : cardGiro() + cardReposicao() + cardCompra());
   if (modo === 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>';
@@ -3095,7 +3153,7 @@ function taRender(){
 // ===================== VISUAL 2.0 (gerado por tools/novo.py; as funções são as mesmas do app antigo) =====================
 var N = { d: {}, t: {}, erro: {} };
 function nIc(d, c, s){ return '<svg aria-hidden="true" width="'+(s||26)+'" height="'+(s||26)+'" viewBox="0 0 24 24" fill="none" stroke="'+(c||'currentColor')+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="'+d+'"/></svg>'; }
-var NI = { lupa:'M11 4a7 7 0 1 0 .1 0M20 20l-4-4', casa:'m4 11 8-7 8 7v9h-5v-6H9v6H4z', graf:'M4 20h16M7 16v-5M12 16V5M17 16V9', cam:'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6', lista:'M9 6h11M9 12h11M9 18h11M4 6l1 1 1.500-2M4 12l1 1 1.500-2M4 18l1 1 1.500-2', mais:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
+var NI = { calc:'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01', lupa:'M11 4a7 7 0 1 0 .1 0M20 20l-4-4', casa:'m4 11 8-7 8 7v9h-5v-6H9v6H4z', graf:'M4 20h16M7 16v-5M12 16V5M17 16V9', cam:'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6', lista:'M9 6h11M9 12h11M9 18h11M4 6l1 1 1.500-2M4 12l1 1 1.500-2M4 18l1 1 1.500-2', mais:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
   troca:'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4', carro:'M3 4h2.500l2.200 11h10.600L20.500 7.500H6.300M9 19a1 1 0 1 0 .1 0M17 19a1 1 0 1 0 .1 0', bal:'M12 3v18M7 21h10M5 7h14M5 7l-3 7a3.500 3.500 0 0 0 6 0L5 7ZM19 7l-3 7a3.500 3.500 0 0 0 6 0l-3-7Z', doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4', caixa:'m12 3 8 4.500v9L12 21l-8-4.500v-9L12 3ZM4 7.500l8 4.500 8-4.500M12 12v9',
   gente:'M9 5a3 3 0 1 0 .1 0M3.500 19c0-3.500 2.500-5.500 5.500-5.500s5.500 2 5.500 5.500M16 6a2.500 2.500 0 1 1 0 5M17 14c2 .5 3.500 2.200 3.500 5', alvo:'M12 4a8 8 0 1 0 .1 0M12 8.500a3.500 3.500 0 1 0 .1 0M12 12l7-7M16.500 5H19v2.500' };
 function nAntigo(){ guardar('visual', 'antigo'); guardar('visualNovo', null); location.replace('../'); }
@@ -3116,7 +3174,7 @@ Object.assign(NI, { taca:'M7 3h10l-1 8a4 4 0 0 1-8 0L7 3ZM12 15v5M8 21h8M12 3l-1
 // [grupo, [nome, ícone, cor, função, botão antigo que diz se este acesso vê (ou uma função), aviso]]
 var N_MENU = [
   ['Estoque', [['Consultar','cam','#1F56C4',"abrirScan('consultar')"], ['Transferir','troca','#1F56C4',"abrirScan('transferir')",'tileTransf'], ['Repor hoje','troca','#1E7B3E','abrirRh()','tileRh'], ['Contagem rápida','lista','#1E7B3E','abrirCr()','tileCr'], ['Balanço','bal','#B54B0B','abrirBalancos()','tileBal'], ['Quebra','taca','#C4321F',"abrirScan('quebra')",'tileQuebra']]],
-  ['Galpão e compras', [['Chegou no Galpão','caixa','#1E7B3E','abrirVitrine()','tileVit'], ['Pedidos das lojas','lista','#1F56C4','abrirPedidos()',function(){ return vitPodeSeparar(); }], ['Conferir nota','doc','#1E7B3E','abrirConferencia()','tileConf'], ['Compras','carro','#0F766E','abrirCp()','tileCp','Só você']]],
+  ['Galpão e compras', [['Chegou no Galpão','caixa','#1E7B3E','abrirVitrine()','tileVit'], ['Pedidos das lojas','lista','#1F56C4','abrirPedidos()',function(){ return vitPodeSeparar(); }], ['Conferir nota','doc','#1E7B3E','abrirConferencia()','tileConf'], ['Compras','carro','#0F766E','abrirCp()','tileCp','Só você'], ['Calculadora de preço','calc','#0F766E','abrirCalc()','tileCalc']]],
   ['Vendas e equipe', [['Vendas','graf','#1F56C4','abrirVendasDia()','tileVendas'], ['Fechar caixa','nota','#1E7B3E','abrirFechamento()',function(){ return podeFech(); },'Você e Amanda'], ['Metas da equipe','alvo','#A31D5D','abrirMetas()','tileMetas'], ['Pontos no app','estrela','#B54B0B','abrirPt()','tilePt','Só você'], ['Presença','relogio','#1F56C4','abrirPres()','tilePres','Você e Amanda'], ['Sem venda','relogio','#5A6278','abrirSemVenda()','tileSemV']]],
   ['Clientes', [['Lista escolar','doc','#1F56C4','abrirLista()','tileLista']]],
   ['Administração', [['Acessos e celulares','cadeado','#12204A','abrirAdmin()','tileAdmin'], ['Relatórios','graf','#5A6278','abrirRelatorios()','tileRel']]]
@@ -3321,6 +3379,7 @@ mostrarProduto = function(){
   }
   h += '<div id="reservaMsg"></div><div id="fotoGrade" class="card" style="padding:12px;display:none"></div><div id="fotoGrande"></div>';
   h += p.extraPend ? '<div id="extraPend" class="card muted" style="text-align:center">Carregando giro e última compra…</div>' : cardGiro() + (p.repo && p.repo.comprar > 0 ? '<div class="sug c" style="margin:0">Para '+p.repo.dias+' dias, falta comprar <b>'+fmt(p.repo.comprar)+'</b>'+(p.compra && p.compra.fornecedor ? ' de '+esc(p.compra.fornecedor) : '')+'.</div>' : '') + cardCompra();
+  if (USER.admin && p.custo > 0 && !p.offline) h += '<button class="btn sec" onclick="abrirCalc(produto.custo, produto.precoVenda, produto.nome)">Calcular preço e margem</button>';
   if (USER.dono && !p.offline) h += '<button class="btn" id="cpBt" style="background:#0F766E" onclick="cpDoProduto()"'+(p.extraPend?' disabled':'')+'>'+(p.extraPend?'Buscando fornecedor…':'Pôr no pedido de compra')+'</button>';
   if (USER.so !== 'consulta' && !loja) h += '<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>';
   var res = USER.so !== 'consulta' && USER.nome !== 'Galpão' && !p.offline && p.lojas[0] && p.lojas[0].qtd > 0;
