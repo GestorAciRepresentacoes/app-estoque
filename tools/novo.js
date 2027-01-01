@@ -210,7 +210,7 @@ mostrarProduto = function(){
   if (p.offline) h += '<div class="sug c" style="margin:0"><b>Linx fora do ar.</b> Nome do catálogo guardado; estoque e preço indisponíveis agora.</div>';
   h += '<div class="card" style="padding:0;overflow:hidden"><button id="fotoBox" class="n-foto"></button><div style="padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px"><div><div style="font-size:20px;font-weight:600;line-height:1.25;overflow-wrap:anywhere">'+esc(p.nome)+'</div><div class="muted" style="margin-top:4px">'+esc(p.ref)+(p.ref?' · ':'')+esc(p.codBarra)+'</div></div>' +
     '<div class="n-lin" style="align-items:flex-end"><div class="n-preco">'+(p.offline?'—':brl(p.precoVenda))+'</div><button id="fotoTroca" style="display:none;border:0;background:none;color:#1F56C4;font-size:14px;font-weight:500;padding:12px 0">Trocar foto</button></div>' +
-    (p.custo !== null ? '<div class="muted">Custo total '+brl(p.custo)+markupHtml(p.precoVenda, p.custo)+'</div>' : '') + '</div></div>';
+    (p.custo !== null ? '<div class="muted">Custo total '+brl(p.custo)+' '+markupHtml(p.precoVenda, p.custo)+'</div>'+calcPHtml() : '') + '</div></div>';
   h += '<div class="card" style="display:flex;flex-direction:column;gap:14px"><div class="n-lin"><b style="font-size:18px">Onde tem</b>'+(loja || p.total === null ? '' : '<span class="muted">'+fmt(p.total)+' no total</span>')+'</div>' + p.lojas.map(function(l){
     var g = l.id === 'galpao', r = dur[l.id], inf = g ? 'Estoque Central' : '', cor = g ? '#12204A' : '#1F56C4', ci = '#5A6278';
     if (!g && l.qtd !== null) {
@@ -227,13 +227,13 @@ mostrarProduto = function(){
   }
   h += '<div id="reservaMsg"></div><div id="fotoGrade" class="card" style="padding:12px;display:none"></div><div id="fotoGrande"></div>';
   h += p.extraPend ? '<div id="extraPend" class="card muted" style="text-align:center">Carregando giro e última compra…</div>' : cardGiro() + (p.repo && p.repo.comprar > 0 ? '<div class="sug c" style="margin:0">Para '+p.repo.dias+' dias, falta comprar <b>'+fmt(p.repo.comprar)+'</b>'+(p.compra && p.compra.fornecedor ? ' de '+esc(p.compra.fornecedor) : '')+'.</div>' : '') + cardCompra();
-  if (USER.admin && p.custo > 0 && !p.offline) h += '<button class="btn sec" onclick="abrirCalc(produto.custo, produto.precoVenda, produto.nome)">Calcular preço e margem</button>';
   if (USER.dono && !p.offline) h += '<button class="btn" id="cpBt" style="background:#0F766E" onclick="cpDoProduto()"'+(p.extraPend?' disabled':'')+'>'+(p.extraPend?'Buscando fornecedor…':'Pôr no pedido de compra')+'</button>';
   if (USER.so !== 'consulta' && !loja) h += '<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>';
   var res = USER.so !== 'consulta' && USER.nome !== 'Galpão' && !p.offline && p.lojas[0] && p.lojas[0].qtd > 0;
   if (nGal()) res = false;
   h += '<div class="n-pe">' + (res ? '<button class="btn sec" style="flex:1" onclick="reservarProduto()">Reservar</button>' : '') + '<button class="btn" style="flex:1.500;display:flex;align-items:center;justify-content:center;gap:10px" onclick="abrirScan(\'consultar\')">'+nIc(NI.cam,'#FFC52E',22)+'Escanear outro</button></div>';
-  document.getElementById('prodConteudo').innerHTML = h;
+  var gCalc = calcPGuarda();
+  document.getElementById('prodConteudo').innerHTML = h; calcPRepoe(gCalc);
   if (rm && rm.children.length) document.getElementById('reservaMsg').replaceWith(rm);
   projetar(); tela('tProduto'); pintarFoto(); if (mesma) window.scrollTo(0, y);
 };

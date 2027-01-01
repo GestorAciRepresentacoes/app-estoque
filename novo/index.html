@@ -790,6 +790,39 @@ function calcFaz(q){
   r.innerHTML = h;
 }
 
+// calculadora escondida no cartão do produto: abre com custo, imposto, frete e preço do Microvix; só monta quando abre
+function calcPHtml(){ return USER.admin && produto.custo > 0 && !produto.offline ? '<details id="calcP" ontoggle="calcPAbre(this)"><summary style="font-size:15px;font-weight:600;color:#1F56C4;padding:12px 0 4px">Calcular preço</summary><div></div></details>' : ''; }
+function calcPAbre(d){
+  if (!d.open || d.dataset.ok) return; d.dataset.ok = '1'; d._prod = produto;
+  var p = produto, c = p.custoDet || { base: p.custo, imp: 0, frete: 0 }, cp = function(id, t, v, f){ return '<div style="min-width:0"><label for="'+id+'">'+t+'</label><input class="campo" id="'+id+'" type="text" inputmode="decimal" autocomplete="off" value="'+v+'" onfocus="this.select()" oninput="calcPFaz(\''+f+'\')"></div>'; };
+  var g = '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px">';
+  d.lastChild.innerHTML = g + cp('qC', 'Custo (R$)', calcTxt(c.base, 2), '') + cp('qI', 'Impostos (R$)', c.imp ? calcTxt(c.imp, 2) : '', '') + cp('qF', 'Frete (R$)', c.frete ? calcTxt(c.frete, 2) : '', 'fr') + cp('qP', 'ou frete (%)', '', 'fp') + '</div><div id="qTot" style="margin:10px 0;font-size:15px"></div>' +
+    '<div class="opcoes" id="qRap" style="grid-template-columns:repeat(4,1fr)">' + [80, 100, 120, 150].map(function(m){ return '<button style="height:44px" onclick="document.getElementById(\'qMk\').value=\''+m+'\';calcPFaz(\'mk\')">'+m+'%</button>'; }).join('') + '</div>' +
+    g + cp('qMk', 'Markup (%)', '', 'mk') + cp('qMg', 'Margem (%)', '', 'mg') + '</div><div style="margin-top:10px"><label for="qPv">Preço de venda (R$)</label><input class="campo" id="qPv" type="text" inputmode="decimal" autocomplete="off" value="'+(p.precoVenda ? calcTxt(p.precoVenda, 2) : '')+'" onfocus="this.select()" oninput="calcPFaz(\'pv\')" style="font-size:24px;font-weight:700;height:60px"></div><div id="qRes"></div>';
+  d.dataset.fixo = p.precoVenda ? 'pv' : 'mk'; if (!p.precoVenda) document.getElementById('qMk').value = '100';
+  calcPFaz('');
+}
+function calcPPreco(v){ document.getElementById('qPv').value = calcTxt(v, 2); calcPFaz('pv'); }
+function calcPFaz(q){
+  var d = document.getElementById('calcP'), el = function(id){ return document.getElementById(id); }, r = el('qRes'); if (!d || !r) return;
+  if (q === 'pv' || q === 'mk' || q === 'mg') d.dataset.fixo = q;
+  if (q === 'fr') el('qP').value = ''; else if (calcNum('qP')) el('qF').value = calcTxt(calcNum('qC') * calcNum('qP') / 100, 2); else if (q === 'fp') el('qF').value = '';
+  var f = d.dataset.fixo, sf = calcNum('qC') + calcNum('qI'), c = sf + calcNum('qF'), mg = calcNum('qMg'), pv = f === 'pv' ? calcNum('qPv') : f === 'mk' ? c * (1 + calcNum('qMk') / 100) : mg < 100 ? c / (1 - mg / 100) : 0;
+  el('qTot').innerHTML = 'Custo total: <b>' + brl(c) + '</b>' + (c > sf ? ' <span class="muted">(sem frete: ' + brl(sf) + ')</span>' : '');
+  if (!(c > 0) || !(pv > 0)) { [['pv','qPv'],['mk','qMk'],['mg','qMg']].forEach(function(x){ if (x[0] !== f) el(x[1]).value = ''; }); r.innerHTML = f === 'mg' && mg >= 100 ? '<div class="erro" style="margin-top:8px">A margem fica sempre abaixo de 100%. Para dobrar o custo, use markup de 100%.</div>' : ''; return; }
+  if (f !== 'pv') { pv = Math.round(pv * 100) / 100; el('qPv').value = calcTxt(pv, 2); }
+  if (f !== 'mk') el('qMk').value = calcTxt((pv / c - 1) * 100, 1);
+  if (f !== 'mg') el('qMg').value = calcTxt((1 - c / pv) * 100, 1);
+  document.querySelectorAll('#qRap button').forEach(function(b){ b.className = Math.abs(parseFloat(b.textContent) - (pv / c - 1) * 100) < 0.5 ? 'sel' : ''; });
+  var h = '<div style="display:flex;justify-content:space-between;padding:10px 0;font-size:16px"><span>Lucro por unidade</span><b style="color:' + (pv < c ? '#B91C1C' : '#1B6B37') + '">' + brl(pv - c) + '</b></div>', ex = Math.max(1, Math.ceil(pv + 0.01 - 1e-9)) - 0.01, hoje = d._prod.precoVenda;
+  if (ex - pv > 0.004) h += '<button class="btn sec" style="height:46px;font-size:15px" onclick="calcPPreco(' + ex.toFixed(2) + ')">Arredondar para ' + brl(ex) + '</button>';
+  if (hoje && Math.abs(hoje - pv) > 0.004) h += '<button class="btn sec" style="height:46px;font-size:15px;margin-top:8px" onclick="calcPPreco(' + hoje + ')">Voltar ao preço de hoje (' + brl(hoje) + ')</button>';
+  r.innerHTML = h;
+}
+// a tela é redesenhada quando o giro chega: a calculadora aberta continua como estava
+function calcPGuarda(){ var d = document.getElementById('calcP'), a = document.activeElement; return d && d.dataset.ok && d._prod === produto ? { d: d, foco: a && d.contains(a) ? a : null } : null; }
+function calcPRepoe(g){ var n = document.getElementById('calcP'); if (g && n) { n.replaceWith(g.d); if (g.foco) { g.foco.focus({ preventScroll: true }); try { var n2 = g.foco.value.length; g.foco.setSelectionRange(n2, n2); } catch (e) {} } } }
+
 // ---------- orientação de uso: botão "!" no topo das telas (até 3 passos e uma dica, conforme o acesso) ----------
 function ajTexto(id){
   var m = id === 'tScan' || id === 'tProduto' ? modo : '', fixa = vitLojaFixa();
@@ -1002,17 +1035,17 @@ function mostrarProduto(){
     '<div style="min-width:0"><div style="font-weight:700;font-size:16px;line-height:1.3">'+esc(p.nome)+'</div>'+
     '<div class="muted">'+esc(p.ref)+(p.ref?' · ':'')+esc(p.codBarra)+'</div>'+
     (modo === 'transferir' ? '' : '<div style="font-size:20px;font-weight:700;color:#1F56C4;margin-top:6px">'+(p.offline?'—':brl(p.precoVenda))+'</div>'+
-    (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : ''))+'</div></div>'+
+    (p.custo!==null ? '<div class="muted">Custo total '+brl(p.custo)+'</div>'+markupHtml(p.precoVenda, p.custo) : ''))+'</div></div>'+ (modo === 'consultar' && calcPHtml() ? '<div class="card" style="padding:4px 16px 14px">'+calcPHtml()+'</div>' : '') +
     '<div class="card" style="padding:12px 12px 6px"><div style="display:flex;justify-content:space-between;padding:4px 4px 10px"><b>'+(perfilLoja()?'Estoque':'Estoque por loja')+'</b>'+(perfilLoja()?'':'<span class="muted">Total <b style="color:#14192B">'+(p.total===null?'—':fmt(p.total))+'</b></span>')+'</div>'+lojas+'</div>';
   if (modo === 'consultar' && USER.so !== 'consulta' && USER.nome !== 'Galpão' && !p.offline && p.lojas[0] && p.lojas[0].qtd > 0) html += '<button class="btn" style="background:#1E7B3E;height:50px" onclick="reservarProduto()">📦 Reservar para '+(vitLojaFixa() ? esc(pedNomeLoja(vitLojaFixa())) : 'uma loja')+'</button><div id="reservaMsg"></div>';
-  if (modo === 'consultar' && USER.admin && p.custo > 0 && !p.offline) html += '<button class="btn sec" style="height:50px" onclick="abrirCalc(produto.custo, produto.precoVenda, produto.nome)">Calcular preço e margem</button>';
   if (modo === 'consultar' && USER.dono && !p.offline) html += '<button class="btn" id="cpBt" style="background:#0F766E;height:50px" onclick="cpDoProduto()"'+(p.extraPend?' disabled':'')+'>'+(p.extraPend?'🛒 Buscando fornecedor…':'🛒 Pôr no pedido de compra')+'</button>';
   if (modo !== 'quebra' && modo !== 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>' + (p.extraPend ? '<div id="extraPend" class="card muted" style="text-align:center">⏳ Carregando giro, reposição e última compra…</div>' : cardGiro() + cardReposicao() + cardCompra());
   if (modo === 'transferir') html += '<div id="fotoGrade" class="card" style="padding:10px 12px;display:none"></div><div id="fotoGrande"></div>';
   if (modo === 'quebra') html += formQuebra();
   else if (modo === 'transferir') html += formTransferir();
   else html += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="abrirScan(\'consultar\')">Escanear próximo</button>'+(USER.so==='consulta'||perfilLoja()?'':'<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>')+'</div>';
-  document.getElementById('prodConteudo').innerHTML = html;
+  var gCalc = modo === 'consultar' ? calcPGuarda() : null;
+  document.getElementById('prodConteudo').innerHTML = html; calcPRepoe(gCalc);
   if (modo === 'transferir') ligarForm(); else if (modo === 'quebra') ligarQuebra(); else projetar();
   tela('tProduto');
   if (typeof pintarFoto === 'function' && produto && String(FOTO.cod) === String(produto.codProduto)) pintarFoto();   // só repinta a foto se ela for deste produto
@@ -3362,7 +3395,7 @@ mostrarProduto = function(){
   if (p.offline) h += '<div class="sug c" style="margin:0"><b>Linx fora do ar.</b> Nome do catálogo guardado; estoque e preço indisponíveis agora.</div>';
   h += '<div class="card" style="padding:0;overflow:hidden"><button id="fotoBox" class="n-foto"></button><div style="padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px"><div><div style="font-size:20px;font-weight:600;line-height:1.25;overflow-wrap:anywhere">'+esc(p.nome)+'</div><div class="muted" style="margin-top:4px">'+esc(p.ref)+(p.ref?' · ':'')+esc(p.codBarra)+'</div></div>' +
     '<div class="n-lin" style="align-items:flex-end"><div class="n-preco">'+(p.offline?'—':brl(p.precoVenda))+'</div><button id="fotoTroca" style="display:none;border:0;background:none;color:#1F56C4;font-size:14px;font-weight:500;padding:12px 0">Trocar foto</button></div>' +
-    (p.custo !== null ? '<div class="muted">Custo total '+brl(p.custo)+markupHtml(p.precoVenda, p.custo)+'</div>' : '') + '</div></div>';
+    (p.custo !== null ? '<div class="muted">Custo total '+brl(p.custo)+' '+markupHtml(p.precoVenda, p.custo)+'</div>'+calcPHtml() : '') + '</div></div>';
   h += '<div class="card" style="display:flex;flex-direction:column;gap:14px"><div class="n-lin"><b style="font-size:18px">Onde tem</b>'+(loja || p.total === null ? '' : '<span class="muted">'+fmt(p.total)+' no total</span>')+'</div>' + p.lojas.map(function(l){
     var g = l.id === 'galpao', r = dur[l.id], inf = g ? 'Estoque Central' : '', cor = g ? '#12204A' : '#1F56C4', ci = '#5A6278';
     if (!g && l.qtd !== null) {
@@ -3379,13 +3412,13 @@ mostrarProduto = function(){
   }
   h += '<div id="reservaMsg"></div><div id="fotoGrade" class="card" style="padding:12px;display:none"></div><div id="fotoGrande"></div>';
   h += p.extraPend ? '<div id="extraPend" class="card muted" style="text-align:center">Carregando giro e última compra…</div>' : cardGiro() + (p.repo && p.repo.comprar > 0 ? '<div class="sug c" style="margin:0">Para '+p.repo.dias+' dias, falta comprar <b>'+fmt(p.repo.comprar)+'</b>'+(p.compra && p.compra.fornecedor ? ' de '+esc(p.compra.fornecedor) : '')+'.</div>' : '') + cardCompra();
-  if (USER.admin && p.custo > 0 && !p.offline) h += '<button class="btn sec" onclick="abrirCalc(produto.custo, produto.precoVenda, produto.nome)">Calcular preço e margem</button>';
   if (USER.dono && !p.offline) h += '<button class="btn" id="cpBt" style="background:#0F766E" onclick="cpDoProduto()"'+(p.extraPend?' disabled':'')+'>'+(p.extraPend?'Buscando fornecedor…':'Pôr no pedido de compra')+'</button>';
   if (USER.so !== 'consulta' && !loja) h += '<button class="btn sec" onclick="modo=\'transferir\';mostrarProduto()">Transferir este produto</button>';
   var res = USER.so !== 'consulta' && USER.nome !== 'Galpão' && !p.offline && p.lojas[0] && p.lojas[0].qtd > 0;
   if (nGal()) res = false;
   h += '<div class="n-pe">' + (res ? '<button class="btn sec" style="flex:1" onclick="reservarProduto()">Reservar</button>' : '') + '<button class="btn" style="flex:1.500;display:flex;align-items:center;justify-content:center;gap:10px" onclick="abrirScan(\'consultar\')">'+nIc(NI.cam,'#FFC52E',22)+'Escanear outro</button></div>';
-  document.getElementById('prodConteudo').innerHTML = h;
+  var gCalc = calcPGuarda();
+  document.getElementById('prodConteudo').innerHTML = h; calcPRepoe(gCalc);
   if (rm && rm.children.length) document.getElementById('reservaMsg').replaceWith(rm);
   projetar(); tela('tProduto'); pintarFoto(); if (mesma) window.scrollTo(0, y);
 };
