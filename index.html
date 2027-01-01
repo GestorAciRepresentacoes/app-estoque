@@ -239,7 +239,7 @@ label{font-size:13px;font-weight:600;color:#374151}
 <!-- SCANNER -->
 <section id="tScan" class="tela">
   <div class="topo dark">
-    <button class="voltar" onclick="modo==='bal' ? (pararCamera(), abrirBalanco(BAL.id)) : modo==='conf' ? (pararCamera(), mostrarConfNota()) : (modo==='lista' ? (pararCamera(), tela('tListaItem')) : irPainel())">‹</button>
+    <button class="voltar" onclick="modo==='show' ? abrirShow() : modo==='bal' ? (pararCamera(), abrirBalanco(BAL.id)) : modo==='conf' ? (pararCamera(), mostrarConfNota()) : (modo==='lista' ? (pararCamera(), tela('tListaItem')) : irPainel())">‹</button>
     <h1 id="scanTitulo">Consultar estoque</h1>
   </div>
   <div id="leitor"></div>
@@ -711,7 +711,7 @@ function ajTexto(id){
   if (id === 'tBal') return ['Balanço', ['Chegou mercadoria? <b>Adicionar</b> soma ao estoque.', 'Contou a prateleira? <b>Ajustar</b> troca o estoque.', 'Escolha a loja e toque em <b>Começar</b>.'], 'O estoque só muda depois que a gerência importa no Microvix.'];
   if (id === 'tBalI' || m === 'bal') return ['Contar as peças', ['Escolha quanto cada bipe soma: 1 peça ou a caixa.', 'Toque em <b>Escanear peças</b> e vá bipando.', 'Confira a lista e corrija se precisar.'], 'Cada bipe já fica salvo. Pode parar e continuar depois.'];
   if (id === 'tLista' || id === 'tListaItem' || m === 'lista') return ['Lista escolar', ['Toque em um item <b>Pendente</b>.', 'Marque os produtos que a loja vende para ele.', 'Toque em <b>Salvar</b>.'], 'Acabou na loja? Abra o item e toque em <b>Produto em falta</b>.'];
-  if (id === 'tShow') return ['Modo showroom', ['Escolha o fornecedor uma vez.', 'Fotografe a etiqueta e ponha o preço por peça e a quantidade.', 'Toque em <b>Salvar e fotografar o próximo</b>.'], 'Sem internet, fica no celular e sobe sozinho. Depois, peça ao Claude: "completa os produtos novos".'];
+  if (id === 'tShow' || m === 'show') return ['Modo showroom', ['Bipe o produto. Não tem código? Fotografe.', 'Já tem? Aparece o estoque e a última compra. É novo? Tire a foto.', 'Ponha o preço por peça e a quantidade e salve.'], 'Sem internet, fica no celular e sobe sozinho. Depois, peça ao Claude: "completa os produtos novos".'];
   if (id === 'tCalc') return ['Calculadora de preço', ['Digite o custo do produto.', 'Preencha o preço, o markup ou a margem.', 'Veja o lucro e arredonde o preço.'], '<b>Markup</b> é o lucro sobre o custo. <b>Margem</b> é o lucro sobre a venda. Dobrar o custo dá markup de 100% e margem de 50%.'];
   return ['Conferir nota', ['Toque na nota que chegou.', 'Escaneie as peças ou toque em <b>Veio tudo</b>.', 'Toque em <b>Concluir conferência</b>.'], 'Não achou a nota? Toque em <b>Buscar notas novas</b>.'];
 }
@@ -731,7 +731,7 @@ function ajFecha(){ var d = document.getElementById('aj'); if (d) d.remove(); }
 // ---------- scanner ----------
 function abrirScan(m){
   modo = m;
-  document.getElementById('scanTitulo').textContent = m==='bal' ? 'Balanço: escaneie as peças' : m==='lista' ? 'Escanear para ligar ao item' : m==='conf' ? 'Conferir: escaneie cada peça' : (m==='transferir' ? 'Transferir' : (m==='quebra' ? 'Registrar quebra' : 'Consultar estoque'));
+  document.getElementById('scanTitulo').textContent = m==='show' ? 'Showroom: bipe o produto' : m==='bal' ? 'Balanço: escaneie as peças' : m==='lista' ? 'Escanear para ligar ao item' : m==='conf' ? 'Conferir: escaneie cada peça' : (m==='transferir' ? 'Transferir' : (m==='quebra' ? 'Registrar quebra' : 'Consultar estoque'));
   document.getElementById('busca').value = '';
   document.getElementById('resultados').innerHTML = '';
   document.getElementById('scanErro').innerHTML = '';
@@ -880,6 +880,7 @@ function consultarOutroCodigo(v){
   }).catch(function(){ load(false); consultar(v, v); });
 }
 function consultar(codigo, codProduto){
+  if (modo === 'show') { shConsulta(codigo, codProduto); return; }
   var meu = ++CONS_SEQ;   // só a última consulta pode mostrar resultado
   load(true);
   srv('consultar', PIN, codigo, codProduto, true).then(function(p){   // estoque primeiro (rápido); giro/reposição/compra vêm depois
@@ -1664,7 +1665,9 @@ function cpCompara(){
   var v = cpNum(document.getElementById('cpP').value), u = CP.base.ult, d = v && u ? Math.round((v / u - 1) * 100) : 0, m = v && produto && produto.precoVenda ? Math.round((produto.precoVenda / v - 1) * 100) : null;
   document.getElementById('cpCmp').innerHTML = !v ? '' : (u ? '<div class="sug '+(d>0?'c':'ok')+'">'+(d>0?d+'% mais caro que a última compra':d<0?-d+'% mais barato que a última compra':'Mesmo preço da última compra')+'</div>' : '') + (m!==null ? '<div class="muted" style="margin-top:6px">Com a venda em '+brl(produto.precoVenda)+', o markup fica em <b style="color:'+(m>=100?'#166534':'#B45309')+'">'+m+'%</b>.</div>' : '');
 }
-function cpOfereceNovo(txt){ if (modo !== 'consultar' || !USER.dono) return; CP.txt = String(txt || ''); if (guardado('cpVisita')) document.getElementById('resultados').insertAdjacentHTML('beforeend', '<button class="btn" style="margin-top:8px" onclick="abrirShow(/^[0-9]+$/.test(CP.txt) ? CP.txt : \'\')">Produto novo: fotografar no showroom</button>'); document.getElementById('resultados').insertAdjacentHTML('beforeend', '<button class="btn" style="background:#0F766E;margin-top:8px" onclick="cpNovo(CP.txt)">🛒 Adicionar como produto novo na compra</button>'); }
+function cpOfereceNovo(txt){
+  if (modo === 'show') { CP.txt = String(txt || ''); document.getElementById('resultados').innerHTML = '<div class="muted" style="padding:10px 4px">Não achei "'+esc(CP.txt)+'" no Microvix.</div><button class="btn" onclick="/^[0-9]+$/.test(CP.txt) ? shNovo(CP.txt, \'\', \'scan\') : shNovo(\'\', CP.txt, \'scan\')">Cadastrar como produto novo</button>'; return; }
+  if (modo !== 'consultar' || !USER.dono) return; CP.txt = String(txt || ''); if (guardado('cpVisita')) document.getElementById('resultados').insertAdjacentHTML('beforeend', '<button class="btn" style="margin-top:8px" onclick="shNovo(/^[0-9]+$/.test(CP.txt) ? CP.txt : \'\', /^[0-9]+$/.test(CP.txt) ? \'\' : CP.txt, \'scan\')">Produto novo: fotografar no showroom</button>'); document.getElementById('resultados').insertAdjacentHTML('beforeend', '<button class="btn" style="background:#0F766E;margin-top:8px" onclick="cpNovo(CP.txt)">🛒 Adicionar como produto novo na compra</button>'); }
 function cpNovo(txt){
   pararCamera(); var num = /^\d{8,14}$/.test(txt); CP.novo = true; CP.foto = ''; CP.volta = document.querySelector('.tela.on').id; CP.base = { cod: '', cb: num ? txt : '', ult: 0 };
   document.getElementById('cpFTit').textContent = 'Produto novo';
@@ -1703,17 +1706,17 @@ function cpSalva(){
 }
 
 // ---------- modo showroom: foto + preço por peça + quantidade; guarda no celular e sobe quando tiver internet (só o dono) ----------
-var SH = { fila: [], feitos: [], base: null, foto: '', mini: '', cb: '', subindo: false, aviso: '' };
+var SH = { fila: [], feitos: [], base: null, ed: null, foto: '', mini: '', subindo: false, aviso: '' };
 function shBanco(fazer){   // IndexedDB: cabe muito mais foto que o localStorage
   return new Promise(function(ok, err){ var r = indexedDB.open('topmix-showroom', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('fila', { keyPath: 'k' }); };
     r.onerror = function(){ err(r.error); }; r.onsuccess = function(){ var t = r.result.transaction('fila', 'readwrite'), q = fazer(t.objectStore('fila')); t.oncomplete = function(){ r.result.close(); ok(q && q.result); }; t.onerror = t.onabort = function(){ r.result.close(); err(t.error); }; }; });
 }
 function shCarrega(){ if (!SH.pronto) SH.pronto = shBanco(function(s){ return s.getAll(); }).then(function(l){ var tem = {}; SH.fila.forEach(function(i){ tem[i.k] = 1; }); SH.fila = (l || []).filter(function(i){ return !tem[i.k]; }).concat(SH.fila).sort(function(a, b){ return a.k < b.k ? -1 : 1; }); }).catch(function(){}); return SH.pronto; }
 function shCfg(){ try { return JSON.parse(guardado('shCfg') || '{}'); } catch (e) { return {}; } }
-function abrirShow(cb){ pararCamera(); SH.foto = SH.mini = ''; SH.cb = cb || ''; SH.mudar = false; tela('tShow'); cpForns(); shCarrega().then(function(){ shDesenha(); shBase(); shSobe(); }); }
+function abrirShow(){ pararCamera(); SH.foto = SH.mini = ''; SH.ed = null; SH.mudar = false; tela('tShow'); cpForns(); shCarrega().then(function(){ shDesenha(); shBase(); shSobe(); }); }
 function shBase(){   // o que já está no pedido aberto deste fornecedor
   var f = guardado('cpVisita'); if (!f) return;
-  srv('cpLista', PIN).then(function(l){ if (guardado('cpVisita') !== f || SH.subindo) return; var p = l.filter(function(x){ return x.sit === 'Aberto' && x.forn.toLowerCase() === f.toLowerCase(); })[0]; SH.base = p ? { forn: f, id: p.id, n: p.itens.length, pecas: p.pecas, total: p.total } : { forn: f, id: '', n: 0, pecas: 0, total: 0 }; CP.d = l; shTopo(); }).catch(function(){});
+  srv('cpLista', PIN).then(function(l){ if (guardado('cpVisita') !== f || SH.subindo) return; var p = l.filter(function(x){ return x.sit === 'Aberto' && x.forn.toLowerCase() === f.toLowerCase(); })[0]; SH.base = p ? { forn: f, id: p.id, n: p.itens.length, pecas: p.pecas, total: p.total } : { forn: f, id: '', n: 0, pecas: 0, total: 0 }; CP.d = l; SH.feitos.forEach(function(i){ i.contado = 1; }); shTopo(); }).catch(function(){});
 }
 function shComeca(){
   var f = document.getElementById('cpForn').value.trim(); if (!f) { document.getElementById('shErro').innerHTML = '<div class="erro">Escolha o fornecedor.</div>'; return; }
@@ -1728,20 +1731,66 @@ function shDesenha(){
       '<div class="linha"><label style="flex:1;min-width:0">IPI (%)<input id="shI" class="campo" inputmode="decimal" placeholder="0" value="'+pc(c.ipi)+'"></label><label style="flex:1;min-width:0">Frete (%)<input id="shF" class="campo" inputmode="decimal" placeholder="0" value="'+pc(c.fr)+'"></label></div>' +
       '<label for="shL">Quanto quero gastar (opcional)</label><input id="shL" class="campo" inputmode="decimal" placeholder="R$" value="'+pc(c.lim)+'"><div class="muted">IPI e frete valem para os próximos produtos desta visita. Dá para mudar depois.</div><div id="shErro"></div><button class="btn" onclick="shComeca()">'+(f ? 'Salvar' : 'Começar a visita')+'</button></div>'; return;
   }
-  el.innerHTML = '<div id="shTopo"></div><div class="card" style="display:flex;flex-direction:column;gap:10px"><div id="shFt"></div>' +
-    '<button class="btn sec" id="shBtF" style="height:64px" onclick="document.getElementById(\'shFi\').click()">Fotografar produto ou etiqueta</button><input type="file" id="shFi" accept="image/*" capture="environment" style="display:none" onchange="shFoto(this)">' +
-    '<div class="linha"><label style="flex:1;min-width:0">Preço por peça<input id="shP" class="campo" style="height:56px;font-size:21px;font-weight:700" inputmode="decimal" placeholder="0,00" autocomplete="off" oninput="shConta()"></label><label style="flex:1;min-width:0">Quantidade<input id="shQ" class="campo" style="height:56px;font-size:21px;font-weight:700" type="text" inputmode="numeric" placeholder="0" autocomplete="off" oninput="shConta()"></label></div><div id="shCta"></div>' +
-    '<details id="shDet"'+(SH.cb ? ' open' : '')+'><summary style="font-size:15px;font-weight:600;color:#1D4ED8;padding:8px 0">Nome, código ou observação (opcional)</summary><div style="display:flex;flex-direction:column;gap:8px"><input id="shN" class="campo" aria-label="Nome do produto" placeholder="Nome do produto" autocomplete="off"><input id="shB" class="campo" aria-label="Referência ou código de barras" placeholder="Referência ou código de barras" autocomplete="off" value="'+esc(SH.cb)+'"><input id="shO" class="campo" aria-label="Observação" placeholder="Ex.: cores sortidas" autocomplete="off"></div></details>' +
-    '<div id="shErro"></div><button class="btn" onclick="shSalva(true)">Salvar e fotografar o próximo</button><button class="btn sec" onclick="shSalva(false)">Salvar</button></div>' +
-    '<button class="btn sec" onclick="abrirScan(\'consultar\')">Escanear produto que já tenho</button><div id="shLista"></div>';
-  shTopo();
+  var h = '<div id="shTopo"></div>';
+  if (!SH.ed) h += '<button class="btn" style="height:72px;font-size:19px" onclick="shBipa()">Bipar produto</button><button class="btn sec" onclick="shNovo(\'\', \'\', \'foto\')">Sem código de barras: fotografar</button>';
+  else {
+    var e = SH.ed, campos = '<div class="linha"><label style="flex:1;min-width:0">Preço por peça<input id="shP" class="campo" style="height:56px;font-size:21px;font-weight:700" inputmode="decimal" placeholder="0,00" autocomplete="off" oninput="shConta()"></label><label style="flex:1;min-width:0">Quantidade<input id="shQ" class="campo" style="height:56px;font-size:21px;font-weight:700" type="text" inputmode="numeric" placeholder="0" autocomplete="off" oninput="SH.ed.mexeu=1;shConta()"></label></div><div id="shCta"></div>';
+    h += '<div class="card" style="display:flex;flex-direction:column;gap:10px">';
+    if (e.p) h += '<div style="display:flex;gap:12px;align-items:center"><div id="shMini" style="flex:none"></div><div style="min-width:0"><span class="tag" style="margin:0;background:#DCFCE7;color:#166534">Já tenho</span><b style="display:block;font-size:17px;line-height:1.3;margin-top:4px;overflow-wrap:anywhere">'+esc(e.p.nome)+'</b><div class="muted" style="font-size:13px">'+[e.p.ref, e.p.codBarra].filter(Boolean).map(esc).join(' · ')+'</div></div></div><div id="shInfo"></div>' + campos;
+    else h += '<div><span class="tag" style="margin:0;background:#EDE9FE;color:#5B21B6">Produto novo</span>'+(e.cb ? '<div class="muted" style="margin-top:6px">'+(e.semVer ? 'Sem internet para conferir o código <b>'+esc(e.cb)+'</b>. Anote assim mesmo: quando o sinal voltar, o app vê se você já tem.' : 'O código <b>'+esc(e.cb)+'</b> não existe no Microvix.')+'</div>' : '')+'</div><div id="shFt"></div>' +
+      '<button class="btn sec" id="shBtF" style="height:64px" onclick="document.getElementById(\'shFi\').click()">Fotografar produto ou etiqueta</button><input type="file" id="shFi" accept="image/*" capture="environment" style="display:none" onchange="shFoto(this)">' + campos +
+      '<details id="shDet"'+(e.nome ? ' open' : '')+'><summary style="font-size:15px;font-weight:600;color:#1D4ED8;padding:8px 0">Nome, código ou observação (opcional)</summary><div style="display:flex;flex-direction:column;gap:8px"><input id="shN" class="campo" aria-label="Nome do produto" placeholder="Nome do produto" autocomplete="off" value="'+esc(e.nome || '')+'"><input id="shB" class="campo" aria-label="Referência ou código de barras" placeholder="Referência ou código de barras" autocomplete="off" value="'+esc(e.cb || '')+'"><input id="shO" class="campo" aria-label="Observação" placeholder="Ex.: cores sortidas" autocomplete="off"></div></details>';
+    h += '<div id="shErro"></div><button class="btn" onclick="shSalva(true)">'+(e.via === 'foto' ? 'Salvar e fotografar o próximo' : 'Salvar e bipar o próximo')+'</button><div class="linha"><button class="btn sec" onclick="shSalva(false)">Só salvar</button><button class="btn sec" onclick="shDesiste()">Não comprar</button></div></div>';
+  }
+  el.innerHTML = h + '<div id="shLista"></div>';
+  shTopo(); if (SH.ed && SH.ed.p) shInfo();
+}
+function shBipa(){ SH.ed = null; SH.foto = SH.mini = ''; abrirScan('show'); document.getElementById('resultados').innerHTML = '<button class="btn sec" style="margin-top:8px" onclick="shNovo(\'\', \'\', \'foto\')">Sem código de barras: fotografar</button>'; }
+function shNovo(cb, nome, via, semVer){ pararCamera(); SH.foto = SH.mini = ''; SH.ed = { cb: cb, nome: nome, via: via || 'scan', semVer: semVer }; tela('tShow'); shDesenha(); window.scrollTo(0, 0); if (via === 'foto') document.getElementById('shFi').click(); }
+function shDesiste(){ var via = SH.ed.via; SH.ed = null; SH.foto = SH.mini = ''; if (via === 'scan') shBipa(); else shDesenha(); }
+// um scanner só: se o produto existe, abre o cartão de compra; se não existe, abre o cadastro
+function shConsulta(codigo, codProduto){
+  var meu = ++CONS_SEQ; codigo = String(codigo || ''); load(true);
+  srv('consultar', PIN, codigo, codProduto, true).then(function(p){
+    if (meu !== CONS_SEQ) return; load(false);
+    if (p.naoAchou && !codProduto && /^[0-9]{1,7}$/.test(codigo)) { consultarOutroCodigo(codigo); return; }
+    if (p.naoAchou || (codProduto === codigo && !p.total && !p.precoVenda && (!p.nome || /^Produto /.test(p.nome)))) { shNovo(codigo, '', 'scan'); return; }
+    produto = p; p.extraPend = !p.offline; SH.foto = SH.mini = ''; SH.ed = { p: p, via: 'scan' }; tela('tShow'); shDesenha(); window.scrollTo(0, 0);
+    var vivo = function(){ return SH.ed && SH.ed.p === p; };
+    srv('vitrineFotos', PIN, [p.codProduto]).then(function(m){ var b = m && m[p.codProduto]; if (!b) return; var src = 'data:image/jpeg;base64,' + b, im = new Image(); im.onload = function(){ var k = 96 / Math.max(im.width, im.height), cv = document.createElement('canvas'); cv.width = im.width * k; cv.height = im.height * k; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); if (vivo()) { SH.mini = cv.toDataURL('image/jpeg', 0.7); document.getElementById('shMini').innerHTML = '<img alt="" src="'+src+'" style="width:72px;height:72px;object-fit:contain;border-radius:10px;background:#F9FAFB">'; } }; im.src = src; }).catch(function(){});
+    if (!p.offline) srv('consultaExtra', PIN, p.codProduto, p.lojas).then(function(x){ p.repo = x.repo || null; p.giro = x.giro || null; p.compra = x.compra || null; }).catch(function(){}).then(function(){ p.extraPend = false; if (vivo()) { shInfo(); shConta(); } });
+  }).catch(function(m){
+    if (meu !== CONS_SEQ) return; load(false);
+    if (/Sem conexão/.test(String(m))) shNovo(codigo || codProduto, '', 'scan', true); else { abrirScan('show'); erroScan(m); }
+  });
 }
 function shCusto(p){ var c = shCfg(); return Math.round(p * (1 + (c.ipi || 0) / 100 + (c.fr || 0) / 100) * 100) / 100; }
 function shQtd(){ return parseInt(document.getElementById('shQ').value.replace(/\D/g, ''), 10) || 0; }
+function shUlt(p){ var c = p.compra, u = c && c.custoNf ? c.custoNf : 0; if (p.custo > 0 && (!u || u > p.custo * 1.5)) u = p.custo; return Math.round(u * 100) / 100; }   // nota lançada em caixa: usa o custo unitário do cadastro
+function shInfo(){
+  var p = SH.ed.p, el = document.getElementById('shInfo'), q = document.getElementById('shQ'); if (!el) return;
+  var mes = p.repo ? mediaMes() : null, u = shUlt(p), c = p.compra, neg = p.lojas.filter(function(l){ return l.qtd < 0; }), sug = p.repo && p.repo.pronto ? p.repo.comprar : 0, f = (guardado('cpVisita') || '').toLowerCase();
+  var ja = (CP.d || []).filter(function(x){ return x.sit === 'Aberto' && x.forn.toLowerCase() === f; }).reduce(function(s, x){ return s + x.itens.filter(function(i){ return i.cod === String(p.codProduto); }).reduce(function(a, i){ return a + i.q; }, 0); }, 0);
+  SH.fila.concat(SH.feitos).forEach(function(i){ if (i.it.cod === String(p.codProduto) && i.it.forn.toLowerCase() === f && !(i.contado)) ja += i.it.q; });
+  var ln = function(a, b){ return '<div style="min-width:0"><div class="muted" style="font-size:13px">'+a+'</div><b style="font-size:17px;white-space:nowrap">'+b+'</b></div>'; };
+  el.innerHTML = '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + ln('Tenho', p.offline ? '—' : fmt(p.total)) + ln('Vendo por mês', p.extraPend ? '…' : mes === null ? '—' : fmt(mes)) + ln('Última compra' + (!p.extraPend && c && c.data ? ', ' + esc(String(c.data).slice(0, 5) + String(c.data).slice(-5).replace(/\/20/, '/')) : ''), p.extraPend ? '…' : u ? brl(u) : '—') + ln('Venda hoje', p.precoVenda ? brl(p.precoVenda) : '—') + '</div>' +
+    (p.offline ? '' : '<div class="muted" style="font-size:13px;margin-top:6px">'+p.lojas.map(function(l){ return esc(l.nome)+': '+fmt(l.qtd); }).join(' · ')+(mes > 0 && p.total > 0 ? ' · dura uns '+fmt(Math.round(p.total / mes * 30))+' dias' : '')+'</div>') +
+    (neg.length ? '<div class="sug c">Estoque negativo em '+esc(neg.map(function(l){ return l.nome; }).join(' e '))+': confira antes de confiar na quantidade.</div>' : '') +
+    (ja ? '<div class="sug c">Já está neste pedido com '+fmt(ja)+' peças. O que você salvar agora soma.</div>' : '') +
+    (p.extraPend ? '' : '<div class="sug t">'+(sug ? 'Sugestão: <b>'+fmt(sug)+' peças</b> para durar '+p.repo.dias+' dias.' : p.repo ? 'Pela venda, não precisa comprar agora.' : 'Sem giro para sugerir a quantidade.')+'</div>');
+  if (sug && q && !q.value && !SH.ed.mexeu) { q.value = sug; shConta(); }
+}
 function shConta(){
   document.getElementById('shErro').innerHTML = '';
-  var p = cpNum(document.getElementById('shP').value), q = shQtd(), c = shCusto(p);
-  document.getElementById('shCta').innerHTML = c ? '<div class="sug t" style="margin:0">'+(c !== p ? 'Custo com IPI e frete: <b>'+brl(c)+'</b><br>' : '')+'Venda com markup de 100%: <b>'+brl(c * 2)+'</b>'+(q ? '<br>Este produto: <b>'+brl(c * q)+'</b>' : '')+'</div>' : '';
+  var p = cpNum(document.getElementById('shP').value), q = shQtd(), c = shCusto(p), cf = shCfg(), x = SH.ed.p, h = '';
+  if (c) {
+    if (x) {
+      var u = x.extraPend ? 0 : shUlt(x), sf = p * (1 + (cf.ipi || 0) / 100), d = u ? Math.round((sf / u - 1) * 100) : 0, m = x.precoVenda ? Math.round((x.precoVenda / c - 1) * 100) : null;
+      if (u) h += '<div class="sug '+(d > 0 ? 'c' : 'ok')+'" style="margin:0 0 6px"><b>'+(d > 0 ? d+'% mais caro' : d < 0 ? -d+'% mais barato' : 'Mesmo preço')+'</b> que a última compra</div>';
+      h += '<div class="sug t" style="margin:0">'+(c !== p ? 'Custo com IPI e frete: <b>'+brl(c)+'</b><br>' : '')+(m !== null ? 'Vendendo a '+brl(x.precoVenda)+': markup de <b style="color:'+(m >= 100 ? '#166534' : '#B45309')+'">'+m+'%</b><br>' : '')+(m === null || m < 100 ? 'Para 100% de markup: <b>'+brl(c * 2)+'</b><br>' : '')+(q ? 'Este produto: <b>'+brl(c * q)+'</b>' : '')+'</div>';
+    } else h = '<div class="sug t" style="margin:0">'+(c !== p ? 'Custo com IPI e frete: <b>'+brl(c)+'</b><br>' : '')+'Venda com markup de 100%: <b>'+brl(c * 2)+'</b>'+(q ? '<br>Este produto: <b>'+brl(c * q)+'</b>' : '')+'</div>';
+  }
+  document.getElementById('shCta').innerHTML = h;
 }
 function shTopo(){
   var el = document.getElementById('shTopo'); if (!el) return;
@@ -1749,7 +1798,7 @@ function shTopo(){
   el.innerHTML = '<div class="card"><div class="mt-lin"><b style="font-size:17px;min-width:0;overflow-wrap:anywhere">'+esc(f)+'</b><b style="font-size:22px;white-space:nowrap">'+brl(t)+'</b></div><div class="muted">'+n+(n === 1 ? ' produto' : ' produtos')+' · '+fmt(pe)+' peças'+(SH.base ? '' : ' (sem contar o que já estava no pedido)')+'</div>' +
     (c.lim ? '<div class="sug '+(sobra < 0 ? 'c' : 'ok')+'">'+(sobra < 0 ? 'Passou '+brl(-sobra)+' do limite de '+brl(c.lim) : 'Ainda dá para gastar '+brl(sobra))+'</div>' : '') +
     (SH.fila.length ? '<div class="sug c">'+SH.fila.length+(SH.fila.length === 1 ? ' produto guardado' : ' produtos guardados')+' no celular. '+(SH.aviso ? esc(SH.aviso) : 'Enviando…')+'</div>' : '') +
-    '<div class="linha" style="margin-top:10px"><button class="btn sec" style="height:44px;font-size:14px" onclick="SH.mudar=true;shDesenha()">Mudar IPI, frete ou limite</button><button class="btn sec" style="height:44px;font-size:14px" onclick="shFim()">Encerrar visita</button></div></div>';
+    '<div class="linha" style="margin-top:10px"><button class="btn sec" style="height:44px;font-size:14px" onclick="SH.ed=null;SH.mudar=true;shDesenha()">Mudar IPI, frete ou limite</button><button class="btn sec" style="height:44px;font-size:14px" onclick="shFim()">Encerrar visita</button></div></div>';
   var l = SH.fila.map(function(i){ return { i: i, ok: false }; }).concat(SH.feitos.map(function(i){ return { i: i, ok: true }; })).filter(function(x){ return x.i.it.forn === f; }).sort(function(a, b){ return a.i.k < b.i.k ? 1 : -1; }).slice(0, 30);
   document.getElementById('shLista').innerHTML = l.length ? '<div class="card"><b>Anotados agora</b>' + l.map(function(x){ var i = x.i.it; return '<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #F3F4F6">'+(x.i.mini ? '<img alt="" src="'+x.i.mini+'" style="width:48px;height:48px;object-fit:cover;border-radius:8px">' : '<div style="width:48px;height:48px;border-radius:8px;background:#F3F4F6"></div>')+'<div style="flex:1;min-width:0"><b>'+fmt(i.q)+' × '+(i.preco ? brl(i.preco) : 'sem preço')+'</b><div class="muted" style="font-size:13px;overflow-wrap:anywhere">'+esc(/^FALTA COMPLETAR/.test(i.nome) ? 'Completar pela foto' : i.nome)+(x.ok ? ' · no pedido' : ' · no celular')+'</div></div>'+(x.ok ? '' : '<button class="btn sec" style="width:auto;height:44px;padding:0 12px;font-size:14px" onclick="shTira(\''+x.i.k+'\')">Tirar</button>')+'</div>'; }).join('') + '<button class="btn sec" style="height:44px;font-size:14px;margin-top:10px" onclick="shVer()">Ver o pedido completo</button></div>' : '';
 }
@@ -1766,26 +1815,33 @@ function shFoto(inp){
   }).catch(function(m){ ft.innerHTML = '<div class="erro">'+esc(m)+'</div>'; }).then(function(){ SH.lendo = null; });
 }
 function shSalva(prox){
-  var g = function(i){ return document.getElementById(i).value.trim(); }, p = cpNum(g('shP')), q = shQtd(), nome = g('shN'), cod = g('shB'), er = document.getElementById('shErro');
-  var falta = SH.lendo ? 'A foto ainda está sendo preparada. Toque de novo em um segundo.' : !SH.foto && !nome ? 'Tire a foto ou escreva o nome do produto.' : q < 1 ? 'Informe a quantidade de peças.' : '';
+  var g = function(i){ var e = document.getElementById(i); return e ? e.value.trim() : ''; }, e = SH.ed, x = e.p, p = cpNum(g('shP')), q = shQtd(), nome = x ? x.nome : g('shN'), cod = g('shB'), er = document.getElementById('shErro');
+  var falta = SH.lendo ? 'A foto ainda está sendo preparada. Toque de novo em um segundo.' : !x && !SH.foto && !nome ? 'Tire a foto ou escreva o nome do produto.' : q < 1 ? 'Informe a quantidade de peças.' : '';
   if (falta) { er.innerHTML = '<div class="erro">'+falta+'</div>'; return; }
   var d = new Date(), z = function(n){ return ('0' + n).slice(-2); }, k = d.getTime() + '' + Math.floor(100 + Math.random() * 900), c = shCfg(), cu = shCusto(p), barra = /^\d{8,14}$/.test(cod), v = function(n){ return String(n).replace('.', ','); };
-  var it = { forn: guardado('cpVisita'), q: q, cod: '', ult: 0, nome: nome || 'FALTA COMPLETAR ' + z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()), ref: barra ? '' : cod, cb: barra ? cod : '', preco: cu, venda: cu * 2, cx: 0, foto: SH.foto,
-    obs: '#' + k + [p ? 'Preço ' + brl(p) + (c.ipi ? ' + IPI ' + v(c.ipi) + '%' : '') + (c.fr ? ' + frete ' + v(c.fr) + '%' : '') : '', g('shO')].filter(Boolean).map(function(x){ return ' · ' + x; }).join('') };   // #k: marca para não gravar duas vezes se a resposta se perder
-  var novo = { k: k, it: it, mini: SH.mini, tent: 0 }; SH.fila.push(novo); SH.foto = SH.mini = SH.cb = ''; SH.aviso = '';
-  shDesenha(); window.scrollTo(0, 0); if (prox) document.getElementById('shFi').click();
+  var it = { forn: guardado('cpVisita'), q: q, cod: x ? String(x.codProduto) : '', ult: x && !x.extraPend ? shUlt(x) : 0, nome: nome || 'FALTA COMPLETAR ' + z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()), ref: x ? x.ref || '' : barra ? '' : cod, cb: x ? x.codBarra || '' : barra ? cod : '', preco: cu, venda: x ? 0 : cu * 2, cx: 0, foto: x ? '' : SH.foto,
+    obs: '#' + k + [p ? 'Preço ' + brl(p) + (c.ipi ? ' + IPI ' + v(c.ipi) + '%' : '') + (c.fr ? ' + frete ' + v(c.fr) + '%' : '') : '', g('shO')].filter(Boolean).map(function(t){ return ' · ' + t; }).join('') };   // #k: marca para não gravar duas vezes se a resposta se perder
+  var novo = { k: k, it: it, mini: SH.mini, tent: 0, ver: !!(e.semVer && cod) }; SH.fila.push(novo); SH.foto = SH.mini = SH.aviso = ''; SH.ed = null;
+  if (prox && e.via === 'foto') shNovo('', '', 'foto'); else if (prox) shBipa(); else { shDesenha(); window.scrollTo(0, 0); }
   shBanco(function(s){ return s.put(novo); }).catch(function(){ alert('O celular não deixou guardar este produto. Não feche o app até ele aparecer como "no pedido".'); }).then(shSobe);
 }
 function shApaga(k){ SH.fila = SH.fila.filter(function(i){ return i.k !== k; }); return shBanco(function(s){ return s.delete(k); }).catch(function(){}); }
 function shTira(k){ if (SH.atual === k) { alert('Este produto está subindo agora. Se precisar, tire pelo pedido completo.'); return; } if (confirm('Tirar este produto?')) shApaga(k).then(shTopo); }
+// sobe um por vez. Antes de repetir um envio, confere se o anterior já tinha entrado (pela marca #k ou pela quantidade, quando o produto é somado a um que já estava no pedido)
 function shSobe(){
   if (SH.subindo || !USER || !USER.dono) return; var i = SH.fila[0]; if (!i) { SH.aviso = ''; shTopo(); return; }
-  SH.subindo = true; SH.atual = i.k;
-  var ver = i.tent ? srv('cpLista', PIN).then(function(l){ return l.some(function(p){ return p.itens.some(function(x){ return String(x.obs).indexOf('#' + i.k) >= 0; }); }); }) : Promise.resolve(false);   // já tentou antes: confere se não entrou
-  ver.then(function(tem){ if (tem) return; i.tent++; return shBanco(function(s){ return s.put(i); }).catch(function(){}).then(function(){ return srv('cpPor', PIN, i.it); }); }).then(function(){
-    SH.feitos.push({ k: i.k, mini: i.mini, it: { forn: i.it.forn, q: i.it.q, preco: i.it.preco, nome: i.it.nome } });
-    if (SH.base && SH.base.forn === i.it.forn) { SH.base.n++; SH.base.pecas += i.it.q; SH.base.total += i.it.q * i.it.preco; }
-    return shApaga(i.k).then(function(){ SH.subindo = false; SH.atual = SH.aviso = ''; shTopo(); if (SH.fila.length) shSobe(); else if (!SH.base || !SH.base.id) shBase(); });
+  SH.subindo = true; SH.atual = i.k; var guarda = function(){ return shBanco(function(s){ return s.put(i); }).catch(function(){}); };
+  var qtdNo = function(l){ return l.filter(function(p){ return p.sit === 'Aberto' && p.forn.toLowerCase() === i.it.forn.toLowerCase(); }).reduce(function(s, p){ return s + p.itens.filter(function(x){ return x.cod === i.it.cod; }).reduce(function(a, x){ return a + x.q; }, 0); }, 0); };
+  var ver = !i.ver ? Promise.resolve() : srv('consultar', PIN, i.it.cb || i.it.ref, null, true).then(function(p){   // anotado sem internet: agora dá para saber se já existe
+    i.ver = false; if (p.naoAchou || !p.codProduto || p.offline || !p.nome || /^Produto /.test(p.nome)) return guarda();
+    i.it.cod = String(p.codProduto); i.it.nome = p.nome; i.it.ref = p.ref || ''; i.it.cb = p.codBarra || i.it.cb; i.it.ult = p.custo || 0; i.it.venda = 0; i.it.foto = ''; return guarda(); });
+  ver.then(function(){ return i.tent || i.it.cod ? srv('cpLista', PIN) : null; }).then(function(l){
+    if (l && i.tent && (l.some(function(p){ return p.itens.some(function(x){ return String(x.obs).indexOf('#' + i.k) >= 0; }); }) || (i.it.cod && i.antes !== undefined && qtdNo(l) >= i.antes + i.it.q))) return;
+    if (i.it.cod && l) i.antes = qtdNo(l);
+    i.tent++; return guarda().then(function(){ return srv('cpPor', PIN, i.it); });
+  }).then(function(){
+    SH.feitos.push({ k: i.k, mini: i.mini, it: { forn: i.it.forn, q: i.it.q, preco: i.it.preco, nome: i.it.nome, cod: i.it.cod } });
+    return shApaga(i.k).then(function(){ SH.subindo = false; SH.atual = SH.aviso = ''; if (SH.base && SH.base.forn === i.it.forn) { SH.base.n++; SH.base.pecas += i.it.q; SH.base.total += i.it.q * i.it.preco; } shTopo(); if (SH.fila.length) shSobe(); else shBase(); });
   }).catch(function(m){ SH.subindo = false; SH.atual = ''; SH.aviso = /Sem conexão/.test(String(m)) ? 'Sem internet: sobe sozinho quando o sinal voltar.' : String(m && m.message || m); shTopo(); });
 }
 window.addEventListener('online', shSobe); setInterval(function(){ if (SH.fila.length) shSobe(); }, 30000);
