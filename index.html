@@ -113,6 +113,14 @@ label{font-size:13px;font-weight:600;color:#374151}
 .mt-sv{border-radius:12px;padding:12px 14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px}
 .mt-sv b{display:block;font-size:15px}
 .mt-sel{height:50px;flex:1;min-width:0;border:1.5px solid #D1D5DB;border-radius:12px;font-size:16px;background:#fff;color:#111827;padding:0 10px}
+.aj-b{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:#1D4ED8;color:#fff;font-size:23px;font-weight:700;line-height:1;padding:0}
+#aj{position:fixed;inset:0;background:rgba(11,15,20,.6);z-index:95;display:flex;align-items:flex-end;justify-content:center}
+#aj>div{background:#fff;color:#111827;width:100%;max-width:600px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom))}
+#aj h2{margin:0 0 16px;font-size:22px}
+#aj ol{list-style:none;margin:0;padding:0;counter-reset:p}
+#aj li{counter-increment:p;display:flex;gap:12px;align-items:center;font-size:17px;line-height:1.35;margin-bottom:13px}
+#aj li:before{content:counter(p);flex:none;width:30px;height:30px;border-radius:50%;background:#EFF6FF;color:#1D4ED8;font-weight:700;display:flex;align-items:center;justify-content:center}
+#aj p{background:#F3F4F6;border-radius:14px;padding:13px 14px;font-size:15px;line-height:1.4;margin:6px 0 16px}
 </style>
 </head>
 <body>
@@ -457,6 +465,7 @@ function tela(id){ document.querySelectorAll('.tela').forEach(function(t){t.clas
   try {
     history.replaceState({ base: 1 }, ''); history.pushState({ app: 1 }, '');
     window.addEventListener('popstate', function(){
+      if (document.getElementById('aj')) { history.pushState({ app: 1 }, ''); ajFecha(); return; }   // orientação aberta: Voltar só fecha o quadro
       if (document.getElementById('pfZ')) { history.pushState({ app: 1 }, ''); pfFecha(); return; }   // foto ampliada: Voltar só fecha a foto
       var t = document.querySelector('.tela.on'), v = t && t.querySelector('.voltar');
       if (document.getElementById('carregando').classList.contains('on')) { history.pushState({ app: 1 }, ''); return; }
@@ -594,6 +603,35 @@ function irPainel(){
   }).catch(function(){ document.getElementById('pendTxt').textContent='não consegui ler a planilha'; });
 }
 
+// ---------- orientação de uso: botão "!" no topo das telas (até 3 passos e uma dica, conforme o acesso) ----------
+function ajTexto(id){
+  var m = id === 'tScan' || id === 'tProduto' ? modo : '', fixa = vitLojaFixa();
+  var podeRes = USER.so !== 'consulta' && USER.nome !== 'Galpão';
+  if (m === 'transferir') return ['Transferir', ['Escaneie o produto ou digite o nome.', 'Escolha a loja e a quantidade.', 'Toque em <b>Adicionar na planilha</b>.'], 'Errou? Toque em <b>Desfazer</b>.'];
+  if (m === 'quebra') return ['Registrar quebra', ['Escaneie o produto ou digite o nome.', 'Escolha a loja, a quantidade e o motivo.', 'Tire a foto e toque em <b>Registrar quebra</b>.'], 'No motivo <b>Quebrado</b>, a foto é obrigatória.'];
+  if (id === 'tProduto' && podeRes && produto && !produto.offline && produto.lojas[0] && produto.lojas[0].qtd > 0)
+    return ['Reservar do Galpão', ['Toque em <b>Reservar</b>.', fixa ? 'Coloque a quantidade.' : 'Escolha a loja e a quantidade.', 'Confirme em <b>Reservar</b>. O Galpão separa.'], 'Sua loja já pediu? O app avisa. Reservar de novo soma mais peças.'];
+  if (m === 'consultar') return ['Consultar', ['Escaneie o código ou digite o nome.', 'Veja o preço e o estoque.'].concat(podeRes ? ['Quer do Galpão? Toque em <b>Reservar</b>.'] : []), 'A câmera não leu? Digite o código ou toque em <b>Tirar foto</b>.'];
+  if (id === 'tVit') return ['Chegou no Galpão', ['Toque na nota para ver os produtos.', 'Coloque quantas peças a loja quer.', 'Toque em <b>Enviar</b>.'], fixa ? 'O pedido vai em nome da sua loja.' : 'Escolha antes para qual loja é o pedido.'];
+  if (id === 'tPed') return ['Pedidos das lojas', ['Pegue o produto na prateleira.', 'Tem? Toque em <b>OK</b>. Não tem? <b>Esgotou</b>.', 'Toque em <b>Enviar para a planilha</b>.'], 'Quantidade diferente? Corrija o número antes do OK.'];
+  if (id === 'tBal') return ['Balanço', ['Chegou mercadoria? <b>Adicionar</b> soma ao estoque.', 'Contou a prateleira? <b>Ajustar</b> troca o estoque.', 'Escolha a loja e toque em <b>Começar</b>.'], 'O estoque só muda depois que a gerência importa no Microvix.'];
+  if (id === 'tBalI' || m === 'bal') return ['Contar as peças', ['Escolha quanto cada bipe soma: 1 peça ou a caixa.', 'Toque em <b>Escanear peças</b> e vá bipando.', 'Confira a lista e corrija se precisar.'], 'Cada bipe já fica salvo. Pode parar e continuar depois.'];
+  if (id === 'tLista' || id === 'tListaItem' || m === 'lista') return ['Lista escolar', ['Toque em um item <b>Pendente</b>.', 'Marque os produtos que a loja vende para ele.', 'Toque em <b>Salvar</b>.'], 'Acabou na loja? Abra o item e toque em <b>Produto em falta</b>.'];
+  return ['Conferir nota', ['Toque na nota que chegou.', 'Escaneie as peças ou toque em <b>Veio tudo</b>.', 'Toque em <b>Concluir conferência</b>.'], 'Não achou a nota? Toque em <b>Buscar notas novas</b>.'];
+}
+function ajAbre(id){
+  var a = ajTexto(id), d = document.createElement('div'); ajFecha();
+  d.id = 'aj'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Como usar: ' + a[0]);
+  d.innerHTML = '<div><h2>' + a[0] + '</h2><ol>' + a[1].map(function(x){ return '<li><span>' + x + '</span></li>'; }).join('') + '</ol><p>' + a[2] + '</p><button class="btn" onclick="ajFecha()">Entendi</button></div>';
+  d.onclick = function(e){ if (e.target === d) ajFecha(); };
+  document.body.appendChild(d); d.querySelector('button').focus();
+}
+function ajFecha(){ var d = document.getElementById('aj'); if (d) d.remove(); }
+['tScan','tProduto','tVit','tPed','tBal','tBalI','tConf','tConfN','tLista','tListaItem'].forEach(function(id){
+  var b = document.createElement('button'); b.className = 'aj-b'; b.textContent = '!'; b.setAttribute('aria-label', 'Como usar esta tela'); b.onclick = function(){ ajAbre(id); };
+  document.querySelector('#' + id + ' .topo').appendChild(b);
+});
+
 // ---------- scanner ----------
 function abrirScan(m){
   modo = m;
@@ -686,7 +724,9 @@ function bip(){
   if (navigator.vibrate) navigator.vibrate(80);
 }
 var ULT_LIDO = { c: '', t: 0 }, ULT_PROD = { c: '', t: 0, ok: false };
-function lido(txt){ txt = String(txt).trim(); var ag = Date.now();
+function lido(txt){
+  if (document.getElementById('aj')) return;   // lendo a orientação: a câmera espera
+  txt = String(txt).trim(); var ag = Date.now();
   if (modo !== 'bal' && txt === ULT_LIDO.c && ag - ULT_LIDO.t < 2500) return;   // a câmera lê o mesmo código várias vezes seguidas
   if (modo === 'transferir' && ULT_PROD.c && txt === ULT_PROD.c && ag - ULT_PROD.t < 60000 && !ULT_PROD.ok) {   // produto que acabou de ser lançado ainda na frente da câmera
     var se = document.getElementById('scanErro');

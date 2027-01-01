@@ -107,3 +107,4 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFC5
 .n-st{display:flex;align-items:center;background:#E9EDF8;border-radius:14px;height:46px}.n-st button{width:46px;height:46px;border:0;background:none;font-size:24px;color:#12204A}.n-st input{flex:1;min-width:0;width:0;height:46px;border:0;background:none;text-align:center;font-size:18px;font-weight:600;color:#14192B;padding:0;-moz-appearance:textfield}.n-st input::-webkit-inner-spin-button{display:none}
 .n-tr{flex-direction:row;align-items:center;gap:16px;background:#FFC52E;color:#12204A;padding:26px 20px;font-size:15px}.n-tr b{display:block;font-size:24px;margin-bottom:3px}
 .n-gal #tPed .conteudo{padding-bottom:116px}
+.aj-b{background:#3B6FE0}
