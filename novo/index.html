@@ -76,7 +76,7 @@ label{font-size:13px;font-weight:600;color:#3A4358}
 .atalhos button{height:44px;border:0;border-radius:10px;background:#E9EDF8;color:#1F56C4;font-weight:700;font-size:14px}
 .rodape{padding:12px 16px 24px;background:#fff;border-top:1px solid #E0E4EF;display:flex;flex-direction:column;gap:8px}
 .resultado{padding:12px 4px;border-bottom:1px solid #F1F3F9;background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%;font-size:15px}
-.ok{width:64px;height:64px;border-radius:50%;background:#DCFCE7;color:#1B6B37;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto}
+.ok:not(.sug){width:64px;height:64px;border-radius:50%;background:#DCFCE7;color:#1B6B37;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto}
 .carregando{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:9}
 .carregando.on{display:flex}
 .carregando div{background:#fff;border-radius:14px;padding:16px 22px;font-weight:600}
@@ -522,6 +522,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFC5
   <div class="topo"><button class="voltar" style="color:#1F56C4" onclick="CP.abre ? (CP.abre = '', cpRender()) : irPainel()">‹</button><h1 id="cpTit">Compras</h1></div>
   <div class="conteudo" id="cpCont"></div>
 </section>
+<section id="tShow" class="tela">
+  <div class="topo"><button class="voltar" style="color:#1F56C4" onclick="irPainel()">‹</button><h1>Modo showroom</h1></div>
+  <div class="conteudo" id="shCont"></div>
+</section>
 <section id="tCpF" class="tela">
   <div class="topo"><button class="voltar" style="color:#1F56C4" onclick="cpVoltaForm()">‹</button><h1 id="cpFTit">Pôr no pedido</h1></div>
   <div class="conteudo" id="cpForm"></div>
@@ -711,6 +715,7 @@ function sair(){ guardar('pin',null); guardar('bioId',null); guardar('bioRecusad
 
 // ---------- painel ----------
 function irPainel(){
+  if (USER.dono) shCarrega().then(function(){ if (SH.fila.length) shSobe(); });   // produtos do showroom que ficaram no celular
   pararCamera();
   document.getElementById('nomeUser').textContent = USER.nome;
   tela('tPainel');
@@ -837,6 +842,7 @@ function ajTexto(id){
   if (id === 'tBal') return ['Balanço', ['Chegou mercadoria? <b>Adicionar</b> soma ao estoque.', 'Contou a prateleira? <b>Ajustar</b> troca o estoque.', 'Escolha a loja e toque em <b>Começar</b>.'], 'O estoque só muda depois que a gerência importa no Microvix.'];
   if (id === 'tBalI' || m === 'bal') return ['Contar as peças', ['Escolha quanto cada bipe soma: 1 peça ou a caixa.', 'Toque em <b>Escanear peças</b> e vá bipando.', 'Confira a lista e corrija se precisar.'], 'Cada bipe já fica salvo. Pode parar e continuar depois.'];
   if (id === 'tLista' || id === 'tListaItem' || m === 'lista') return ['Lista escolar', ['Toque em um item <b>Pendente</b>.', 'Marque os produtos que a loja vende para ele.', 'Toque em <b>Salvar</b>.'], 'Acabou na loja? Abra o item e toque em <b>Produto em falta</b>.'];
+  if (id === 'tShow') return ['Modo showroom', ['Escolha o fornecedor uma vez.', 'Fotografe a etiqueta e ponha o preço por peça e a quantidade.', 'Toque em <b>Salvar e fotografar o próximo</b>.'], 'Sem internet, fica no celular e sobe sozinho. Depois, peça ao Claude: "completa os produtos novos".'];
   if (id === 'tCalc') return ['Calculadora de preço', ['Digite o custo do produto.', 'Preencha o preço, o markup ou a margem.', 'Veja o lucro e arredonde o preço.'], '<b>Markup</b> é o lucro sobre o custo. <b>Margem</b> é o lucro sobre a venda. Dobrar o custo dá markup de 100% e margem de 50%.'];
   return ['Conferir nota', ['Toque na nota que chegou.', 'Escaneie as peças ou toque em <b>Veio tudo</b>.', 'Toque em <b>Concluir conferência</b>.'], 'Não achou a nota? Toque em <b>Buscar notas novas</b>.'];
 }
@@ -848,7 +854,7 @@ function ajAbre(id){
   document.body.appendChild(d); d.querySelector('button').focus();
 }
 function ajFecha(){ var d = document.getElementById('aj'); if (d) d.remove(); }
-['tScan','tProduto','tVit','tPed','tBal','tBalI','tConf','tConfN','tLista','tListaItem','tCalc'].forEach(function(id){
+['tScan','tProduto','tVit','tPed','tBal','tBalI','tConf','tConfN','tLista','tListaItem','tCalc','tShow'].forEach(function(id){
   var b = document.createElement('button'); b.className = 'aj-b'; b.textContent = '!'; b.setAttribute('aria-label', 'Como usar esta tela'); b.onclick = function(){ ajAbre(id); };
   document.querySelector('#' + id + ' .topo').appendChild(b);
 });
@@ -1731,7 +1737,7 @@ function cpRender(){
   document.getElementById('cpTit').textContent = p ? p.forn : 'Compras';
   if (!p) {
     CP.abre = '';
-    el.innerHTML = '<div class="linha"><button class="btn" onclick="abrirScan(\'consultar\')">Escanear produto</button><button class="btn sec" onclick="cpNovo(\'\')">Produto novo</button></div>' +
+    el.innerHTML = '<button class="btn" onclick="abrirShow()">'+(vis ? 'Continuar no showroom' : 'Modo showroom')+'</button><div class="linha"><button class="btn sec" onclick="abrirScan(\'consultar\')">Escanear produto</button><button class="btn sec" onclick="cpNovo(\'\')">Produto novo</button></div>' +
       (vis ? '<div class="sug t" style="margin:0;display:flex;align-items:center;gap:10px"><span style="flex:1">Visita aberta: <b>'+esc(vis)+'</b>. Os próximos itens vão para este fornecedor.</span><button class="btn sec" style="width:auto;height:44px;padding:0 14px;font-size:14px" onclick="guardar(\'cpVisita\',null);cpRender()">Encerrar</button></div>' : '') +
       (CP.d.length ? '' : '<div class="card" style="text-align:center">Nenhum pedido ainda. Consulte um produto e toque em <b>Pôr no pedido de compra</b>.</div>') +
       CP.d.map(function(x){ return '<button class="card" onclick="CP.abre=\''+esc(x.id)+'\';cpRender();window.scrollTo(0,0)" style="border:0;width:100%;text-align:left;color:#14192B;font-size:15px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><b style="font-size:16px;min-width:0;overflow-wrap:anywhere">'+esc(x.forn)+'</b><b style="white-space:nowrap">'+brl(x.total)+'</b></div>' +
@@ -1744,7 +1750,7 @@ function cpRender(){
     p.itens.map(function(i){
       var dif = i.preco && i.ult ? Math.round((i.preco / i.ult - 1) * 100) : 0;
       return '<div class="card" style="padding:14px"><b style="font-size:15px;line-height:1.3;overflow-wrap:anywhere">'+esc(i.nome)+'</b><div class="muted" style="font-size:12px">'+[i.ref, i.cb].filter(Boolean).map(esc).join(' · ')+(i.novo?' <span class="tag" style="margin:0;background:#EDE9FE;color:#5B21B6">Novo</span>':'')+'</div>' +
-        (i.obs ? '<div class="muted" style="margin-top:4px">'+esc(i.obs)+'</div>' : '') +
+        (shLimpa(i.obs) ? '<div class="muted" style="margin-top:4px">'+esc(shLimpa(i.obs))+'</div>' : '') +
         '<div class="muted" style="margin-top:4px">'+[i.cx?'Caixa com '+fmt(i.cx):'', i.venda?'Venda '+brl(i.venda):'', (i.ult?'Última compra '+brl(i.ult)+(dif?' (<b style="color:'+(dif>0?'#B91C1C':'#166534')+'">'+(dif>0?'+':'')+dif+'%</b>)':''):i.novo?'':'Sem compra anterior')].filter(Boolean).join(' · ')+'</div>' +
         (i.foto ? '<div id="cpf_'+i.row+'"><button class="btn sec" style="height:44px;font-size:14px;margin-top:8px" onclick="cpVerFoto('+i.row+',\''+esc(i.foto)+'\')">Ver foto</button></div>' : '') +
         (ab ? '<div style="display:flex;gap:8px;align-items:flex-end;margin-top:10px"><label style="flex:1">Quantidade<input class="campo" style="height:44px" type="number" inputmode="numeric" id="cpq_'+i.row+'" value="'+i.q+'" onchange="cpMuda('+i.row+')"></label><label style="flex:1">Preço unit.<input class="campo" style="height:44px" type="text" inputmode="decimal" id="cpp_'+i.row+'" value="'+(i.preco?cpTxt(i.preco):'')+'" onchange="cpMuda('+i.row+')"></label><button class="btn verm" style="width:auto;padding:0 6px" onclick="cpTira('+i.row+')">Tirar</button></div>'
@@ -1759,8 +1765,9 @@ function cpMuda(row){ var q = parseInt(document.getElementById('cpq_'+row).value
 function cpTira(row){ if (confirm('Tirar este produto do pedido?')) cpGrava('cpMudar', [CP.abre, row, 0, 0]); }
 function cpSit(env){ if (env && !confirm('Marcar este pedido como enviado? O próximo item deste fornecedor abre um pedido novo.')) return; cpGrava('cpSituacao', [CP.abre, env]); }
 function cpVerFoto(row, id){ var b = document.getElementById('cpf_'+row); b.innerHTML = '<div class="muted">Carregando…</div>'; srv('cpFoto', PIN, id).then(function(f){ b.innerHTML = '<img src="data:image/jpeg;base64,'+f+'" alt="Foto do produto" style="width:100%;border-radius:12px;margin-top:8px">'; }).catch(function(m){ b.innerHTML = '<div class="erro">'+esc(m)+'</div>'; }); }
-function cpTexto(p){ return 'Pedido Top Mix - ' + p.forn + '\n\n' + p.itens.map(function(i){ return '• ' + [i.ref ? 'Ref. ' + i.ref : i.cb, i.nome].filter(Boolean).join(' - ') + '\n  ' + fmt(i.q) + ' un' + (i.novo ? (i.obs ? ' (' + i.obs + ')' : '') : i.preco ? ' x ' + brl(i.preco) + ' com impostos' : ''); }).join('\n') + '\n\nTotal: ' + fmt(p.pecas) + ' peças'; }
+function cpTexto(p){ return 'Pedido Top Mix - ' + p.forn + '\n\n' + p.itens.map(function(i){ return '• ' + [i.ref ? 'Ref. ' + i.ref : i.cb, i.nome].filter(Boolean).join(' - ') + '\n  ' + fmt(i.q) + ' un' + (i.novo ? (shLimpa(i.obs) ? ' (' + shLimpa(i.obs) + ')' : '') : i.preco ? ' x ' + brl(i.preco) + ' com impostos' : ''); }).join('\n') + '\n\nTotal: ' + fmt(p.pecas) + ' peças'; }
 function cpEnvia(){
+  var inc = cpAtual().itens.filter(function(i){ return /^FALTA COMPLETAR/.test(i.nome); }).length; if (inc && !confirm(inc + (inc === 1 ? ' produto ainda está' : ' produtos ainda estão') + ' sem nome. Peça ao Claude: "completa os produtos novos". Compartilhar assim mesmo?')) return;
   var tx = cpTexto(cpAtual());
   if (navigator.share) { navigator.share({ text: tx }).catch(function(){}); return; }
   if (navigator.clipboard) navigator.clipboard.writeText(tx).then(function(){ alert('Pedido copiado. É só colar no WhatsApp ou no e-mail.'); }, function(){ alert(tx); }); else alert(tx);
@@ -1788,7 +1795,7 @@ function cpCompara(){
   var v = cpNum(document.getElementById('cpP').value), u = CP.base.ult, d = v && u ? Math.round((v / u - 1) * 100) : 0, m = v && produto && produto.precoVenda ? Math.round((produto.precoVenda / v - 1) * 100) : null;
   document.getElementById('cpCmp').innerHTML = !v ? '' : (u ? '<div class="sug '+(d>0?'c':'ok')+'">'+(d>0?d+'% mais caro que a última compra':d<0?-d+'% mais barato que a última compra':'Mesmo preço da última compra')+'</div>' : '') + (m!==null ? '<div class="muted" style="margin-top:6px">Com a venda em '+brl(produto.precoVenda)+', o markup fica em <b style="color:'+(m>=100?'#166534':'#B45309')+'">'+m+'%</b>.</div>' : '');
 }
-function cpOfereceNovo(txt){ if (modo !== 'consultar' || !USER.dono) return; CP.txt = String(txt || ''); document.getElementById('resultados').insertAdjacentHTML('beforeend', '<button class="btn" style="background:#0F766E;margin-top:8px" onclick="cpNovo(CP.txt)">🛒 Adicionar como produto novo na compra</button>'); }
+function cpOfereceNovo(txt){ if (modo !== 'consultar' || !USER.dono) return; CP.txt = String(txt || ''); if (guardado('cpVisita')) document.getElementById('resultados').insertAdjacentHTML('beforeend', '<button class="btn" style="margin-top:8px" onclick="abrirShow(/^[0-9]+$/.test(CP.txt) ? CP.txt : \'\')">Produto novo: fotografar no showroom</button>'); document.getElementById('resultados').insertAdjacentHTML('beforeend', '<button class="btn" style="background:#0F766E;margin-top:8px" onclick="cpNovo(CP.txt)">🛒 Adicionar como produto novo na compra</button>'); }
 function cpNovo(txt){
   pararCamera(); var num = /^\d{8,14}$/.test(txt); CP.novo = true; CP.foto = ''; CP.volta = document.querySelector('.tela.on').id; CP.base = { cod: '', cb: num ? txt : '', ult: 0 };
   document.getElementById('cpFTit').textContent = 'Produto novo';
@@ -1821,10 +1828,99 @@ function cpSalva(){
   guardar('cpVisita', document.getElementById('cpVis').checked ? forn : null);
   var b = document.getElementById('cpOk'); b.disabled = true; b.textContent = 'Gravando…';
   srv('cpPor', PIN, it).then(function(r){
-    document.getElementById('cpForm').innerHTML = '<div class="card" style="text-align:center"><div class="ok">✓</div><b style="font-size:19px;display:block;margin-top:10px">No pedido de '+esc(r.forn)+'</b><div class="muted">'+(r.somou?'Este produto já estava no pedido. Agora são '+fmt(r.somou)+' peças.':r.itens+(r.itens===1?' produto':' produtos')+' neste pedido.')+'</div></div><button class="btn" onclick="abrirScan(\'consultar\')">Escanear próximo</button><button class="btn sec" onclick="cpNovo(\'\')">Outro produto novo</button><button class="btn sec" onclick="abrirCp()">Ver pedidos</button>';
+    document.getElementById('cpForm').innerHTML = '<div class="card" style="text-align:center"><div class="ok">✓</div><b style="font-size:19px;display:block;margin-top:10px">No pedido de '+esc(r.forn)+'</b><div class="muted">'+(r.somou?'Este produto já estava no pedido. Agora são '+fmt(r.somou)+' peças.':r.itens+(r.itens===1?' produto':' produtos')+' neste pedido.')+'</div></div>'+(guardado('cpVisita') ? '<button class="btn" onclick="abrirShow()">Voltar ao showroom</button>' : '')+'<button class="btn'+(guardado('cpVisita') ? ' sec' : '')+'" onclick="abrirScan(\'consultar\')">Escanear próximo</button><button class="btn sec" onclick="cpNovo(\'\')">Outro produto novo</button><button class="btn sec" onclick="abrirCp()">Ver pedidos</button>';
     CP.volta = 'tCp'; CP.foto = '';
   }).catch(function(m){ b.disabled = false; b.textContent = 'Pôr no pedido'; er.innerHTML = '<div class="erro">'+esc(m)+' Nada foi perdido: tente de novo.</div>'; });
 }
+
+// ---------- modo showroom: foto + preço por peça + quantidade; guarda no celular e sobe quando tiver internet (só o dono) ----------
+var SH = { fila: [], feitos: [], base: null, foto: '', mini: '', cb: '', subindo: false, aviso: '' };
+function shBanco(fazer){   // IndexedDB: cabe muito mais foto que o localStorage
+  return new Promise(function(ok, err){ var r = indexedDB.open('topmix-showroom', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('fila', { keyPath: 'k' }); };
+    r.onerror = function(){ err(r.error); }; r.onsuccess = function(){ var t = r.result.transaction('fila', 'readwrite'), q = fazer(t.objectStore('fila')); t.oncomplete = function(){ r.result.close(); ok(q && q.result); }; t.onerror = t.onabort = function(){ r.result.close(); err(t.error); }; }; });
+}
+function shCarrega(){ if (!SH.pronto) SH.pronto = shBanco(function(s){ return s.getAll(); }).then(function(l){ var tem = {}; SH.fila.forEach(function(i){ tem[i.k] = 1; }); SH.fila = (l || []).filter(function(i){ return !tem[i.k]; }).concat(SH.fila).sort(function(a, b){ return a.k < b.k ? -1 : 1; }); }).catch(function(){}); return SH.pronto; }
+function shCfg(){ try { return JSON.parse(guardado('shCfg') || '{}'); } catch (e) { return {}; } }
+function abrirShow(cb){ pararCamera(); SH.foto = SH.mini = ''; SH.cb = cb || ''; SH.mudar = false; tela('tShow'); cpForns(); shCarrega().then(function(){ shDesenha(); shBase(); shSobe(); }); }
+function shBase(){   // o que já está no pedido aberto deste fornecedor
+  var f = guardado('cpVisita'); if (!f) return;
+  srv('cpLista', PIN).then(function(l){ if (guardado('cpVisita') !== f || SH.subindo) return; var p = l.filter(function(x){ return x.sit === 'Aberto' && x.forn.toLowerCase() === f.toLowerCase(); })[0]; SH.base = p ? { forn: f, id: p.id, n: p.itens.length, pecas: p.pecas, total: p.total } : { forn: f, id: '', n: 0, pecas: 0, total: 0 }; CP.d = l; shTopo(); }).catch(function(){});
+}
+function shComeca(){
+  var f = document.getElementById('cpForn').value.trim(); if (!f) { document.getElementById('shErro').innerHTML = '<div class="erro">Escolha o fornecedor.</div>'; return; }
+  guardar('cpVisita', f); guardar('shCfg', JSON.stringify({ ipi: cpNum(document.getElementById('shI').value), fr: cpNum(document.getElementById('shF').value), lim: cpNum(document.getElementById('shL').value) }));
+  if (!SH.base || SH.base.forn !== f) { SH.base = null; SH.feitos = []; }
+  SH.mudar = false; shDesenha(); shBase(); window.scrollTo(0, 0);
+}
+function shDesenha(){
+  var el = document.getElementById('shCont'), f = guardado('cpVisita'), c = shCfg(), pc = function(v){ return v ? String(v).replace('.', ',') : ''; };
+  if (!f || SH.mudar) {
+    el.innerHTML = '<div class="card" style="display:flex;flex-direction:column;gap:10px"><label for="cpForn">Fornecedor</label><input id="cpForn" class="campo" list="cpDl" autocomplete="off" placeholder="Digite ou escolha" value="'+esc(f || '')+'"><datalist id="cpDl">'+(CP.forns||[]).map(function(x){ return '<option value="'+esc(x)+'">'; }).join('')+'</datalist>' +
+      '<div class="linha"><label style="flex:1;min-width:0">IPI (%)<input id="shI" class="campo" inputmode="decimal" placeholder="0" value="'+pc(c.ipi)+'"></label><label style="flex:1;min-width:0">Frete (%)<input id="shF" class="campo" inputmode="decimal" placeholder="0" value="'+pc(c.fr)+'"></label></div>' +
+      '<label for="shL">Quanto quero gastar (opcional)</label><input id="shL" class="campo" inputmode="decimal" placeholder="R$" value="'+pc(c.lim)+'"><div class="muted">IPI e frete valem para os próximos produtos desta visita. Dá para mudar depois.</div><div id="shErro"></div><button class="btn" onclick="shComeca()">'+(f ? 'Salvar' : 'Começar a visita')+'</button></div>'; return;
+  }
+  el.innerHTML = '<div id="shTopo"></div><div class="card" style="display:flex;flex-direction:column;gap:10px"><div id="shFt"></div>' +
+    '<button class="btn sec" id="shBtF" style="height:64px" onclick="document.getElementById(\'shFi\').click()">Fotografar produto ou etiqueta</button><input type="file" id="shFi" accept="image/*" capture="environment" style="display:none" onchange="shFoto(this)">' +
+    '<div class="linha"><label style="flex:1;min-width:0">Preço por peça<input id="shP" class="campo" style="height:56px;font-size:21px;font-weight:700" inputmode="decimal" placeholder="0,00" autocomplete="off" oninput="shConta()"></label><label style="flex:1;min-width:0">Quantidade<input id="shQ" class="campo" style="height:56px;font-size:21px;font-weight:700" type="text" inputmode="numeric" placeholder="0" autocomplete="off" oninput="shConta()"></label></div><div id="shCta"></div>' +
+    '<details id="shDet"'+(SH.cb ? ' open' : '')+'><summary style="font-size:15px;font-weight:600;color:#1F56C4;padding:8px 0">Nome, código ou observação (opcional)</summary><div style="display:flex;flex-direction:column;gap:8px"><input id="shN" class="campo" aria-label="Nome do produto" placeholder="Nome do produto" autocomplete="off"><input id="shB" class="campo" aria-label="Referência ou código de barras" placeholder="Referência ou código de barras" autocomplete="off" value="'+esc(SH.cb)+'"><input id="shO" class="campo" aria-label="Observação" placeholder="Ex.: cores sortidas" autocomplete="off"></div></details>' +
+    '<div id="shErro"></div><button class="btn" onclick="shSalva(true)">Salvar e fotografar o próximo</button><button class="btn sec" onclick="shSalva(false)">Salvar</button></div>' +
+    '<button class="btn sec" onclick="abrirScan(\'consultar\')">Escanear produto que já tenho</button><div id="shLista"></div>';
+  shTopo();
+}
+function shCusto(p){ var c = shCfg(); return Math.round(p * (1 + (c.ipi || 0) / 100 + (c.fr || 0) / 100) * 100) / 100; }
+function shQtd(){ return parseInt(document.getElementById('shQ').value.replace(/\D/g, ''), 10) || 0; }
+function shConta(){
+  document.getElementById('shErro').innerHTML = '';
+  var p = cpNum(document.getElementById('shP').value), q = shQtd(), c = shCusto(p);
+  document.getElementById('shCta').innerHTML = c ? '<div class="sug t" style="margin:0">'+(c !== p ? 'Custo com IPI e frete: <b>'+brl(c)+'</b><br>' : '')+'Venda com markup de 100%: <b>'+brl(c * 2)+'</b>'+(q ? '<br>Este produto: <b>'+brl(c * q)+'</b>' : '')+'</div>' : '';
+}
+function shTopo(){
+  var el = document.getElementById('shTopo'); if (!el) return;
+  var f = guardado('cpVisita') || '', c = shCfg(), b = SH.base || { n: 0, pecas: 0, total: 0 }, soma = function(l, g){ return l.reduce(function(s, i){ return s + g(i.it); }, 0); }, meus = SH.fila.filter(function(i){ return i.it.forn === f; }), n = b.n + meus.length, t = b.total + soma(meus, function(i){ return i.q * i.preco; }), pe = b.pecas + soma(meus, function(i){ return i.q; }), sobra = (c.lim || 0) - t;
+  el.innerHTML = '<div class="card"><div class="mt-lin"><b style="font-size:17px;min-width:0;overflow-wrap:anywhere">'+esc(f)+'</b><b style="font-size:22px;white-space:nowrap">'+brl(t)+'</b></div><div class="muted">'+n+(n === 1 ? ' produto' : ' produtos')+' · '+fmt(pe)+' peças'+(SH.base ? '' : ' (sem contar o que já estava no pedido)')+'</div>' +
+    (c.lim ? '<div class="sug '+(sobra < 0 ? 'c' : 'ok')+'">'+(sobra < 0 ? 'Passou '+brl(-sobra)+' do limite de '+brl(c.lim) : 'Ainda dá para gastar '+brl(sobra))+'</div>' : '') +
+    (SH.fila.length ? '<div class="sug c">'+SH.fila.length+(SH.fila.length === 1 ? ' produto guardado' : ' produtos guardados')+' no celular. '+(SH.aviso ? esc(SH.aviso) : 'Enviando…')+'</div>' : '') +
+    '<div class="linha" style="margin-top:10px"><button class="btn sec" style="height:44px;font-size:14px" onclick="SH.mudar=true;shDesenha()">Mudar IPI, frete ou limite</button><button class="btn sec" style="height:44px;font-size:14px" onclick="shFim()">Encerrar visita</button></div></div>';
+  var l = SH.fila.map(function(i){ return { i: i, ok: false }; }).concat(SH.feitos.map(function(i){ return { i: i, ok: true }; })).filter(function(x){ return x.i.it.forn === f; }).sort(function(a, b){ return a.i.k < b.i.k ? 1 : -1; }).slice(0, 30);
+  document.getElementById('shLista').innerHTML = l.length ? '<div class="card"><b>Anotados agora</b>' + l.map(function(x){ var i = x.i.it; return '<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #F1F3F9">'+(x.i.mini ? '<img alt="" src="'+x.i.mini+'" style="width:48px;height:48px;object-fit:cover;border-radius:8px">' : '<div style="width:48px;height:48px;border-radius:8px;background:#F1F3F9"></div>')+'<div style="flex:1;min-width:0"><b>'+fmt(i.q)+' × '+(i.preco ? brl(i.preco) : 'sem preço')+'</b><div class="muted" style="font-size:13px;overflow-wrap:anywhere">'+esc(/^FALTA COMPLETAR/.test(i.nome) ? 'Completar pela foto' : i.nome)+(x.ok ? ' · no pedido' : ' · no celular')+'</div></div>'+(x.ok ? '' : '<button class="btn sec" style="width:auto;height:44px;padding:0 12px;font-size:14px" onclick="shTira(\''+x.i.k+'\')">Tirar</button>')+'</div>'; }).join('') + '<button class="btn sec" style="height:44px;font-size:14px;margin-top:10px" onclick="shVer()">Ver o pedido completo</button></div>' : '';
+}
+function shVer(){
+  var id = SH.base && SH.base.id, el = document.getElementById('cpCont'); tela('tCp'); CP.abre = ''; CP.d = null; el.innerHTML = '<div class="muted">Carregando os pedidos…</div>';
+  srv('cpLista', PIN).then(function(l){ CP.d = l; CP.abre = id || ''; cpRender(); }).catch(function(m){ el.innerHTML = '<div class="erro">'+esc(m)+'</div>'; });
+}
+function shFim(){ if (!confirm(SH.fila.length ? 'Ainda há produto guardado no celular. Ele sobe sozinho quando tiver internet. Encerrar a visita?' : 'Encerrar a visita? O pedido continua em Compras.')) return; guardar('cpVisita', null); guardar('shCfg', null); SH.base = null; SH.feitos = []; shDesenha(); }
+function shFoto(inp){
+  var f = inp.files && inp.files[0]; inp.value = ''; if (!f) return; var ft = document.getElementById('shFt'); ft.innerHTML = '<div class="muted">Preparando a foto…</div>';
+  SH.lendo = Promise.all([reduzirImg(f, 1400, 0.72), reduzirImg(f, 120, 0.6)]).then(function(b){
+    SH.foto = b[0]; SH.mini = 'data:image/jpeg;base64,' + b[1]; ft.innerHTML = '<img src="data:image/jpeg;base64,'+b[0]+'" alt="Foto tirada" style="width:100%;max-height:240px;object-fit:contain;border-radius:12px;background:#F4F6FB">';
+    var bt = document.getElementById('shBtF'), p = document.getElementById('shP'); if (bt) { bt.textContent = 'Tirar outra foto'; bt.style.height = '44px'; } if (p && !p.value) p.focus();
+  }).catch(function(m){ ft.innerHTML = '<div class="erro">'+esc(m)+'</div>'; }).then(function(){ SH.lendo = null; });
+}
+function shSalva(prox){
+  var g = function(i){ return document.getElementById(i).value.trim(); }, p = cpNum(g('shP')), q = shQtd(), nome = g('shN'), cod = g('shB'), er = document.getElementById('shErro');
+  var falta = SH.lendo ? 'A foto ainda está sendo preparada. Toque de novo em um segundo.' : !SH.foto && !nome ? 'Tire a foto ou escreva o nome do produto.' : q < 1 ? 'Informe a quantidade de peças.' : '';
+  if (falta) { er.innerHTML = '<div class="erro">'+falta+'</div>'; return; }
+  var d = new Date(), z = function(n){ return ('0' + n).slice(-2); }, k = d.getTime() + '' + Math.floor(100 + Math.random() * 900), c = shCfg(), cu = shCusto(p), barra = /^\d{8,14}$/.test(cod), v = function(n){ return String(n).replace('.', ','); };
+  var it = { forn: guardado('cpVisita'), q: q, cod: '', ult: 0, nome: nome || 'FALTA COMPLETAR ' + z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()), ref: barra ? '' : cod, cb: barra ? cod : '', preco: cu, venda: cu * 2, cx: 0, foto: SH.foto,
+    obs: '#' + k + [p ? 'Preço ' + brl(p) + (c.ipi ? ' + IPI ' + v(c.ipi) + '%' : '') + (c.fr ? ' + frete ' + v(c.fr) + '%' : '') : '', g('shO')].filter(Boolean).map(function(x){ return ' · ' + x; }).join('') };   // #k: marca para não gravar duas vezes se a resposta se perder
+  var novo = { k: k, it: it, mini: SH.mini, tent: 0 }; SH.fila.push(novo); SH.foto = SH.mini = SH.cb = ''; SH.aviso = '';
+  shDesenha(); window.scrollTo(0, 0); if (prox) document.getElementById('shFi').click();
+  shBanco(function(s){ return s.put(novo); }).catch(function(){ alert('O celular não deixou guardar este produto. Não feche o app até ele aparecer como "no pedido".'); }).then(shSobe);
+}
+function shApaga(k){ SH.fila = SH.fila.filter(function(i){ return i.k !== k; }); return shBanco(function(s){ return s.delete(k); }).catch(function(){}); }
+function shTira(k){ if (SH.atual === k) { alert('Este produto está subindo agora. Se precisar, tire pelo pedido completo.'); return; } if (confirm('Tirar este produto?')) shApaga(k).then(shTopo); }
+function shSobe(){
+  if (SH.subindo || !USER || !USER.dono) return; var i = SH.fila[0]; if (!i) { SH.aviso = ''; shTopo(); return; }
+  SH.subindo = true; SH.atual = i.k;
+  var ver = i.tent ? srv('cpLista', PIN).then(function(l){ return l.some(function(p){ return p.itens.some(function(x){ return String(x.obs).indexOf('#' + i.k) >= 0; }); }); }) : Promise.resolve(false);   // já tentou antes: confere se não entrou
+  ver.then(function(tem){ if (tem) return; i.tent++; return shBanco(function(s){ return s.put(i); }).catch(function(){}).then(function(){ return srv('cpPor', PIN, i.it); }); }).then(function(){
+    SH.feitos.push({ k: i.k, mini: i.mini, it: { forn: i.it.forn, q: i.it.q, preco: i.it.preco, nome: i.it.nome } });
+    if (SH.base && SH.base.forn === i.it.forn) { SH.base.n++; SH.base.pecas += i.it.q; SH.base.total += i.it.q * i.it.preco; }
+    return shApaga(i.k).then(function(){ SH.subindo = false; SH.atual = SH.aviso = ''; shTopo(); if (SH.fila.length) shSobe(); else if (!SH.base || !SH.base.id) shBase(); });
+  }).catch(function(m){ SH.subindo = false; SH.atual = ''; SH.aviso = /Sem conexão/.test(String(m)) ? 'Sem internet: sobe sozinho quando o sinal voltar.' : String(m && m.message || m); shTopo(); });
+}
+window.addEventListener('online', shSobe); setInterval(function(){ if (SH.fila.length) shSobe(); }, 30000);
+function shLimpa(o){ return String(o || '').replace(/#\d{14,}( · )?/, ''); }   // tira a marca interna do texto que aparece
 
 // ---------- pontos da equipe ----------
 function abrirPt(mes){
@@ -3207,7 +3303,7 @@ Object.assign(NI, { taca:'M7 3h10l-1 8a4 4 0 0 1-8 0L7 3ZM12 15v5M8 21h8M12 3l-1
 // [grupo, [nome, ícone, cor, função, botão antigo que diz se este acesso vê (ou uma função), aviso]]
 var N_MENU = [
   ['Estoque', [['Consultar','cam','#1F56C4',"abrirScan('consultar')"], ['Transferir','troca','#1F56C4',"abrirScan('transferir')",'tileTransf'], ['Repor hoje','troca','#1E7B3E','abrirRh()','tileRh'], ['Contagem rápida','lista','#1E7B3E','abrirCr()','tileCr'], ['Balanço','bal','#B54B0B','abrirBalancos()','tileBal'], ['Quebra','taca','#C4321F',"abrirScan('quebra')",'tileQuebra']]],
-  ['Galpão e compras', [['Chegou no Galpão','caixa','#1E7B3E','abrirVitrine()','tileVit'], ['Pedidos das lojas','lista','#1F56C4','abrirPedidos()',function(){ return vitPodeSeparar(); }], ['Conferir nota','doc','#1E7B3E','abrirConferencia()','tileConf'], ['Compras','carro','#0F766E','abrirCp()','tileCp','Só você'], ['Calculadora de preço','calc','#0F766E','abrirCalc()','tileCalc']]],
+  ['Galpão e compras', [['Chegou no Galpão','caixa','#1E7B3E','abrirVitrine()','tileVit'], ['Pedidos das lojas','lista','#1F56C4','abrirPedidos()',function(){ return vitPodeSeparar(); }], ['Conferir nota','doc','#1E7B3E','abrirConferencia()','tileConf'], ['Modo showroom','cam','#0F766E','abrirShow()','tileCp','Só você'], ['Compras','carro','#0F766E','abrirCp()','tileCp','Só você'], ['Calculadora de preço','calc','#0F766E','abrirCalc()','tileCalc']]],
   ['Vendas e equipe', [['Vendas','graf','#1F56C4','abrirVendasDia()','tileVendas'], ['Fechar caixa','nota','#1E7B3E','abrirFechamento()',function(){ return podeFech(); },'Você e Amanda'], ['Metas da equipe','alvo','#A31D5D','abrirMetas()','tileMetas'], ['Pontos no app','estrela','#B54B0B','abrirPt()','tilePt','Só você'], ['Presença','relogio','#1F56C4','abrirPres()','tilePres','Você e Amanda'], ['Sem venda','relogio','#5A6278','abrirSemVenda()','tileSemV']]],
   ['Clientes', [['Lista escolar','doc','#1F56C4','abrirLista()','tileLista']]],
   ['Administração', [['Acessos e celulares','cadeado','#12204A','abrirAdmin()','tileAdmin'], ['Relatórios','graf','#5A6278','abrirRelatorios()','tileRel']]]
