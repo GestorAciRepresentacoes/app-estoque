@@ -200,7 +200,7 @@ function nPendencias(f){ if (f) N.fil = f; tela('tPendN'); nDesenha(); nCarrega(
 var mostrarProdutoAntigo = mostrarProduto;
 mostrarProduto = function(){
   // o giro chega depois e redesenha a tela: não pode apagar a quantidade digitada nem a reserva aberta
-  var mesma = produto === N.prod && modo === N.modo && document.getElementById('tProduto').classList.contains('on'), y = window.scrollY, rm = mesma ? document.getElementById('reservaMsg') : null;
+  var mesma = produto === N.prod && modo === N.modo && document.getElementById('tProduto').classList.contains('on'), y = window.scrollY, rm = mesma ? document.getElementById('reservaMsg') : null; var im = mesma ? document.getElementById('imprMsg') : null;
   N.prod = produto; N.modo = modo;
   if (modo !== 'consultar') { if (!mesma) mostrarProdutoAntigo(); return; }
   var p = produto, loja = perfilLoja(), max = 1, h = '', dur = {};
@@ -225,6 +225,7 @@ mostrarProduto = function(){
     p.lojas.forEach(function(l){ var r = dur[l.id]; if (!r || l.id === 'galpao') return; var q = Math.min(Math.max(0, (r.transferir || 0) - (pd[l.id] || 0)), Math.max(0, livre)); if (!(q > 0)) return; livre -= q;
       h += '<div style="background:#FFC52E;color:#12204A;border-radius:22px;padding:18px;display:flex;align-items:center;gap:12px"><div style="flex:1"><div style="font-size:18px;font-weight:600">Mande '+fmt(q)+' para a '+esc(l.nome)+'</div><div style="font-size:14px;margin-top:4px;line-height:1.4">Dá para uns '+p.repo.dias+' dias de venda</div></div><button class="btn" style="width:auto;height:48px;padding:0 18px" onclick="nTransferir(\''+esc(l.id)+'\','+q+')">Transferir</button></div>'; });
   }
+  h += btImprimir();
   h += '<div id="reservaMsg"></div><div id="fotoGrade" class="card" style="padding:12px;display:none"></div><div id="fotoGrande"></div>';
   h += p.extraPend ? '<div id="extraPend" class="card muted" style="text-align:center">Carregando giro e última compra…</div>' : cardGiro() + (p.repo && p.repo.comprar > 0 ? '<div class="sug c" style="margin:0">Para '+p.repo.dias+' dias, falta comprar <b>'+fmt(p.repo.comprar)+'</b>'+(p.compra && p.compra.fornecedor ? ' de '+esc(p.compra.fornecedor) : '')+'.</div>' : '') + cardCompra();
   if (USER.admin && !p.offline) h += '<button class="btn sec" onclick="abrirGrupo(produto.codProduto,\'tProduto\')">Ver todas as cores</button>';
@@ -236,6 +237,7 @@ mostrarProduto = function(){
   var gCalc = calcPGuarda();
   document.getElementById('prodConteudo').innerHTML = h; calcPRepoe(gCalc);
   if (rm && rm.children.length) document.getElementById('reservaMsg').replaceWith(rm);
+  if (im && im.children.length && document.getElementById('imprMsg')) document.getElementById('imprMsg').replaceWith(im);
   projetar(); tela('tProduto'); pintarFoto(); if (mesma) window.scrollTo(0, y);
 };
 function nTransferir(aba, q){ lojaSel = aba; guardar('lojaSel', aba); modo = 'transferir'; mostrarProduto(); var i = document.getElementById('qtd'); if (i) { i.value = q; digitou(); i.scrollIntoView({ block: 'center' }); } }
